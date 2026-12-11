@@ -7,28 +7,15 @@ import ReminderToggle from '@/components/ReminderToggle';
 import Screen from '@/components/Screen';
 import ScreenHeader from '@/components/ScreenHeader';
 import ShareButton from '@/components/ShareButton';
-import { getMeals, Meal } from '@/storage/meals';
-import { colors } from '@/styles/global';
+import EmptyState from '@/components/EmptyState';
+import LoadingView from '@/components/LoadingView';
+import { useMeals } from '@/hooks/useMeals';
+import { spacing, typography } from '@/styles/global';
 import { getGreeting, getTotals, GOALS } from '@/utils/macros';
-import { useFocusEffect } from 'expo-router';
-import { useCallback, useState } from 'react';
-import { ActivityIndicator, View } from 'react-native';
+import { Text } from 'react-native';
 
 export default function HomeScreen() {
-  const [meals, setMeals] = useState<Meal[]>([]);
-  const [loading, setLoading] = useState(true);
-
-  const loadMeals = useCallback(async () => {
-    const data = await getMeals();
-    setMeals(data);
-    setLoading(false);
-  }, []);
-
-  useFocusEffect(
-    useCallback(() => {
-      loadMeals();
-    }, [loadMeals]),
-  );
+  const { meals, status, reload, retry } = useMeals();
 
   const totals = getTotals(meals);
   const date = new Date().toLocaleDateString('en-US', {
@@ -41,20 +28,28 @@ export default function HomeScreen() {
     <Screen>
       <ScreenHeader
         subtitle={date}
-        title={`${getGreeting()} 👋`}
+        title={getGreeting()}
         right={<ShareButton meals={meals} />}
       />
-      {loading ? (
-        <View style={{ paddingVertical: 80 }}>
-          <ActivityIndicator color={colors.primary} />
-        </View>
+      {status === 'loading' ? (
+        <LoadingView />
+      ) : status === 'error' ? (
+        <EmptyState
+          icon='alert-circle-outline'
+          actionIcon='refresh'
+          title="Couldn't load your meals"
+          message='Something went wrong reading your saved data.'
+          actionLabel='Try again'
+          onAction={retry}
+        />
       ) : (
         <>
           <CalorieHero consumed={totals.calories} goal={GOALS.calories} />
-          <Card>
+          <Card style={{ gap: spacing.lg }}>
+            <Text style={typography.heading}>Macros</Text>
             <MacroProgress totals={totals} goals={GOALS} />
           </Card>
-          <RecentMeals meals={meals} onDelete={loadMeals} />
+          <RecentMeals meals={meals} onDelete={reload} />
           <ReminderToggle />
           <CopyButton meals={meals} />
         </>

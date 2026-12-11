@@ -1,9 +1,11 @@
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
+import Animated, { FadeInDown } from 'react-native-reanimated';
 import Card from './Card';
 import { deleteMeal } from '@/storage/meals';
 import { colors, spacing, typography } from '@/styles/global';
+import { formatTime } from '@/utils/macros';
 
 type MealItemProps = {
   id: string;
@@ -12,6 +14,8 @@ type MealItemProps = {
   protein: number;
   carbs: number;
   fat: number;
+  createdAt: string;
+  index?: number;
   onDelete: () => void;
 };
 
@@ -22,6 +26,8 @@ export default function MealItem({
   protein,
   carbs,
   fat,
+  createdAt,
+  index = 0,
   onDelete,
 }: MealItemProps) {
   const confirmDelete = () => {
@@ -40,6 +46,7 @@ export default function MealItem({
   };
 
   return (
+    <Animated.View entering={FadeInDown.duration(300).delay(Math.min(index, 6) * 40)}>
     <Pressable onLongPress={confirmDelete} accessibilityHint='Long press to delete'>
       <Card style={styles.card}>
         <View style={styles.top}>
@@ -62,9 +69,11 @@ export default function MealItem({
           <Chip label='P' value={protein} color={colors.primary} />
           <Chip label='C' value={carbs} color={colors.sage} />
           <Chip label='F' value={fat} color={colors.sand} />
+          <Text style={[typography.caption, styles.time]}>{formatTime(createdAt)}</Text>
         </View>
       </Card>
     </Pressable>
+    </Animated.View>
   );
 }
 
@@ -84,7 +93,8 @@ const styles = StyleSheet.create({
   top: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
   name: { flex: 1 },
   cal: { fontSize: 16, fontWeight: '700', color: colors.text },
-  chips: { flexDirection: 'row', gap: spacing.lg },
+  chips: { flexDirection: 'row', alignItems: 'center', gap: spacing.lg },
+  time: { marginLeft: 'auto' },
   chip: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   dot: { width: 8, height: 8, borderRadius: 4 },
 });

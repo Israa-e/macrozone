@@ -3,17 +3,20 @@ import Field, { FieldInput } from '@/components/Field';
 import Screen from '@/components/Screen';
 import ScreenHeader from '@/components/ScreenHeader';
 import { addMeal } from '@/storage/meals';
-import { colors, spacing } from '@/styles/global';
+import { colors, spacing, typography } from '@/styles/global';
+import { parseNumber } from '@/utils/macros';
 import * as Haptics from 'expo-haptics';
 import { router } from 'expo-router';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 
 type Errors = Partial<Record<'name' | 'calories' | 'protein' | 'carbs' | 'fat', string>>;
 
+const MAX_CALORIES = 10000;
+
 const isInvalidNumber = (v: string) =>
-  v.trim() !== '' && (!Number.isFinite(Number(v)) || Number(v) < 0);
+  v.trim() !== '' && (!Number.isFinite(parseNumber(v)) || parseNumber(v) < 0);
 
 export default function AddMealScreen() {
   const [name, setName] = useState('');
@@ -25,6 +28,10 @@ export default function AddMealScreen() {
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
 
+  const redirectTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
+
+  useEffect(() => () => clearTimeout(redirectTimer.current), []);
+
   const caloriesRef = useRef<FieldInput>(null);
   const proteinRef = useRef<FieldInput>(null);
   const carbsRef = useRef<FieldInput>(null);
@@ -35,6 +42,7 @@ export default function AddMealScreen() {
     if (!name.trim()) e.name = 'Give your meal a name.';
     if (!calories.trim()) e.calories = 'Enter the calories.';
     else if (isInvalidNumber(calories)) e.calories = 'Enter a valid positive number.';
+    else if (parseNumber(calories) > MAX_CALORIES) e.calories = `That seems too high (max ${MAX_CALORIES}).`;
     if (isInvalidNumber(protein)) e.protein = 'Invalid number.';
     if (isInvalidNumber(carbs)) e.carbs = 'Invalid number.';
     if (isInvalidNumber(fat)) e.fat = 'Invalid number.';
@@ -53,10 +61,10 @@ export default function AddMealScreen() {
     try {
       await addMeal({
         name: name.trim(),
-        calories: Number(calories),
-        protein: Number(protein) || 0,
-        carbs: Number(carbs) || 0,
-        fat: Number(fat) || 0,
+        calories: parseNumber(calories),
+        protein: parseNumber(protein) || 0,
+        carbs: parseNumber(carbs) || 0,
+        fat: parseNumber(fat) || 0,
       });
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       setSaved(true);
@@ -65,7 +73,7 @@ export default function AddMealScreen() {
       setProtein('');
       setCarbs('');
       setFat('');
-      setTimeout(() => {
+      redirectTimer.current = setTimeout(() => {
         setSaved(false);
         router.push('/');
       }, 800);
@@ -93,6 +101,7 @@ export default function AddMealScreen() {
           returnKeyType='next'
           onSubmitEditing={() => caloriesRef.current?.focus()}
           autoCapitalize='sentences'
+          maxLength={60}
         />
         <Field
           ref={caloriesRef}
@@ -116,7 +125,7 @@ export default function AddMealScreen() {
               label='Protein'
               placeholder='0'
               suffix='g'
-              keyboardType='numeric'
+              keyboardType='decimal-pad'
               value={protein}
               onChangeText={(t) => {
                 setProtein(t);
@@ -133,7 +142,7 @@ export default function AddMealScreen() {
               label='Carbs'
               placeholder='0'
               suffix='g'
-              keyboardType='numeric'
+              keyboardType='decimal-pad'
               value={carbs}
               onChangeText={(t) => {
                 setCarbs(t);
@@ -150,7 +159,7 @@ export default function AddMealScreen() {
               label='Fat'
               placeholder='0'
               suffix='g'
-              keyboardType='numeric'
+              keyboardType='decimal-pad'
               value={fat}
               onChangeText={(t) => {
                 setFat(t);
@@ -162,6 +171,7 @@ export default function AddMealScreen() {
             />
           </View>
         </View>
+        <Text style={typography.caption}>Protein, carbs and fat are optional.</Text>
       </View>
 
       {saved ? (

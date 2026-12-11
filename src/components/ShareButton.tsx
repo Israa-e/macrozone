@@ -1,11 +1,15 @@
 import { Ionicons } from '@expo/vector-icons';
-import { Pressable, Share, StyleSheet } from 'react-native';
+import { Alert, Pressable, Share, StyleSheet } from 'react-native';
 import { Meal } from '@/storage/meals';
 import { colors, radius } from '@/styles/global';
 import { buildSummary } from '@/utils/macros';
 
 export default function ShareButton({ meals }: { meals: Meal[] }) {
   const handleShare = async () => {
+    if (meals.length === 0) {
+      Alert.alert('Nothing to share yet', 'Log a meal first, then share your daily summary.');
+      return;
+    }
     await Share.share({ message: buildSummary(meals) });
   };
 

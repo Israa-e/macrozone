@@ -4,23 +4,32 @@ import Button from './Button';
 import { colors, radius, spacing, typography } from '@/styles/global';
 
 type Props = {
+  icon?: keyof typeof Ionicons.glyphMap;
+  actionIcon?: keyof typeof Ionicons.glyphMap;
   title: string;
   message: string;
   actionLabel?: string;
   onAction?: () => void;
 };
 
-export default function EmptyState({ title, message, actionLabel, onAction }: Props) {
+export default function EmptyState({
+  icon = 'restaurant-outline',
+  actionIcon = 'add',
+  title,
+  message,
+  actionLabel,
+  onAction,
+}: Props) {
   return (
     <View style={styles.wrap}>
       <View style={styles.iconWrap}>
-        <Ionicons name='restaurant-outline' size={28} color={colors.primary} />
+        <Ionicons name={icon} size={28} color={colors.primary} />
       </View>
       <Text style={typography.heading}>{title}</Text>
       <Text style={[typography.caption, styles.message]}>{message}</Text>
       {actionLabel && onAction && (
         <View style={styles.action}>
-          <Button title={actionLabel} icon='add' onPress={onAction} />
+          <Button title={actionLabel} icon={actionIcon} onPress={onAction} />
         </View>
       )}
     </View>

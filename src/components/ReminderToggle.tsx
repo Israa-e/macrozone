@@ -1,7 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useEffect, useState } from 'react';
 import { Ionicons } from '@expo/vector-icons';
-import { StyleSheet, Switch, Text, View } from 'react-native';
+import { Alert, StyleSheet, Switch, Text, View } from 'react-native';
 import Card from './Card';
 import { colors, radius, spacing, typography } from '@/styles/global';
 import {
@@ -24,15 +24,25 @@ export default function ReminderToggle() {
   }, []);
 
   const toggle = async (value: boolean) => {
-    if (value) {
-      const granted = await requestPermissions();
-      if (!granted) return;
-      await scheduleMealReminders();
-    } else {
-      await cancelMealReminders();
+    try {
+      if (value) {
+        const granted = await requestPermissions();
+        if (!granted) {
+          Alert.alert(
+            'Notifications are off',
+            'Allow notifications for MacroZone in your device settings to get meal reminders.',
+          );
+          return;
+        }
+        await scheduleMealReminders();
+      } else {
+        await cancelMealReminders();
+      }
+      setEnabled(value);
+      await AsyncStorage.setItem(REMINDERS_KEY, value.toString());
+    } catch {
+      Alert.alert('Something went wrong', 'Could not update meal reminders. Please try again.');
     }
-    setEnabled(value);
-    await AsyncStorage.setItem(REMINDERS_KEY, value.toString());
   };
 
   return (

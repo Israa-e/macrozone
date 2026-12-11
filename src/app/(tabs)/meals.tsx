@@ -3,21 +3,17 @@ import EmptyState from '@/components/EmptyState';
 import MealItem from '@/components/MealItem';
 import Screen from '@/components/Screen';
 import ScreenHeader from '@/components/ScreenHeader';
-import { clearAllMeals, getMeals, Meal } from '@/storage/meals';
-import { colors, spacing } from '@/styles/global';
+import LoadingView from '@/components/LoadingView';
+import { useMeals } from '@/hooks/useMeals';
+import { clearAllMeals } from '@/storage/meals';
+import { spacing } from '@/styles/global';
+import { getTotals } from '@/utils/macros';
 import * as Haptics from 'expo-haptics';
-import { router, useFocusEffect } from 'expo-router';
-import { useCallback, useState } from 'react';
-import { ActivityIndicator, Alert, View } from 'react-native';
+import { router } from 'expo-router';
+import { Alert, View } from 'react-native';
 
 export default function AllMealsScreen() {
-  const [meals, setMeals] = useState<Meal[]>([]);
-  const [loading, setLoading] = useState(true);
-
-  const loadMeals = useCallback(async () => {
-    setMeals(await getMeals());
-    setLoading(false);
-  }, []);
+  const { meals, status, reload, retry } = useMeals();
 
   const handleClearAll = () => {
     Alert.alert('Clear all meals', 'This will permanently delete every logged meal.', [
@@ -28,28 +24,33 @@ export default function AllMealsScreen() {
         onPress: async () => {
           await clearAllMeals();
           Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-          loadMeals();
+          reload();
         },
       },
     ]);
   };
 
-  useFocusEffect(
-    useCallback(() => {
-      loadMeals();
-    }, [loadMeals]),
-  );
-
   return (
     <Screen>
       <ScreenHeader
         title='All meals'
-        subtitle={meals.length ? `${meals.length} logged` : undefined}
+        subtitle={
+          meals.length
+            ? `${meals.length} ${meals.length === 1 ? 'meal' : 'meals'} · ${getTotals(meals).calories} kcal`
+            : undefined
+        }
       />
-      {loading ? (
-        <View style={{ paddingVertical: 80 }}>
-          <ActivityIndicator color={colors.primary} />
-        </View>
+      {status === 'loading' ? (
+        <LoadingView />
+      ) : status === 'error' ? (
+        <EmptyState
+          icon='alert-circle-outline'
+          actionIcon='refresh'
+          title="Couldn't load your meals"
+          message='Something went wrong reading your saved data.'
+          actionLabel='Try again'
+          onAction={retry}
+        />
       ) : meals.length === 0 ? (
         <EmptyState
           title='No meals logged yet'
@@ -60,8 +61,8 @@ export default function AllMealsScreen() {
       ) : (
         <>
           <View style={{ gap: spacing.md }}>
-            {meals.map((meal) => (
-              <MealItem key={meal.id} {...meal} onDelete={loadMeals} />
+            {meals.map((meal, i) => (
+              <MealItem key={meal.id} {...meal} index={i} onDelete={reload} />
             ))}
           </View>
           <Button title='Clear all meals' icon='trash-outline' variant='danger' onPress={handleClearAll} />

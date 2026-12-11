@@ -10,7 +10,11 @@ export default function CalorieHero({ consumed, goal }: Props) {
   return (
     <View style={styles.card}>
       <Text style={styles.eyebrow}>{over ? 'OVER GOAL BY' : 'CALORIES LEFT'}</Text>
-      <Text style={styles.big} accessibilityLabel={`${Math.abs(remaining)} calories ${over ? 'over' : 'remaining'}`}>
+      <Text
+        style={styles.big}
+        numberOfLines={1}
+        adjustsFontSizeToFit
+        accessibilityLabel={`${Math.abs(remaining)} calories ${over ? 'over' : 'remaining'}`}>
         {Math.abs(remaining).toLocaleString()}
       </Text>
       <View style={styles.bar}>

@@ -31,7 +31,7 @@ export default function RecentMeals({ meals, onDelete }: RecentMealsProps) {
       ) : (
         meals
           .slice(0, 5)
-          .map((meal) => <MealItem key={meal.id} {...meal} onDelete={onDelete} />)
+          .map((meal, i) => <MealItem key={meal.id} {...meal} index={i} onDelete={onDelete} />)
       )}
     </View>
   );
