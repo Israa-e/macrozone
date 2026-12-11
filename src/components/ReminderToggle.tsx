@@ -1,7 +1,9 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useEffect, useState } from 'react';
+import { Ionicons } from '@expo/vector-icons';
 import { StyleSheet, Switch, Text, View } from 'react-native';
-import { colors } from '@/styles/global';
+import Card from './Card';
+import { colors, radius, spacing, typography } from '@/styles/global';
 import {
   cancelMealReminders,
   requestPermissions,
@@ -34,26 +36,34 @@ export default function ReminderToggle() {
   };
 
   return (
-    <View style={styles.container}>
-      <Text style={styles.label}>Meal Reminders</Text>
+    <Card style={styles.container}>
+      <View style={styles.icon}>
+        <Ionicons name='notifications-outline' size={20} color={colors.primary} />
+      </View>
+      <View style={styles.text}>
+        <Text style={typography.body}>Meal reminders</Text>
+        <Text style={typography.caption}>Lunch at 12:00 · Dinner at 18:00</Text>
+      </View>
       <Switch
         value={enabled}
         onValueChange={toggle}
-        trackColor={{ false: colors.surface, true: colors.primary }}
+        trackColor={{ false: colors.surfaceMuted, true: colors.sage }}
+        thumbColor={enabled ? colors.primary : colors.surface}
+        ios_backgroundColor={colors.surfaceMuted}
       />
-    </View>
+    </Card>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
+  container: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+  icon: {
+    width: 40,
+    height: 40,
+    borderRadius: radius.pill,
+    backgroundColor: colors.sageLight,
     alignItems: 'center',
-    marginTop: 30,
+    justifyContent: 'center',
   },
-  label: {
-    color: colors.text,
-    fontSize: 16,
-  },
+  text: { flex: 1, gap: 2 },
 });

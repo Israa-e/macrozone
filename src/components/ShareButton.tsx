@@ -1,32 +1,35 @@
 import { Ionicons } from '@expo/vector-icons';
-import { Share, TouchableOpacity } from 'react-native';
+import { Pressable, Share, StyleSheet } from 'react-native';
 import { Meal } from '@/storage/meals';
-import { colors } from '@/styles/global';
+import { colors, radius } from '@/styles/global';
+import { buildSummary } from '@/utils/macros';
 
-type ShareButtonProps = {
-  meals: Meal[];
-};
-
-export default function ShareButton({ meals }: ShareButtonProps) {
+export default function ShareButton({ meals }: { meals: Meal[] }) {
   const handleShare = async () => {
-    const totals = meals.reduce(
-      (acc, meal) => ({
-        calories: acc.calories + meal.calories,
-        protein: acc.protein + meal.protein,
-        carbs: acc.carbs + meal.carbs,
-        fat: acc.fat + meal.fat,
-      }),
-      { calories: 0, protein: 0, carbs: 0, fat: 0 },
-    );
-
-    await Share.share({
-      message: `MacroZone Daily Summary\n\nCalories: ${totals.calories}\nProtein: ${totals.protein}g\nCarbs: ${totals.carbs}g\nFat: ${totals.fat}g\n\nMeals: ${meals.length} logged today`,
-    });
+    await Share.share({ message: buildSummary(meals) });
   };
 
   return (
-    <TouchableOpacity onPress={handleShare}>
-      <Ionicons name='share-outline' size={24} color={colors.primary} />
-    </TouchableOpacity>
+    <Pressable
+      onPress={handleShare}
+      accessibilityRole='button'
+      accessibilityLabel='Share daily summary'
+      style={({ pressed }) => [styles.btn, pressed && { opacity: 0.7 }]}
+    >
+      <Ionicons name='share-outline' size={20} color={colors.primary} />
+    </Pressable>
   );
 }
+
+const styles = StyleSheet.create({
+  btn: {
+    width: 44,
+    height: 44,
+    borderRadius: radius.pill,
+    backgroundColor: colors.surface,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.border,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+});

@@ -1,16 +1,19 @@
+import Button from '@/components/Button';
+import Field, { FieldInput } from '@/components/Field';
+import Screen from '@/components/Screen';
+import ScreenHeader from '@/components/ScreenHeader';
 import { addMeal } from '@/storage/meals';
-import { colors, globalStyles } from '@/styles/global';
-import { router } from 'expo-router';
+import { colors, spacing } from '@/styles/global';
 import * as Haptics from 'expo-haptics';
-import { useState } from 'react';
-import {
-  Alert,
-  StyleSheet,
-  Text,
-  TextInput,
-  TouchableOpacity,
-  View,
-} from 'react-native';
+import { router } from 'expo-router';
+import { useRef, useState } from 'react';
+import { StyleSheet, Text, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
+
+type Errors = Partial<Record<'name' | 'calories' | 'protein' | 'carbs' | 'fat', string>>;
+
+const isInvalidNumber = (v: string) =>
+  v.trim() !== '' && (!Number.isFinite(Number(v)) || Number(v) < 0);
 
 export default function AddMealScreen() {
   const [name, setName] = useState('');
@@ -18,114 +21,173 @@ export default function AddMealScreen() {
   const [protein, setProtein] = useState('');
   const [carbs, setCarbs] = useState('');
   const [fat, setFat] = useState('');
+  const [errors, setErrors] = useState<Errors>({});
+  const [saving, setSaving] = useState(false);
+  const [saved, setSaved] = useState(false);
+
+  const caloriesRef = useRef<FieldInput>(null);
+  const proteinRef = useRef<FieldInput>(null);
+  const carbsRef = useRef<FieldInput>(null);
+  const fatRef = useRef<FieldInput>(null);
+
+  const validate = (): Errors => {
+    const e: Errors = {};
+    if (!name.trim()) e.name = 'Give your meal a name.';
+    if (!calories.trim()) e.calories = 'Enter the calories.';
+    else if (isInvalidNumber(calories)) e.calories = 'Enter a valid positive number.';
+    if (isInvalidNumber(protein)) e.protein = 'Invalid number.';
+    if (isInvalidNumber(carbs)) e.carbs = 'Invalid number.';
+    if (isInvalidNumber(fat)) e.fat = 'Invalid number.';
+    return e;
+  };
 
   const handleAddMeal = async () => {
-    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-    if (!name || !calories) {
-      Alert.alert('Error', 'Please enter a meal name and calories.');
+    const e = validate();
+    setErrors(e);
+    if (Object.keys(e).length > 0) {
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
       return;
     }
 
-    await addMeal({
-      name,
-      calories: Number(calories),
-      protein: Number(protein) || 0,
-      carbs: Number(carbs) || 0,
-      fat: Number(fat) || 0,
-    });
-
-    setName('');
-    setCalories('');
-    setProtein('');
-    setCarbs('');
-    setFat('');
-
-    Alert.alert('Success', 'Meal added successfully!');
-
-    router.push('/');
+    setSaving(true);
+    try {
+      await addMeal({
+        name: name.trim(),
+        calories: Number(calories),
+        protein: Number(protein) || 0,
+        carbs: Number(carbs) || 0,
+        fat: Number(fat) || 0,
+      });
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      setSaved(true);
+      setName('');
+      setCalories('');
+      setProtein('');
+      setCarbs('');
+      setFat('');
+      setTimeout(() => {
+        setSaved(false);
+        router.push('/');
+      }, 800);
+    } finally {
+      setSaving(false);
+    }
   };
 
+  const clearError = (k: keyof Errors) => setErrors((p) => ({ ...p, [k]: undefined }));
+
   return (
-    <View style={globalStyles.container}>
-      <Text style={globalStyles.title}>Add Meal</Text>
+    <Screen>
+      <ScreenHeader title='Add meal' subtitle='Log what you ate' />
 
-      <TextInput
-        style={styles.input}
-        placeholder='Meal name'
-        placeholderTextColor={colors.textSecondary}
-        value={name}
-        onChangeText={setName}
-      />
-
-      <TextInput
-        style={styles.input}
-        placeholder='Calories'
-        placeholderTextColor={colors.textSecondary}
-        keyboardType='numeric'
-        value={calories}
-        onChangeText={setCalories}
-      />
-
-      <View style={styles.row}>
-        <TextInput
-          style={[styles.input, styles.rowInput]}
-          placeholder='Protein (g)'
-          placeholderTextColor={colors.textSecondary}
-          keyboardType='numeric'
-          value={protein}
-          onChangeText={setProtein}
+      <View style={styles.form}>
+        <Field
+          label='Meal name'
+          placeholder='e.g. Chicken salad'
+          value={name}
+          onChangeText={(t) => {
+            setName(t);
+            clearError('name');
+          }}
+          error={errors.name}
+          returnKeyType='next'
+          onSubmitEditing={() => caloriesRef.current?.focus()}
+          autoCapitalize='sentences'
         />
-        <TextInput
-          style={[styles.input, styles.rowInput]}
-          placeholder='Carbs (g)'
-          placeholderTextColor={colors.textSecondary}
+        <Field
+          ref={caloriesRef}
+          label='Calories'
+          placeholder='0'
+          suffix='kcal'
           keyboardType='numeric'
-          value={carbs}
-          onChangeText={setCarbs}
+          value={calories}
+          onChangeText={(t) => {
+            setCalories(t);
+            clearError('calories');
+          }}
+          error={errors.calories}
+          returnKeyType='next'
+          onSubmitEditing={() => proteinRef.current?.focus()}
         />
-        <TextInput
-          style={[styles.input, styles.rowInput]}
-          placeholder='Fat (g)'
-          placeholderTextColor={colors.textSecondary}
-          keyboardType='numeric'
-          value={fat}
-          onChangeText={setFat}
-        />
+        <View style={styles.row}>
+          <View style={styles.col}>
+            <Field
+              ref={proteinRef}
+              label='Protein'
+              placeholder='0'
+              suffix='g'
+              keyboardType='numeric'
+              value={protein}
+              onChangeText={(t) => {
+                setProtein(t);
+                clearError('protein');
+              }}
+              error={errors.protein}
+              returnKeyType='next'
+              onSubmitEditing={() => carbsRef.current?.focus()}
+            />
+          </View>
+          <View style={styles.col}>
+            <Field
+              ref={carbsRef}
+              label='Carbs'
+              placeholder='0'
+              suffix='g'
+              keyboardType='numeric'
+              value={carbs}
+              onChangeText={(t) => {
+                setCarbs(t);
+                clearError('carbs');
+              }}
+              error={errors.carbs}
+              returnKeyType='next'
+              onSubmitEditing={() => fatRef.current?.focus()}
+            />
+          </View>
+          <View style={styles.col}>
+            <Field
+              ref={fatRef}
+              label='Fat'
+              placeholder='0'
+              suffix='g'
+              keyboardType='numeric'
+              value={fat}
+              onChangeText={(t) => {
+                setFat(t);
+                clearError('fat');
+              }}
+              error={errors.fat}
+              returnKeyType='done'
+              onSubmitEditing={handleAddMeal}
+            />
+          </View>
+        </View>
       </View>
 
-      <TouchableOpacity style={styles.button} onPress={handleAddMeal}>
-        <Text style={styles.buttonText}>Add Meal</Text>
-      </TouchableOpacity>
-    </View>
+      {saved ? (
+        <View style={styles.success}>
+          <Ionicons name='checkmark-circle' size={20} color={colors.primary} />
+          <Text style={styles.successText}>Meal saved</Text>
+        </View>
+      ) : (
+        <Button title='Save meal' icon='checkmark' onPress={handleAddMeal} loading={saving} />
+      )}
+    </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  input: {
-    backgroundColor: colors.surface,
-    color: colors.text,
-    padding: 16,
-    borderRadius: 10,
-    fontSize: 16,
-    marginTop: 16,
-  },
-  row: {
+  form: { gap: spacing.lg },
+  row: { flexDirection: 'row', gap: spacing.md },
+  col: { flex: 1 },
+  success: {
+    minHeight: 52,
     flexDirection: 'row',
-    gap: 10,
-  },
-  rowInput: {
-    flex: 1,
-  },
-  button: {
-    backgroundColor: colors.primary,
-    padding: 16,
-    borderRadius: 10,
     alignItems: 'center',
-    marginTop: 24,
+    justifyContent: 'center',
+    gap: spacing.sm,
+    backgroundColor: colors.sageLight,
+    borderRadius: 14,
   },
-  buttonText: {
-    color: colors.background,
-    fontSize: 16,
-    fontWeight: 'bold',
-  },
+  successText: { color: colors.primary, fontWeight: '600', fontSize: 16 },
 });

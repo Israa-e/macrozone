@@ -6,7 +6,7 @@
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "macrozone",
-    "userInterfaceStyle": "automatic",
+    "userInterfaceStyle": "light",
     "ios": {
       "icon": "./assets/expo.icon"
     },
@@ -28,7 +28,7 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#208AEF",
+          "backgroundColor": "#2F4A3A",
           "android": {
             "image": "./assets/images/splash-icon.png",
             "imageWidth": 76
@@ -46,6 +46,7 @@
         "projectId": "9bd8d249-aa8d-4496-acbb-32fc2e3b7e33"
       }
     },
-    "owner": "esraa2001s-team"
+    "owner": "esraa2001s-team",
+    "backgroundColor": "#F6F3EA"
   }
 }

@@ -1,7 +1,9 @@
-import { Alert, StyleSheet, Text, TouchableOpacity } from 'react-native';
-import { deleteMeal } from '@/storage/meals';
-import { colors } from '@/styles/global';
+import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
+import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
+import Card from './Card';
+import { deleteMeal } from '@/storage/meals';
+import { colors, spacing, typography } from '@/styles/global';
 
 type MealItemProps = {
   id: string;
@@ -22,7 +24,7 @@ export default function MealItem({
   fat,
   onDelete,
 }: MealItemProps) {
-  const handleLongPress = () => {
+  const confirmDelete = () => {
     Alert.alert('Delete Meal', `Are you sure you want to delete "${name}"?`, [
       { text: 'Cancel', style: 'cancel' },
       {
@@ -38,30 +40,51 @@ export default function MealItem({
   };
 
   return (
-    <TouchableOpacity style={styles.container} onLongPress={handleLongPress}>
-      <Text style={styles.name}>{name}</Text>
-      <Text style={styles.macros}>
-        {calories} cal • {protein}g P • {carbs}g C • {fat}g F
+    <Pressable onLongPress={confirmDelete} accessibilityHint='Long press to delete'>
+      <Card style={styles.card}>
+        <View style={styles.top}>
+          <Text style={[typography.heading, styles.name]} numberOfLines={1}>
+            {name}
+          </Text>
+          <Text style={styles.cal}>
+            {calories} <Text style={typography.caption}>kcal</Text>
+          </Text>
+          <Pressable
+            onPress={confirmDelete}
+            hitSlop={10}
+            accessibilityRole='button'
+            accessibilityLabel={`Delete ${name}`}
+          >
+            <Ionicons name='trash-outline' size={20} color={colors.textSecondary} />
+          </Pressable>
+        </View>
+        <View style={styles.chips}>
+          <Chip label='P' value={protein} color={colors.primary} />
+          <Chip label='C' value={carbs} color={colors.sage} />
+          <Chip label='F' value={fat} color={colors.sand} />
+        </View>
+      </Card>
+    </Pressable>
+  );
+}
+
+function Chip({ label, value, color }: { label: string; value: number; color: string }) {
+  return (
+    <View style={styles.chip}>
+      <View style={[styles.dot, { backgroundColor: color }]} />
+      <Text style={typography.caption}>
+        {label} {value}g
       </Text>
-    </TouchableOpacity>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    backgroundColor: colors.surface,
-    borderRadius: 10,
-    padding: 16,
-    marginBottom: 10,
-  },
-  name: {
-    fontSize: 16,
-    fontWeight: '600',
-    color: colors.text,
-  },
-  macros: {
-    fontSize: 13,
-    color: colors.textSecondary,
-    marginTop: 4,
-  },
+  card: { gap: spacing.md, padding: spacing.lg },
+  top: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+  name: { flex: 1 },
+  cal: { fontSize: 16, fontWeight: '700', color: colors.text },
+  chips: { flexDirection: 'row', gap: spacing.lg },
+  chip: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  dot: { width: 8, height: 8, borderRadius: 4 },
 });
