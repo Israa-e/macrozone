@@ -1,8 +1,7 @@
 import { colors } from '@/styles/global';
 import { Ionicons } from '@expo/vector-icons';
 import { Tabs } from 'expo-router';
-import { ColorValue, Platform } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { ColorValue } from 'react-native';
 
 type IconName = keyof typeof Ionicons.glyphMap;
 
@@ -12,22 +11,13 @@ const tabIcon = (active: IconName, inactive: IconName) =>
   };
 
 export default function TabLayout() {
-  const insets = useSafeAreaInsets();
-  const bottom = Math.max(insets.bottom, Platform.OS === 'android' ? 8 : 0);
-
   return (
     <Tabs
       screenOptions={{
         headerShown: false,
         tabBarHideOnKeyboard: true,
         sceneStyle: { backgroundColor: colors.background },
-        tabBarStyle: {
-          backgroundColor: colors.surface,
-          borderTopColor: colors.border,
-          height: 56 + bottom,
-          paddingBottom: bottom,
-          paddingTop: 8,
-        },
+        tabBarStyle: { backgroundColor: colors.surface, borderTopColor: colors.border },
         tabBarActiveTintColor: colors.primary,
         tabBarInactiveTintColor: colors.textSecondary,
         tabBarLabelStyle: { fontSize: 12, fontWeight: '600' },

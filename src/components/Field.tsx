@@ -59,6 +59,6 @@ const styles = StyleSheet.create({
   },
   focused: { borderColor: colors.primary },
   errorBorder: { borderColor: colors.alert },
-  input: { flex: 1, fontSize: 16, color: colors.text, paddingVertical: spacing.md },
+  input: { flex: 1, minWidth: 0, fontSize: 16, color: colors.text, paddingVertical: spacing.md },
   error: { color: colors.alert, fontSize: 12 },
 });
