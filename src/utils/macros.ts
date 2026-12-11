@@ -2,8 +2,6 @@ import { Meal } from '@/storage/meals';
 
 export type Totals = { calories: number; protein: number; carbs: number; fat: number };
 
-export const GOALS: Totals = { calories: 2000, protein: 150, carbs: 250, fat: 65 };
-
 const round1 = (n: number) => Math.round(n * 10) / 10;
 
 export const getTotals = (meals: Meal[]): Totals => {
@@ -31,9 +29,10 @@ export const parseNumber = (value: string): number => Number(value.trim().replac
 export const formatTime = (iso: string): string =>
   new Date(iso).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
 
-export const buildSummary = (meals: Meal[]): string => {
+/** Summary of the meals passed in (callers pass today's meals) against the daily goals. */
+export const buildSummary = (meals: Meal[], goals: Totals): string => {
   const t = getTotals(meals);
-  return `MacroZone Daily Summary\n\nCalories: ${t.calories}\nProtein: ${t.protein}g\nCarbs: ${t.carbs}g\nFat: ${t.fat}g\n\nMeals: ${meals.length} logged today`;
+  return `MacroZone Daily Summary\n\nCalories: ${t.calories} / ${goals.calories}\nProtein: ${t.protein}g / ${goals.protein}g\nCarbs: ${t.carbs}g / ${goals.carbs}g\nFat: ${t.fat}g / ${goals.fat}g\n\nMeals: ${meals.length} logged today`;
 };
 
 export const getGreeting = (date = new Date()): string => {

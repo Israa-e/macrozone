@@ -92,7 +92,7 @@ const styles = StyleSheet.create({
   card: { gap: spacing.md, padding: spacing.lg },
   top: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
   name: { flex: 1 },
-  cal: { fontSize: 16, fontWeight: '700', color: colors.text },
+  cal: { fontSize: 16, fontWeight: '700', color: colors.text, fontVariant: ['tabular-nums'] },
   chips: { flexDirection: 'row', alignItems: 'center', gap: spacing.lg },
   time: { marginLeft: 'auto' },
   chip: { flexDirection: 'row', alignItems: 'center', gap: 6 },

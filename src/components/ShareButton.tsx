@@ -1,39 +1,18 @@
-import { Ionicons } from '@expo/vector-icons';
-import { Alert, Pressable, Share, StyleSheet } from 'react-native';
+import { Alert, Share } from 'react-native';
+import IconButton from './IconButton';
+import { Goals } from '@/storage/goals';
 import { Meal } from '@/storage/meals';
-import { colors, radius } from '@/styles/global';
 import { buildSummary } from '@/utils/macros';
 
-export default function ShareButton({ meals }: { meals: Meal[] }) {
+/** `meals` are today's meals. */
+export default function ShareButton({ meals, goals }: { meals: Meal[]; goals: Goals }) {
   const handleShare = async () => {
     if (meals.length === 0) {
-      Alert.alert('Nothing to share yet', 'Log a meal first, then share your daily summary.');
+      Alert.alert('Nothing to share yet', 'Log a meal today, then share your daily summary.');
       return;
     }
-    await Share.share({ message: buildSummary(meals) });
+    await Share.share({ message: buildSummary(meals, goals) });
   };
 
-  return (
-    <Pressable
-      onPress={handleShare}
-      accessibilityRole='button'
-      accessibilityLabel='Share daily summary'
-      style={({ pressed }) => [styles.btn, pressed && { opacity: 0.7 }]}
-    >
-      <Ionicons name='share-outline' size={20} color={colors.primary} />
-    </Pressable>
-  );
+  return <IconButton icon='share-outline' label='Share daily summary' onPress={handleShare} />;
 }
-
-const styles = StyleSheet.create({
-  btn: {
-    width: 44,
-    height: 44,
-    borderRadius: radius.pill,
-    backgroundColor: colors.surface,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.border,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-});

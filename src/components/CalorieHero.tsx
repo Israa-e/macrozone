@@ -7,9 +7,15 @@ type Props = { consumed: number; goal: number };
 export default function CalorieHero({ consumed, goal }: Props) {
   const remaining = goal - consumed;
   const over = remaining < 0;
+  const pct = goal > 0 ? Math.round((consumed / goal) * 100) : 0;
   return (
     <View style={styles.card}>
-      <Text style={styles.eyebrow}>{over ? 'OVER GOAL BY' : 'CALORIES LEFT'}</Text>
+      <View style={styles.top}>
+        <Text style={styles.eyebrow}>{over ? 'OVER GOAL BY' : 'CALORIES LEFT TODAY'}</Text>
+        <View style={styles.pill}>
+          <Text style={styles.pillText}>{pct}%</Text>
+        </View>
+      </View>
       <Text
         style={styles.big}
         numberOfLines={1}
@@ -46,11 +52,20 @@ const styles = StyleSheet.create({
     borderRadius: radius.lg + 4,
     padding: spacing.xl,
   },
+  top: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  pill: {
+    backgroundColor: 'rgba(246,243,234,0.16)',
+    borderRadius: radius.pill,
+    paddingHorizontal: spacing.md,
+    paddingVertical: 4,
+  },
+  pillText: { color: colors.onPrimary, fontSize: 12, fontWeight: '700', fontVariant: ['tabular-nums'] },
   eyebrow: { color: colors.sageLight, fontSize: 12, fontWeight: '600', letterSpacing: 1.2 },
   big: {
     color: colors.onPrimary,
     fontSize: 56,
     fontWeight: '700',
+    fontVariant: ['tabular-nums'],
     letterSpacing: -1.5,
     marginTop: spacing.xs,
   },

@@ -7,13 +7,13 @@ export const colors = {
   border: '#E4DFD0',
   primary: '#2F4A3A', // deep forest
   primaryDark: '#22372B',
-  sage: '#8FA58A',
+  sage: '#6B8865',
   sageLight: '#DCE5D6',
-  sand: '#C9A66B',
+  sand: '#A5813C',
   text: '#1E2A22',
-  textSecondary: '#6B7568',
+  textSecondary: '#5B6758',
   onPrimary: '#F6F3EA',
-  alert: '#B4493B',
+  alert: '#A63F32',
   alertLight: '#F4E1DD',
 };
 
@@ -28,6 +28,7 @@ export const typography = StyleSheet.create({
   body: { fontSize: 16, color: colors.text },
   label: { fontSize: 13, fontWeight: '600', color: colors.textSecondary, letterSpacing: 0.3 },
   caption: { fontSize: 13, color: colors.textSecondary },
+  numeric: { fontVariant: ['tabular-nums'] },
 });
 
 export const shadow = Platform.select({

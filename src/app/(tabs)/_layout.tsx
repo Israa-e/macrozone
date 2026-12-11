@@ -39,6 +39,10 @@ export default function TabLayout() {
         options={{ title: 'Add Meal', tabBarIcon: tabIcon('add-circle', 'add-circle-outline') }}
       />
       <Tabs.Screen name='meals' options={{ title: 'All Meals', tabBarIcon: tabIcon('list', 'list-outline') }} />
+      <Tabs.Screen
+        name='settings'
+        options={{ title: 'Settings', tabBarIcon: tabIcon('settings', 'settings-outline') }}
+      />
     </Tabs>
   );
 }

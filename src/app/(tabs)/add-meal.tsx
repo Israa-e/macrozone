@@ -1,15 +1,15 @@
 import Button from '@/components/Button';
 import Field, { FieldInput } from '@/components/Field';
+import SuccessBanner from '@/components/SuccessBanner';
 import Screen from '@/components/Screen';
 import ScreenHeader from '@/components/ScreenHeader';
 import { addMeal } from '@/storage/meals';
-import { colors, spacing, typography } from '@/styles/global';
+import { spacing, typography } from '@/styles/global';
 import { parseNumber } from '@/utils/macros';
 import * as Haptics from 'expo-haptics';
 import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
 
 type Errors = Partial<Record<'name' | 'calories' | 'protein' | 'carbs' | 'fat', string>>;
 
@@ -175,10 +175,7 @@ export default function AddMealScreen() {
       </View>
 
       {saved ? (
-        <View style={styles.success}>
-          <Ionicons name='checkmark-circle' size={20} color={colors.primary} />
-          <Text style={styles.successText}>Meal saved</Text>
-        </View>
+        <SuccessBanner message='Meal saved' />
       ) : (
         <Button title='Save meal' icon='checkmark' onPress={handleAddMeal} loading={saving} />
       )}
@@ -190,14 +187,4 @@ const styles = StyleSheet.create({
   form: { gap: spacing.lg },
   row: { flexDirection: 'row', gap: spacing.md },
   col: { flex: 1 },
-  success: {
-    minHeight: 52,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: spacing.sm,
-    backgroundColor: colors.sageLight,
-    borderRadius: 14,
-  },
-  successText: { color: colors.primary, fontWeight: '600', fontSize: 16 },
 });
