@@ -44,14 +44,22 @@ export function toCandidate(food) {
   };
 }
 
-/** Prefers hits containing all query words, then better data types, then shorter names. */
+const MAX_ATTEMPTS = 3;
+
+// Dry or processed forms that are almost never what a plated meal contains.
+const PROCESSED = ['puffed', 'cracker', 'crackers', 'flour', 'powder', 'dried', 'dehydrated', 'snack', 'snacks', 'chips', 'bar', 'bars', 'cake', 'cakes', 'mix', 'instant', 'substitute', 'milk', 'lunchmeat', 'dirty', 'juice', 'soup', 'sandwich', 'babyfood', 'baby', 'infant', 'formula', 'candy', 'cookie', 'cookies', 'bread', 'roll', 'pie', 'pudding'];
+
+/** Prefers hits containing all query words, then whole foods over processed forms, then better data types, then shorter names. */
 export function rank(query, candidates) {
   const q = words(query);
   return [...candidates].sort((a, b) => {
     const score = (c) => {
       const w = words(c.description);
       const all = q.every((t) => w.includes(t)) ? 0 : 1;
-      return [all, TYPE_RANK[c.dataType] ?? 9, c.description.length];
+      const processed = w.some((t) => PROCESSED.includes(t) && !q.includes(t)) ? 1 : 0;
+      // USDA names lead with the main food ("Rice, white, ..."); "Lunchmeat, chicken breast" is something else.
+      const lead = w[0] === q[0] ? 0 : 1;
+      return [all, processed, lead, TYPE_RANK[c.dataType] ?? 9, c.description.length];
     };
     const sa = score(a);
     const sb = score(b);
@@ -60,7 +68,7 @@ export function rank(query, candidates) {
   });
 }
 
-export function createUsdaClient({ apiKey, fetchImpl = fetch, now = () => Date.now(), cacheTtlMs = 24 * 3600e3 } = {}) {
+export function createUsdaClient({ apiKey, fetchImpl = fetch, now = () => Date.now(), cacheTtlMs = 24 * 3600e3, retryDelayMs = 400 } = {}) {
   let blockedUntil = 0;
   const cache = new Map(); // normalized query -> { at, results }
 
@@ -75,15 +83,20 @@ export function createUsdaClient({ apiKey, fetchImpl = fetch, now = () => Date.n
       throw new UsdaError('RATE_LIMITED', 429, 'USDA quota exhausted; not retrying yet.', Math.ceil((blockedUntil - now()) / 1000));
     }
 
-    const url = new URL(`${BASE}/foods/search`);
-    url.searchParams.set('query', query);
-    url.searchParams.set('dataType', DATA_TYPES.join(','));
-    url.searchParams.set('pageSize', '25');
+    // Plain encodeURIComponent query string (spaces as %20). Observed live: USDA's gateway sometimes
+    // answers the identical request with HTTP 400 and then 200, so a 400/5xx is retried (3 attempts in total).
+    // Quota errors (429/403) are never retried.
+    const types = DATA_TYPES.map((d) => encodeURIComponent(d)).join(',');
+    const url = new URL(`${BASE}/foods/search?query=${encodeURIComponent(query)}&dataType=${types}&pageSize=25`);
     let res;
-    try {
-      res = await fetchImpl(url, { headers: { 'X-Api-Key': apiKey } });
-    } catch {
-      throw new UsdaError('NETWORK', 502, 'Could not reach USDA FoodData Central.');
+    for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
+      try {
+        res = await fetchImpl(url, { headers: { 'X-Api-Key': apiKey } });
+      } catch {
+        throw new UsdaError('NETWORK', 502, 'Could not reach USDA FoodData Central.');
+      }
+      if (res.ok || res.status === 429 || res.status === 403) break;
+      if (attempt < MAX_ATTEMPTS - 1) await new Promise((r) => setTimeout(r, retryDelayMs));
     }
     if (res.status === 429 || res.status === 403) {
       const retry = Number(res.headers.get('retry-after')) || BLOCK_SECONDS_DEFAULT;

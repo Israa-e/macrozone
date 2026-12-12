@@ -17,13 +17,28 @@ export type ResolveResult = {
 };
 
 /** A USDA hit is only accepted when its description contains every word of the AI's food name. */
-function bestUsda(item: DetectedItem, candidates: UsdaCandidate[]): UsdaCandidate | null {
+const STATE_WORDS = ['cooked', 'boiled', 'steamed', 'grilled', 'roasted', 'baked', 'fried', 'broiled', 'stewed'];
+const UNPREPARED_WORDS = ['raw', 'dry', 'dried', 'uncooked', 'unprepared', 'dehydrated'];
+
+/**
+ * Picks a USDA record whose description contains every word of the AI's food name.
+ * `wantCooked` comes from the local table (it knows chicken, rice and beans are eaten cooked): then a
+ * raw/dry record is rejected, because dry chickpeas (~380 kcal/100 g) would badly overstate a plated meal.
+ * Returning null falls back to the local table, clearly labelled as approximate.
+ */
+function bestUsda(item: DetectedItem, candidates: UsdaCandidate[], wantCooked: boolean): UsdaCandidate | null {
   const words = tokenize(item.nameEn).map((w) => w.replace(/s$/, ''));
-  const hit = candidates.find((c) => {
-    const desc = tokenize(c.description).map((w) => w.replace(/s$/, ''));
+  const stem = (d: string) => tokenize(d).map((w) => w.replace(/s$/, ''));
+  const matching = candidates.filter((c) => {
+    const desc = stem(c.description);
     return words.every((w) => desc.includes(w));
   });
-  return hit ?? null;
+  if (!wantCooked) return matching[0] ?? null;
+  const cooked = matching.filter((c) => {
+    const d = stem(c.description);
+    return d.some((w) => STATE_WORDS.includes(w)) && !d.some((w) => UNPREPARED_WORDS.includes(w) && !words.includes(w));
+  });
+  return cooked[0] ?? null;
 }
 
 const markFromAi = (ing: Ingredient, item: DetectedItem): Ingredient => ({
@@ -61,10 +76,15 @@ export async function resolveAnalysis(analysis: MealAnalysis, deps: ResolveDeps)
 
     const grams = defaultGrams(names, item.portionHint);
 
+    // the local table knows whether a food is normally eaten cooked; USDA is steered to match
+    const local = names.map((n) => searchLocalFoods(n, 2)).find((m) => m.length > 0 && m[0].score >= 60);
+    const wantCooked = Boolean(local && /cooked/i.test(local[0].item.name));
+
     // 2. USDA
     if (usdaAvailable) {
       try {
-        const hit = bestUsda(item, await deps.searchUsda(item.nameEn));
+        const query = wantCooked && !/cooked/i.test(item.nameEn) ? `${item.nameEn} cooked` : item.nameEn;
+        const hit = bestUsda(item, await deps.searchUsda(query), wantCooked);
         if (hit) {
           out.push(markFromAi(ingredientFromUsda(hit, grams, id), item));
           continue;
@@ -75,7 +95,6 @@ export async function resolveAnalysis(analysis: MealAnalysis, deps: ResolveDeps)
     }
 
     // 3. local approximate table
-    const local = names.map((n) => searchLocalFoods(n, 2)).find((m) => m.length > 0 && m[0].score >= 60);
     if (local) {
       out.push(markFromAi(ingredientFromLocal(local[0].item, grams, id), item));
       continue;
