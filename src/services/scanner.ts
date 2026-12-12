@@ -59,7 +59,7 @@ export function analyzePhoto(image: { base64: string; mimeType: string }, signal
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ image: image.base64, mimeType: image.mimeType, consent: true }),
     },
-    60_000,
+    100_000, // a sleeping free Render instance needs ~1 min to wake, plus the AI call itself
     signal,
   );
 }

@@ -9,10 +9,10 @@ services:
     buildCommand: npm install
     startCommand: npm start
     healthCheckPath: /health
-    autoDeploy: false     # deploy only when you choose to
+    autoDeployTrigger: "off"   # deploy only when you choose to (replaces the deprecated autoDeploy)
     envVars:
       - key: NODE_VERSION
-        value: "22"
+        value: 22.22.1     # the version the server was tested on; Render's default for new services is newer
       - key: GEMINI_MODEL
         value: gemini-3.8-flash
       - key: USDA_API_KEY

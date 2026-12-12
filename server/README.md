@@ -28,7 +28,7 @@ The server has **no npm dependencies** and no build step.
 | **Start Command** | `npm start` (runs `node index.mjs`) |
 | Instance type | Free |
 | Health Check Path | `/health` |
-| Auto-Deploy | Off (deploy manually) |
+| Auto-Deploy / `autoDeployTrigger` | Off (deploy manually) |
 
 **Environment variables** (Render dashboard → service → Environment). Names only; enter values there:
 
@@ -37,7 +37,7 @@ The server has **no npm dependencies** and no build step.
 | `GEMINI_API_KEY` | yes | secret, from Google AI Studio, billing off |
 | `USDA_API_KEY` | yes | secret, from api.data.gov |
 | `GEMINI_MODEL` | yes | for example `gemini-3.8-flash`; no default on purpose |
-| `NODE_VERSION` | yes | `22` (the server needs Node 20.12+) |
+| `NODE_VERSION` | yes | `22.22.1` (the version tested; the server needs Node 20.12+ and `render.yaml` pins this) |
 | `GEMINI_API_REVISION` | no | defaults to `2026-05-20` |
 | `GLOBAL_ANALYZE_PER_MINUTE` | no | default 30; cap across all users |
 | `CORS_ORIGINS` | no | only if a web build calls the API; the mobile app does not need CORS |

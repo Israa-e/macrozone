@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "description": "MacroZone API: Gemini food recognition and USDA lookups. Holds all API keys.",
-  "engines": { "node": ">=20.12" },
+  "engines": { "node": ">=20.12 <25" },
   "scripts": {
     "start": "node index.mjs",
     "test": "node --test test/*.test.mjs"
