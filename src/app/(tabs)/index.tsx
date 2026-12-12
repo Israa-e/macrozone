@@ -8,7 +8,9 @@ import Screen from '@/components/Screen';
 import ScreenHeader from '@/components/ScreenHeader';
 import ShareButton from '@/components/ShareButton';
 import TodayMeals from '@/components/TodayMeals';
+import HomeHealthCard from '@/components/health/HomeHealthCard';
 import { useGoals } from '@/hooks/useGoals';
+import { useHealth } from '@/hooks/useHealth';
 import { useMeals } from '@/hooks/useMeals';
 import { spacing, typography } from '@/styles/global';
 import { filterToday } from '@/utils/dates';
@@ -18,6 +20,7 @@ import { Text, View } from 'react-native';
 export default function HomeScreen() {
   const { meals, status, now, reload, retry } = useMeals();
   const { goals, loaded } = useGoals();
+  const health = useHealth();
 
   const todayMeals = filterToday(meals, now);
   const totals = getTotals(todayMeals);
@@ -53,6 +56,8 @@ export default function HomeScreen() {
             <Text style={typography.heading}>Macros</Text>
             <MacroProgress totals={totals} goals={goals} />
           </Card>
+          {/* Profile data failing to load must never hide the meals above, so the card simply stays out */}
+          {health.status === 'ready' && health.snap && <HomeHealthCard snap={health.snap} resolved={health.snap.resolved} />}
           <TodayMeals meals={todayMeals} hasHistory={meals.length > todayMeals.length} onDelete={reload} />
         </>
       )}

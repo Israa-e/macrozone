@@ -11,6 +11,8 @@ export default function RootLayout() {
       >
         <Stack.Screen name='(tabs)' />
         <Stack.Screen name='scan' options={{ presentation: 'modal' }} />
+        <Stack.Screen name='profile' />
+        <Stack.Screen name='weight' />
       </Stack>
     </>
   );
