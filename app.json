@@ -24,6 +24,13 @@
     "plugins": [
       "expo-router",
       [
+        "expo-image-picker",
+        {
+          "cameraPermission": "MacroZone uses the camera so you can photograph a meal to estimate its nutrition.",
+          "photosPermission": "MacroZone reads a photo you choose so it can estimate a meal's nutrition."
+        }
+      ],
+      [
         "expo-splash-screen",
         {
           "backgroundColor": "#2F4A3A",

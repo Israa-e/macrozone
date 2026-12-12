@@ -1,5 +1,17 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
+/** One ingredient of an AI-scanned meal, kept so values can be audited and re-edited later. */
+export type StoredIngredient = {
+  name: string;
+  nameAr?: string;
+  grams: number;
+  gramsConfirmed: boolean;
+  per100g: { calories: number; protein: number; carbs: number; fat: number };
+  /** Where the per-100 g values came from: a USDA record, the local table, or the user. */
+  food: { source: 'usda' | 'local' | 'user'; id: string; name: string; dataType?: string };
+  origin: 'detected' | 'confirmed' | 'user';
+};
+
 export type Meal = {
   id: string;
   name: string;
@@ -8,6 +20,12 @@ export type Meal = {
   carbs: number;
   fat: number;
   createdAt: string;
+  // Optional, added for AI-scanned meals. Meals saved before this existed have none of these.
+  source?: 'manual' | 'ai-scan';
+  ingredients?: StoredIngredient[];
+  /** Share of the plate eaten (1 = all). Calories and macros above already include it. */
+  eatenFraction?: number;
+  calorieRange?: { min: number; max: number };
 };
 
 const MEALS_KEY = 'meals';

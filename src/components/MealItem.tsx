@@ -4,7 +4,7 @@ import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import Card from './Card';
 import { deleteMeal } from '@/storage/meals';
-import { colors, spacing, typography } from '@/styles/global';
+import { colors, radius, spacing, typography } from '@/styles/global';
 import { formatTime } from '@/utils/macros';
 
 type MealItemProps = {
@@ -15,6 +15,7 @@ type MealItemProps = {
   carbs: number;
   fat: number;
   createdAt: string;
+  source?: 'manual' | 'ai-scan';
   index?: number;
   onDelete: () => void;
 };
@@ -27,6 +28,7 @@ export default function MealItem({
   carbs,
   fat,
   createdAt,
+  source,
   index = 0,
   onDelete,
 }: MealItemProps) {
@@ -69,7 +71,8 @@ export default function MealItem({
           <Chip label='P' value={protein} color={colors.primary} />
           <Chip label='C' value={carbs} color={colors.sage} />
           <Chip label='F' value={fat} color={colors.sand} />
-          <Text style={[typography.caption, styles.time]}>{formatTime(createdAt)}</Text>
+          {source === 'ai-scan' && <Text style={styles.est}>AI estimate</Text>}
+          <Text style={[typography.caption, styles.time]} numberOfLines={1}>{formatTime(createdAt)}</Text>
         </View>
       </Card>
     </Pressable>
@@ -93,8 +96,9 @@ const styles = StyleSheet.create({
   top: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
   name: { flex: 1 },
   cal: { fontSize: 16, fontWeight: '700', color: colors.text, fontVariant: ['tabular-nums'] },
-  chips: { flexDirection: 'row', alignItems: 'center', gap: spacing.lg },
-  time: { marginLeft: 'auto' },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: spacing.lg, rowGap: 4 },
+  time: { marginLeft: 'auto', flexShrink: 0 },
+  est: { fontSize: 11, fontWeight: '600', color: colors.primary, backgroundColor: colors.sageLight, borderRadius: radius.pill, paddingHorizontal: 8, paddingVertical: 2, overflow: 'hidden' },
   chip: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   dot: { width: 8, height: 8, borderRadius: 4 },
 });

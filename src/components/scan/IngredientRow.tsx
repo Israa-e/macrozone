@@ -1,0 +1,132 @@
+import { Ionicons } from '@expo/vector-icons';
+import { useState } from 'react';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import Badge from './Badge';
+import { useScanLang } from './ScanLang';
+import Card from '@/components/Card';
+import Field from '@/components/Field';
+import { ingredientNutrients, withUserEdit } from '@/nutrition/calc';
+import { Ingredient } from '@/nutrition/types';
+import { colors, spacing, typography } from '@/styles/global';
+import { parseNumber } from '@/utils/macros';
+
+type Props = {
+  ing: Ingredient;
+  onChange: (next: Ingredient) => void;
+  onRemove: () => void;
+  onChangeFood: () => void;
+};
+
+const fmt = (n: number) => String(Math.round(n * 10) / 10);
+const validNum = (s: string) => s.trim() !== '' && Number.isFinite(parseNumber(s)) && parseNumber(s) >= 0;
+
+export default function IngredientRow({ ing, onChange, onRemove, onChangeFood }: Props) {
+  const { t, lang, row, text } = useScanLang();
+  const [open, setOpen] = useState(Boolean(ing.needsValues));
+  const [gramsText, setGramsText] = useState(fmt(ing.grams));
+  const [vals, setVals] = useState({
+    calories: fmt(ing.per100g.calories),
+    protein: fmt(ing.per100g.protein),
+    carbs: fmt(ing.per100g.carbs),
+    fat: fmt(ing.per100g.fat),
+  });
+
+  const name = lang === 'ar' && ing.nameAr ? ing.nameAr : ing.name;
+  const kcal = Math.round(ingredientNutrients(ing).calories);
+
+  const provenance =
+    ing.origin === 'user' ? t('badge.user') : ing.origin === 'confirmed' ? t('badge.confirmed') : ing.evidence === 'inferred' ? t('badge.inferred') : t('badge.visible');
+  const provenanceTone = ing.origin === 'detected' && ing.evidence === 'inferred' ? 'warn' : ing.origin === 'detected' ? 'neutral' : 'good';
+
+  const setGrams = (s: string) => {
+    setGramsText(s);
+    if (validNum(s)) onChange(withUserEdit(ing, { grams: parseNumber(s) }));
+  };
+
+  const setVal = (key: keyof typeof vals) => (s: string) => {
+    const next = { ...vals, [key]: s };
+    setVals(next);
+    if (Object.values(next).every(validNum)) {
+      onChange({
+        ...withUserEdit(ing, {
+          per100g: {
+            calories: parseNumber(next.calories),
+            protein: parseNumber(next.protein),
+            carbs: parseNumber(next.carbs),
+            fat: parseNumber(next.fat),
+          },
+        }),
+        needsValues: false,
+      });
+    }
+  };
+
+  return (
+    <Card style={styles.card}>
+      <Pressable onPress={() => setOpen((o) => !o)} accessibilityRole='button' accessibilityLabel={name} style={[styles.head, row]}>
+        <View style={styles.headText}>
+          <Text style={[typography.heading, text]} numberOfLines={2}>
+            {name}
+          </Text>
+          <Text style={[typography.caption, text]}>
+            {fmt(ing.grams)} g · {ing.needsValues ? t('ing.needsValues') : `${kcal} ${t('review.kcal')}`}
+          </Text>
+        </View>
+        <Ionicons name={open ? 'chevron-up' : 'chevron-down'} size={20} color={colors.textSecondary} />
+      </Pressable>
+
+      <View style={[styles.badges, row]}>
+        <Badge label={provenance} tone={provenanceTone} />
+        <Badge label={ing.needsValues ? t('ing.needsValues') : t(`src.${ing.food.source}` as 'src.usda')} tone={ing.needsValues ? 'warn' : ing.food.source === 'usda' ? 'good' : 'neutral'} />
+        <Badge label={ing.gramsConfirmed ? t('ing.confWeight') : t('ing.estWeight')} tone={ing.gramsConfirmed ? 'good' : 'warn'} />
+      </View>
+
+      {open && (
+        <View style={styles.edit}>
+          <Field label={t('ing.grams')} keyboardType='decimal-pad' value={gramsText} onChangeText={setGrams} error={validNum(gramsText) ? undefined : '!'} />
+          <Text style={[typography.label, text]}>{t('ing.per100')}</Text>
+          <View style={[styles.grid, row]}>
+            <View style={styles.cell}>
+              <Field label={t('ing.calories')} keyboardType='decimal-pad' value={vals.calories} onChangeText={setVal('calories')} />
+            </View>
+            <View style={styles.cell}>
+              <Field label={t('review.protein')} keyboardType='decimal-pad' value={vals.protein} onChangeText={setVal('protein')} />
+            </View>
+          </View>
+          <View style={[styles.grid, row]}>
+            <View style={styles.cell}>
+              <Field label={t('review.carbs')} keyboardType='decimal-pad' value={vals.carbs} onChangeText={setVal('carbs')} />
+            </View>
+            <View style={styles.cell}>
+              <Field label={t('review.fat')} keyboardType='decimal-pad' value={vals.fat} onChangeText={setVal('fat')} />
+            </View>
+          </View>
+          <Text style={[typography.caption, text]}>{ing.food.name}</Text>
+          <View style={[styles.actions, row]}>
+            <Pressable onPress={onChangeFood} accessibilityRole='button' style={styles.action}>
+              <Ionicons name='swap-horizontal' size={16} color={colors.primary} />
+              <Text style={styles.actionText}>{t('ing.change')}</Text>
+            </Pressable>
+            <Pressable onPress={onRemove} accessibilityRole='button' accessibilityLabel={`${t('ing.remove')} ${name}`} style={styles.action}>
+              <Ionicons name='trash-outline' size={16} color={colors.alert} />
+              <Text style={[styles.actionText, { color: colors.alert }]}>{t('ing.remove')}</Text>
+            </Pressable>
+          </View>
+        </View>
+      )}
+    </Card>
+  );
+}
+
+const styles = StyleSheet.create({
+  card: { gap: spacing.sm, padding: spacing.lg },
+  head: { alignItems: 'center', gap: spacing.md },
+  headText: { flex: 1, gap: 2 },
+  badges: { flexWrap: 'wrap', gap: 6 },
+  edit: { gap: spacing.md, marginTop: spacing.sm },
+  grid: { gap: spacing.md },
+  cell: { flex: 1 },
+  actions: { gap: spacing.lg, marginTop: spacing.xs },
+  action: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 8 },
+  actionText: { color: colors.primary, fontWeight: '600', fontSize: 14 },
+});

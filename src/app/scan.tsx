@@ -1,0 +1,321 @@
+import { Ionicons } from '@expo/vector-icons';
+import * as Haptics from 'expo-haptics';
+import { Image } from 'expo-image';
+import { router } from 'expo-router';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { ActivityIndicator, Linking, Pressable, StyleSheet, Switch, Text, View } from 'react-native';
+import Button from '@/components/Button';
+import Card from '@/components/Card';
+import FoodSearch, { FoodPick } from '@/components/scan/FoodSearch';
+import QuestionCard from '@/components/scan/QuestionCard';
+import ReviewStep from '@/components/scan/ReviewStep';
+import { ScanLangProvider, useScanLang } from '@/components/scan/ScanLang';
+import Screen from '@/components/Screen';
+import { totalNutrients, calorieRange, toMealInput } from '@/nutrition/calc';
+import { MealAnalysis } from '@/nutrition/analysis';
+import { Answer, applyAnswer, buildQuestionQueue, Question } from '@/nutrition/questions';
+import { resolveAnalysis } from '@/nutrition/resolve';
+import { Ingredient } from '@/nutrition/types';
+import { compressForUpload, pickPhoto } from '@/services/photo';
+import { analyzePhoto, ScannerError, searchUsda } from '@/services/scanner';
+import { addMeal } from '@/storage/meals';
+import { colors, radius, spacing, typography } from '@/styles/global';
+
+type Photo = { uri: string; width: number; height: number };
+type Step =
+  | { name: 'capture'; denied?: { canAskAgain: boolean } }
+  | { name: 'consent' }
+  | { name: 'analyzing' }
+  | { name: 'quality'; kind: 'unclear' | 'not_food' }
+  | { name: 'error'; code: string; manualEntry: boolean }
+  | { name: 'questions' }
+  | { name: 'review' };
+
+type Picker = { mode: 'add' } | { mode: 'replace'; id: string } | null;
+
+function ScanFlow() {
+  const { t, lang, setLang, row, text } = useScanLang();
+  const [step, setStep] = useState<Step>({ name: 'capture' });
+  const [photo, setPhoto] = useState<Photo | null>(null);
+  const [agreed, setAgreed] = useState(false);
+  const [analysis, setAnalysis] = useState<MealAnalysis | null>(null);
+  const [ingredients, setIngredients] = useState<Ingredient[]>([]);
+  const [fraction, setFraction] = useState(1);
+  const [queue, setQueue] = useState<Question[]>([]);
+  const [qIndex, setQIndex] = useState(0);
+  const [usdaOffline, setUsdaOffline] = useState(false);
+  const [mealName, setMealName] = useState('');
+  const [picker, setPicker] = useState<Picker>(null);
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState(false);
+  const abortRef = useRef<AbortController | null>(null);
+  const addCounter = useRef(0);
+
+  useEffect(() => () => abortRef.current?.abort(), []);
+
+  const choose = async (source: 'camera' | 'library') => {
+    const r = await pickPhoto(source);
+    if (r.status === 'denied') return setStep({ name: 'capture', denied: { canAskAgain: r.canAskAgain } });
+    if (r.status === 'canceled') return;
+    setPhoto({ uri: r.uri, width: r.width, height: r.height });
+    setAgreed(false);
+    setStep({ name: 'consent' });
+  };
+
+  const analyze = async () => {
+    if (!photo || !agreed) return;
+    const ctrl = new AbortController();
+    abortRef.current = ctrl;
+    setStep({ name: 'analyzing' });
+    try {
+      const img = await compressForUpload(photo);
+      const res = await analyzePhoto(img, ctrl.signal);
+      if (ctrl.signal.aborted) return;
+      const a = res.analysis;
+      setAnalysis(a);
+      if (a.imageQuality === 'not_food' || a.items.length === 0) return setStep({ name: 'quality', kind: 'not_food' });
+      const resolved = await resolveAnalysis(a, { searchUsda });
+      if (ctrl.signal.aborted) return;
+      setIngredients(resolved.ingredients);
+      setUsdaOffline(!resolved.usdaAvailable);
+      setMealName(a.items[0]?.nameEn ?? '');
+      setFraction(1);
+      const q = buildQuestionQueue(a, resolved.ingredients);
+      setQueue(q);
+      setQIndex(0);
+      if (a.imageQuality === 'unclear') return setStep({ name: 'quality', kind: 'unclear' });
+      setStep(q.length ? { name: 'questions' } : { name: 'review' });
+    } catch (e) {
+      if (ctrl.signal.aborted) return;
+      const err = e instanceof ScannerError ? e : null;
+      setStep({ name: 'error', code: err?.code ?? 'INTERNAL', manualEntry: err?.manualEntry ?? false });
+    }
+  };
+
+  const cancelAnalyze = () => {
+    abortRef.current?.abort();
+    setStep({ name: 'consent' });
+  };
+
+  const advance = useCallback(
+    (next: number) => {
+      if (next >= queue.length) setStep({ name: 'review' });
+      else setQIndex(next);
+    },
+    [queue.length],
+  );
+
+  const answer = (a: Answer) => {
+    const q = queue[qIndex];
+    const r = applyAnswer({ ingredients, eatenFraction: fraction }, q, a);
+    setIngredients(r.state.ingredients);
+    setFraction(r.state.eatenFraction);
+    if (r.promptAdd) {
+      setPicker({ mode: 'add' });
+    }
+    advance(qIndex + 1);
+  };
+
+  const onPick = (p: FoodPick) => {
+    const base = {
+      name: p.name,
+      nameAr: p.nameAr,
+      per100g: p.per100g,
+      food: p.food,
+      needsValues: p.needsValues,
+    };
+    if (picker?.mode === 'replace') {
+      const id = picker.id;
+      setIngredients((list) =>
+        list.map((i) => (i.id === id ? { ...i, ...base, origin: 'confirmed' as const, evidence: undefined } : i)),
+      );
+    } else {
+      addCounter.current += 1;
+      setIngredients((list) => [
+        ...list,
+        { id: `user-add-${addCounter.current}`, ...base, grams: p.defaultGrams, gramsConfirmed: false, origin: 'user', confidence: 'high' },
+      ]);
+    }
+    setPicker(null);
+  };
+
+  const save = async () => {
+    setSaving(true);
+    setSaveError(false);
+    try {
+      const input = toMealInput(mealName.trim(), ingredients, fraction);
+      const range = calorieRange(ingredients, fraction);
+      await addMeal({
+        ...input,
+        source: 'ai-scan',
+        eatenFraction: fraction,
+        calorieRange: { min: Math.round(range.min), max: Math.round(range.max) },
+        ingredients: ingredients.map((i) => ({
+          name: i.name,
+          nameAr: i.nameAr,
+          grams: i.grams,
+          gramsConfirmed: i.gramsConfirmed,
+          per100g: i.per100g,
+          food: i.food,
+          origin: i.origin,
+        })),
+      });
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+      router.replace('/');
+    } catch {
+      setSaveError(true);
+      setSaving(false);
+    }
+  };
+
+  const close = () => (router.canGoBack() ? router.back() : router.replace('/'));
+  const manual = () => router.replace('/add-meal');
+
+  const header = (
+    <View style={[styles.header, row]}>
+      <Text style={[typography.title, styles.headerTitle, text]}>{step.name === 'review' ? t('review.title') : t('scan.title')}</Text>
+      <Pressable onPress={() => setLang(lang === 'en' ? 'ar' : 'en')} accessibilityRole='button' accessibilityLabel={t('lang.toggle')} style={styles.chip}>
+        <Text style={styles.chipText}>{t('lang.toggle')}</Text>
+      </Pressable>
+      <Pressable onPress={close} accessibilityRole='button' accessibilityLabel={t('scan.close')} hitSlop={10} style={styles.chip}>
+        <Ionicons name='close' size={20} color={colors.primary} />
+      </Pressable>
+    </View>
+  );
+
+  let body: React.ReactNode = null;
+
+  if (picker) {
+    body = <FoodSearch mode={picker.mode} onPick={onPick} onCancel={() => setPicker(null)} />;
+  } else if (step.name === 'capture') {
+    body = (
+      <>
+        <Text style={[typography.body, text]}>{t('scan.subtitle')}</Text>
+        <Text style={[typography.caption, text]}>{t('scan.disclaimer')}</Text>
+        {step.denied && (
+          <Card style={styles.gap}>
+            <Text style={[typography.body, text, { color: colors.alert }]}>{t('perm.cameraDenied')}</Text>
+            {!step.denied.canAskAgain && <Button title={t('perm.openSettings')} variant='secondary' onPress={() => Linking.openSettings()} />}
+          </Card>
+        )}
+        <Button title={t('scan.takePhoto')} icon='camera' onPress={() => choose('camera')} />
+        <Button title={t('scan.chooseGallery')} icon='images' variant='secondary' onPress={() => choose('library')} />
+        <Button title={t('scan.manual')} variant='secondary' onPress={manual} />
+      </>
+    );
+  } else if (step.name === 'consent' && photo) {
+    body = (
+      <>
+        <Image source={{ uri: photo.uri }} style={styles.preview} contentFit='cover' accessibilityLabel='Meal photo preview' />
+        <Card style={styles.gap}>
+          <Text style={[typography.heading, text]}>{t('consent.title')}</Text>
+          <Text style={[typography.body, text]}>{t('consent.body')}</Text>
+          <View style={[styles.consentRow, row]}>
+            <Switch value={agreed} onValueChange={setAgreed} accessibilityLabel={t('consent.agree')} trackColor={{ true: colors.primary, false: colors.border }} />
+            <Text style={[typography.body, styles.flex, text]}>{t('consent.agree')}</Text>
+          </View>
+        </Card>
+        <Button title={t('consent.analyze')} icon='sparkles' onPress={analyze} disabled={!agreed} />
+        <View style={[styles.split, row]}>
+          <View style={styles.flex}><Button title={t('scan.retake')} variant='secondary' onPress={() => choose('camera')} /></View>
+          <View style={styles.flex}><Button title={t('scan.chooseAnother')} variant='secondary' onPress={() => choose('library')} /></View>
+        </View>
+      </>
+    );
+  } else if (step.name === 'analyzing') {
+    body = (
+      <Card style={[styles.gap, styles.center]}>
+        <ActivityIndicator size='large' color={colors.primary} />
+        <Text style={[typography.heading, text]}>{t('analyzing.title')}</Text>
+        <Text style={[typography.caption, text]}>{t('analyzing.sub')}</Text>
+        <Button title={t('analyzing.cancel')} variant='secondary' onPress={cancelAnalyze} />
+      </Card>
+    );
+  } else if (step.name === 'quality') {
+    body = (
+      <Card style={styles.gap}>
+        <Text style={[typography.body, text]}>{step.kind === 'unclear' ? t('quality.unclear') : t('quality.notFood')}</Text>
+        {step.kind === 'unclear' && <Button title={t('quality.continue')} onPress={() => setStep(queue.length ? { name: 'questions' } : { name: 'review' })} />}
+        <Button title={t('scan.retake')} variant='secondary' onPress={() => choose('camera')} />
+        <Button title={t('scan.chooseAnother')} variant='secondary' onPress={() => choose('library')} />
+        <Button title={t('scan.manual')} variant='secondary' onPress={manual} />
+      </Card>
+    );
+  } else if (step.name === 'error') {
+    const known = ['QUOTA_EXHAUSTED', 'RATE_LIMITED', 'NETWORK', 'TIMEOUT', 'NO_SERVER'].includes(step.code);
+    // Quota / rate limits: never offer an immediate retry, which would only burn more quota.
+    const noRetry = step.code === 'QUOTA_EXHAUSTED' || step.code === 'RATE_LIMITED' || step.code === 'NO_SERVER';
+    body = (
+      <Card style={styles.gap}>
+        <Text style={[typography.heading, text]}>{t('err.title')}</Text>
+        <Text style={[typography.body, text]}>{known ? t(`err.${step.code}` as 'err.NETWORK') : t('err.generic')}</Text>
+        <Button title={t('scan.manual')} onPress={manual} />
+        {!noRetry && <Button title={t('err.retry')} variant='secondary' onPress={() => setStep({ name: 'consent' })} />}
+      </Card>
+    );
+  } else if (step.name === 'questions' && queue[qIndex]) {
+    const q = queue[qIndex];
+    const totals = totalNutrients(ingredients, fraction);
+    body = (
+      <>
+        <QuestionCard
+          key={qIndex}
+          question={q}
+          index={qIndex}
+          total={queue.length}
+          itemName={lang === 'ar' ? analysis?.items.find((i) => i.nameEn === q.itemNameEn)?.nameAr ?? q.itemNameEn : q.itemNameEn}
+          onAnswer={answer}
+          onSkip={() => advance(qIndex + 1)}
+        />
+        <Text style={[typography.caption, text]}>
+          {t('review.estimate')}: ≈ {Math.round(totals.calories)} {t('review.kcal')}
+        </Text>
+      </>
+    );
+  } else if (step.name === 'review') {
+    body = (
+      <ReviewStep
+        name={mealName}
+        onName={setMealName}
+        ingredients={ingredients}
+        fraction={fraction}
+        usdaOffline={usdaOffline}
+        saving={saving}
+        saveError={saveError}
+        onChange={(next) => setIngredients((l) => l.map((i) => (i.id === next.id ? next : i)))}
+        onRemove={(id) => setIngredients((l) => l.filter((i) => i.id !== id))}
+        onChangeFood={(id) => setPicker({ mode: 'replace', id })}
+        onAdd={() => setPicker({ mode: 'add' })}
+        onSave={save}
+      />
+    );
+  }
+
+  return (
+    <Screen>
+      {header}
+      {body}
+    </Screen>
+  );
+}
+
+export default function ScanScreen() {
+  return (
+    <ScanLangProvider>
+      <ScanFlow />
+    </ScanLangProvider>
+  );
+}
+
+const styles = StyleSheet.create({
+  header: { alignItems: 'center', gap: spacing.sm },
+  headerTitle: { flex: 1 },
+  chip: { minWidth: 40, height: 40, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surfaceMuted, paddingHorizontal: 12 },
+  chipText: { color: colors.primary, fontWeight: '700', fontSize: 14 },
+  preview: { width: '100%', aspectRatio: 4 / 3, borderRadius: radius.lg, backgroundColor: colors.surfaceMuted },
+  gap: { gap: spacing.md },
+  center: { alignItems: 'center' },
+  consentRow: { alignItems: 'center', gap: spacing.md },
+  split: { gap: spacing.md },
+  flex: { flex: 1 },
+});

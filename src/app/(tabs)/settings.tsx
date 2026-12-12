@@ -7,6 +7,7 @@ import Screen from '@/components/Screen';
 import ScreenHeader from '@/components/ScreenHeader';
 import SuccessBanner from '@/components/SuccessBanner';
 import { useGoals } from '@/hooks/useGoals';
+import { getServerUrl, isValidServerUrl, normalizeServerUrl, setServerUrl } from '@/services/scanner';
 import { DEFAULT_GOALS, Goals, resetGoals, saveGoals } from '@/storage/goals';
 import { spacing, typography } from '@/styles/global';
 import { parseNumber } from '@/utils/macros';
@@ -181,6 +182,48 @@ function GoalsForm({ initial }: { initial: Goals }) {
   );
 }
 
+function ScannerServer() {
+  const [url, setUrl] = useState('');
+  const [error, setError] = useState<string>();
+  const [saved, setSaved] = useState(false);
+
+  useEffect(() => {
+    getServerUrl().then(setUrl).catch(() => {});
+  }, []);
+
+  const save = async () => {
+    Keyboard.dismiss();
+    if (url.trim() !== '' && !isValidServerUrl(url)) return setError('Enter a full address like http://192.168.1.20:8787');
+    await setServerUrl(normalizeServerUrl(url));
+    setError(undefined);
+    setSaved(true);
+  };
+
+  return (
+    <View style={styles.section}>
+      <Text style={typography.heading}>Meal scanner server</Text>
+      <Card style={styles.form}>
+        <Field
+          label='Server address'
+          placeholder='http://192.168.1.20:8787'
+          autoCapitalize='none'
+          autoCorrect={false}
+          keyboardType='url'
+          value={url}
+          onChangeText={(v) => {
+            setUrl(v);
+            setSaved(false);
+            setError(undefined);
+          }}
+          error={error}
+        />
+        <Text style={typography.caption}>API keys stay on that server and are never stored in the app.</Text>
+      </Card>
+      {saved ? <SuccessBanner message='Server saved' /> : <Button title='Save server' icon='checkmark' onPress={save} />}
+    </View>
+  );
+}
+
 export default function SettingsScreen() {
   const { goals, loaded } = useGoals();
 
@@ -194,6 +237,8 @@ export default function SettingsScreen() {
         <Text style={typography.heading}>Reminders</Text>
         <ReminderToggle />
       </View>
+
+      <ScannerServer />
     </Screen>
   );
 }

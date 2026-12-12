@@ -16,10 +16,9 @@ import { getGreeting, getTotals } from '@/utils/macros';
 import { Text, View } from 'react-native';
 
 export default function HomeScreen() {
-  const { meals, status, reload, retry } = useMeals();
+  const { meals, status, now, reload, retry } = useMeals();
   const { goals, loaded } = useGoals();
 
-  const now = new Date();
   const todayMeals = filterToday(meals, now);
   const totals = getTotals(todayMeals);
   const date = now.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });

@@ -10,6 +10,7 @@ export default function RootLayout() {
         screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.background } }}
       >
         <Stack.Screen name='(tabs)' />
+        <Stack.Screen name='scan' options={{ presentation: 'modal' }} />
       </Stack>
     </>
   );

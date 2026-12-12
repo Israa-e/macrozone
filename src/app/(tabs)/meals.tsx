@@ -14,7 +14,7 @@ import { router } from 'expo-router';
 import { Alert, Text, View } from 'react-native';
 
 export default function AllMealsScreen() {
-  const { meals, status, reload, retry } = useMeals();
+  const { meals, status, now, reload, retry } = useMeals();
 
   const handleClearAll = () => {
     Alert.alert('Clear all meals', 'This will permanently delete your entire meal history.', [
@@ -57,7 +57,7 @@ export default function AllMealsScreen() {
         />
       ) : (
         <>
-          {groupByDay(meals).map((group) => (
+          {groupByDay(meals, now).map((group) => (
             <View key={group.key} style={{ gap: spacing.md }}>
               <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' }}>
                 <Text style={typography.heading}>{group.label}</Text>

@@ -1,4 +1,5 @@
 import Button from '@/components/Button';
+import Card from '@/components/Card';
 import Field, { FieldInput } from '@/components/Field';
 import SuccessBanner from '@/components/SuccessBanner';
 import Screen from '@/components/Screen';
@@ -87,6 +88,12 @@ export default function AddMealScreen() {
   return (
     <Screen>
       <ScreenHeader title='Add meal' subtitle='Log what you ate' />
+
+      <Card style={styles.scanCard}>
+        <Text style={typography.heading}>Scan a meal</Text>
+        <Text style={typography.caption}>Photo-based estimate. You review and confirm everything before saving.</Text>
+        <Button title='Scan with camera' icon='camera' variant='secondary' onPress={() => router.push('/scan')} />
+      </Card>
 
       <View style={styles.form}>
         <Field
@@ -184,6 +191,7 @@ export default function AddMealScreen() {
 }
 
 const styles = StyleSheet.create({
+  scanCard: { gap: spacing.sm },
   form: { gap: spacing.lg },
   row: { flexDirection: 'row', gap: spacing.md },
   col: { flex: 1 },
