@@ -9,6 +9,10 @@ function makeLimiter(perMinute) {
   const hits = new Map();
   return (ip) => {
     const t = Date.now();
+    if (hits.size > 5000) {
+      // keep memory bounded on a public server: drop clients with no hit in the last minute
+      for (const [k, v] of hits) if (t - v[v.length - 1] >= 60_000) hits.delete(k);
+    }
     const recent = (hits.get(ip) ?? []).filter((x) => t - x < 60_000);
     recent.push(t);
     hits.set(ip, recent);
@@ -16,8 +20,21 @@ function makeLimiter(perMinute) {
   };
 }
 
+/** Client IP. Behind Render's proxy the socket address is the proxy, so X-Forwarded-For is used. */
+export function clientIp(req, trustProxy) {
+  if (trustProxy) {
+    const xff = String(req.headers['x-forwarded-for'] ?? '').split(',')[0].trim();
+    if (xff) return xff;
+  }
+  return req.socket.remoteAddress ?? 'unknown';
+}
+
 const send = (res, status, body) => {
-  res.writeHead(status, { 'content-type': 'application/json; charset=utf-8' });
+  res.writeHead(status, {
+    'content-type': 'application/json; charset=utf-8',
+    'cache-control': 'no-store',
+    'x-content-type-options': 'nosniff',
+  });
   res.end(JSON.stringify(body));
 };
 const fail = (res, status, code, message, extra = {}) => send(res, status, { error: { code, message, ...extra } });
@@ -46,16 +63,40 @@ function readJson(req) {
   });
 }
 
-/** Builds the HTTP handler. `usda` and `vision` are injected so tests can use fakes. */
-export function createHandler({ usda, vision }) {
+/**
+ * Builds the HTTP handler. `usda` and `vision` are injected so tests can use fakes.
+ *  - corsOrigins: browser origins allowed to call the API (the native app does not need CORS).
+ *    Empty = no CORS headers at all. "*" allows any origin.
+ *  - trustProxy: read the client IP from X-Forwarded-For (true on Render).
+ *  - globalAnalyzePerMinute: cap on photo analyses across ALL users, to protect the shared free quota.
+ */
+export function createHandler({ usda, vision, corsOrigins = [], trustProxy = false, globalAnalyzePerMinute = 30 }) {
   const searchLimited = makeLimiter(30);
   const analyzeLimited = makeLimiter(10);
+  const globalAnalyzeLimited = makeLimiter(globalAnalyzePerMinute);
 
   return async (req, res) => {
     const url = new URL(req.url ?? '/', 'http://localhost');
-    const ip = req.socket.remoteAddress ?? 'unknown';
+    const ip = clientIp(req, trustProxy);
 
-    if (req.method === 'GET' && url.pathname === '/health') {
+    const origin = req.headers.origin;
+    if (origin && (corsOrigins.includes('*') || corsOrigins.includes(origin))) {
+      res.setHeader('access-control-allow-origin', corsOrigins.includes('*') ? '*' : origin);
+      res.setHeader('vary', 'Origin');
+      res.setHeader('access-control-allow-methods', 'GET, POST, OPTIONS');
+      res.setHeader('access-control-allow-headers', 'content-type');
+      res.setHeader('access-control-max-age', '600');
+    }
+    if (req.method === 'OPTIONS') {
+      res.writeHead(204);
+      return res.end();
+    }
+
+    if (req.method === 'GET' && url.pathname === '/') {
+      return send(res, 200, { service: 'macrozone-api', health: '/health' });
+    }
+
+    if ((req.method === 'GET' || req.method === 'HEAD') && url.pathname === '/health') {
       return send(res, 200, {
         ok: true,
         usdaConfigured: usda.isConfigured?.() ?? true,
@@ -81,6 +122,15 @@ export function createHandler({ usda, vision }) {
 
     if (req.method === 'POST' && url.pathname === '/api/analyze') {
       if (analyzeLimited(ip)) return fail(res, 429, 'LOCAL_RATE_LIMIT', 'Too many requests, slow down.');
+      const declared = Number(req.headers['content-length']);
+      if (declared > MAX_BODY_BYTES) {
+        // reject before reading the body; closing the connection stops the upload
+        res.setHeader('connection', 'close');
+        return fail(res, 413, 'IMAGE_TOO_LARGE', 'The image is too large. Photos are compressed before upload.');
+      }
+      if (globalAnalyzeLimited('all')) {
+        return fail(res, 429, 'RATE_LIMITED', 'The scanner is busy. Please wait a minute.', { retryAfterSec: 60, manualEntry: true });
+      }
       let body;
       try {
         body = await readJson(req);

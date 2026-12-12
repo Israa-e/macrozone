@@ -1,16 +1,61 @@
-# MacroZone nutrition server (development)
+# MacroZone API server
 
-Keeps API keys off the phone. Plain Node (20.12+), **no dependencies, no hosting cost**.
+Keeps API keys off the phone. Plain Node (20.12+), **no dependencies**. Runs locally or on a free Render instance.
 
-## Run it for free (development)
+## Local development
 
-1. Get a free USDA key: https://fdc.nal.usda.gov/api-key-signup (1,000 requests/hour per IP).
-2. `cp server/.env.example server/.env` and paste the key. `.env` is git-ignored.
-3. `npm run server` — listens on port 8787.
-4. Phone and computer on the same Wi-Fi; the app will use `http://<computer-LAN-IP>:8787`.
-   (The server URL is not a secret. API keys must never go in `EXPO_PUBLIC_*` variables.)
+1. `cp server/.env.example server/.env` and fill in the three values (`.env` is git-ignored).
+2. `npm run server` from the project root (or `npm start` inside `server/`). It listens on port 8787.
+3. Run the app in development (`npx expo start`). It finds this server on its own, using the same
+   machine address Metro uses, so a phone on the same Wi-Fi needs no setup. To point at a different
+   server set `EXPO_PUBLIC_DEV_API_URL` (for example in `.env.development.local`).
+4. Tests: `cd server && npm test`.
 
-This is a development setup: the server is unauthenticated, so run it only on a trusted network.
+Development and production are separate: production builds read `EXPO_PUBLIC_API_URL` from
+`.env.production` and never use a LAN address (see `src/config/api.ts`).
+
+## Production on Render (free instance)
+
+The server has **no npm dependencies** and no build step.
+
+| Render setting | Value |
+| --- | --- |
+| Service type | Web Service |
+| Language / runtime | Node |
+| Branch | the branch you deploy from |
+| **Root Directory** | `server` |
+| **Build Command** | `npm install` |
+| **Start Command** | `npm start` (runs `node index.mjs`) |
+| Instance type | Free |
+| Health Check Path | `/health` |
+| Auto-Deploy | Off (deploy manually) |
+
+**Environment variables** (Render dashboard → service → Environment). Names only; enter values there:
+
+| Name | Required | Notes |
+| --- | --- | --- |
+| `GEMINI_API_KEY` | yes | secret, from Google AI Studio, billing off |
+| `USDA_API_KEY` | yes | secret, from api.data.gov |
+| `GEMINI_MODEL` | yes | for example `gemini-3.8-flash`; no default on purpose |
+| `NODE_VERSION` | yes | `22` (the server needs Node 20.12+) |
+| `GEMINI_API_REVISION` | no | defaults to `2026-05-20` |
+| `GLOBAL_ANALYZE_PER_MINUTE` | no | default 30; cap across all users |
+| `CORS_ORIGINS` | no | only if a web build calls the API; the mobile app does not need CORS |
+
+Render sets `PORT` itself (the server reads it) and the server always binds `0.0.0.0`. `RENDER` is
+set automatically, which makes the server read each client's IP from `X-Forwarded-For` for rate limits.
+`render.yaml` at the repository root holds the same settings if you prefer a Blueprint.
+
+After the first deploy, open `https://<your-service>.onrender.com/health`. Then put that same address in
+`.env.production` as `EXPO_PUBLIC_API_URL` and make a new app build. The address is public, not a secret.
+
+**Free instance behaviour:** it sleeps after about 15 minutes without traffic and the next request
+takes roughly a minute to wake it. The app pings `/health` when the scanner opens to hide most of that,
+and shows a Try again button if the server is still starting.
+
+**Shared free quota:** every user of the app shares ONE Gemini free quota and ONE USDA key. When the
+Gemini quota is used up the scanner tells users and offers manual entry; the server then stops calling
+Gemini until the cooldown ends. Heavy use can exhaust it quickly.
 
 ## Endpoints
 
@@ -53,6 +98,10 @@ Free quotas are limited and can change at any time; check the provider's current
 
 ## Notes for the mobile app
 
-- **Android release builds block plain `http://`.** A LAN address like `http://192.168.1.20:8787` works in development; a release build needs an `https://` server (or an explicit cleartext config).
-- **Free-tier limits change.** Check Google AI Studio and USDA FoodData Central for current quotas. The server stops calling an upstream service after a quota error instead of retrying.
-- The Gemini request format is verified against the docs only, not against a live key. Test with a real `GEMINI_API_KEY` and `GEMINI_MODEL` before relying on it.
+- Render serves HTTPS, so Android release builds (which block plain `http://`) can reach it. Plain
+  `http://` only works in development builds.
+- **Free-tier limits change.** Check Google AI Studio and USDA FoodData Central for current quotas. The
+  server stops calling an upstream service after a quota error instead of retrying.
+- The Gemini request format and `gemini-3.8-flash` image input were verified against the live API.
+- USDA's public gateway occasionally answers a valid request with HTTP 400; the server retries up to 3
+  times (never on quota errors) and the app falls back to its labelled local table if USDA stays down.

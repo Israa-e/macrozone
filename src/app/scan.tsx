@@ -17,7 +17,7 @@ import { Answer, applyAnswer, buildQuestionQueue, Question } from '@/nutrition/q
 import { resolveAnalysis } from '@/nutrition/resolve';
 import { Ingredient } from '@/nutrition/types';
 import { compressForUpload, pickPhoto } from '@/services/photo';
-import { analyzePhoto, ScannerError, searchUsda } from '@/services/scanner';
+import { analyzePhoto, ScannerError, searchUsda, warmUpServer } from '@/services/scanner';
 import { addMeal } from '@/storage/meals';
 import { colors, radius, spacing, typography } from '@/styles/global';
 
@@ -51,7 +51,10 @@ function ScanFlow() {
   const abortRef = useRef<AbortController | null>(null);
   const addCounter = useRef(0);
 
-  useEffect(() => () => abortRef.current?.abort(), []);
+  useEffect(() => {
+    warmUpServer();
+    return () => abortRef.current?.abort();
+  }, []);
 
   const choose = async (source: 'camera' | 'library') => {
     const r = await pickPhoto(source);
@@ -250,7 +253,7 @@ function ScanFlow() {
         <Text style={[typography.heading, text]}>{t('err.title')}</Text>
         <Text style={[typography.body, text]}>{known ? t(`err.${step.code}` as 'err.NETWORK') : t('err.generic')}</Text>
         <Button title={t('scan.manual')} onPress={manual} />
-        {!noRetry && <Button title={t('err.retry')} variant='secondary' onPress={() => setStep({ name: 'consent' })} />}
+        {!noRetry && <Button title={t('err.retry')} icon='refresh' variant='secondary' onPress={analyze} />}
       </Card>
     );
   } else if (step.name === 'questions' && queue[qIndex]) {

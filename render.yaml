@@ -1,0 +1,21 @@
+# Render Blueprint for the MacroZone API. Optional: you can also create the service by hand
+# (see server/README.md). Nothing is deployed until you create the service in Render yourself.
+services:
+  - type: web
+    name: macrozone-api
+    runtime: node
+    plan: free            # free instance: sleeps after ~15 min idle, first request then takes ~1 min
+    rootDir: server
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /health
+    autoDeploy: false     # deploy only when you choose to
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: GEMINI_MODEL
+        value: gemini-3.8-flash
+      - key: USDA_API_KEY
+        sync: false       # you enter the value in the Render dashboard; never in this file
+      - key: GEMINI_API_KEY
+        sync: false       # you enter the value in the Render dashboard; never in this file

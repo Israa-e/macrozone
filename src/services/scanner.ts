@@ -1,11 +1,6 @@
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import { getApiBaseUrl } from '@/config/api';
 import { AnalyzeResponse, ServerError, ServerErrorCode } from '@/nutrition/analysis';
 import { UsdaCandidate } from '@/nutrition/types';
-
-const URL_KEY = 'scannerServerUrl';
-// The server address is not a secret (API keys live only on the server). It can be preset
-// at build time and is editable in Settings.
-const DEFAULT_URL = process.env.EXPO_PUBLIC_API_URL ?? '';
 
 export type ClientErrorCode = ServerErrorCode | 'NO_SERVER' | 'CANCELED';
 
@@ -21,21 +16,8 @@ export class ScannerError extends Error {
   }
 }
 
-export const normalizeServerUrl = (raw: string): string => raw.trim().replace(/\/+$/, '');
-export const isValidServerUrl = (raw: string): boolean => /^https?:\/\/[^\s/]+(:\d+)?(\/\S*)?$/i.test(normalizeServerUrl(raw));
-
-export async function getServerUrl(): Promise<string> {
-  return (await AsyncStorage.getItem(URL_KEY)) ?? DEFAULT_URL;
-}
-
-export async function setServerUrl(url: string): Promise<void> {
-  const clean = normalizeServerUrl(url);
-  if (clean) await AsyncStorage.setItem(URL_KEY, clean);
-  else await AsyncStorage.removeItem(URL_KEY);
-}
-
 async function request<T>(path: string, init: RequestInit, timeoutMs: number, outerSignal?: AbortSignal): Promise<T> {
-  const base = normalizeServerUrl(await getServerUrl());
+  const base = getApiBaseUrl();
   if (!base) throw new ScannerError('NO_SERVER', 'No scanner server is set.', true);
 
   const ctl = new AbortController();
@@ -57,9 +39,11 @@ async function request<T>(path: string, init: RequestInit, timeoutMs: number, ou
   try {
     body = await res.json();
   } catch {
-    // non-JSON answer; handled by status below
+    // non-JSON answer (e.g. a hosting proxy's error page while the server starts); handled below
   }
   if (!res.ok) {
+    // A proxy error page instead of our JSON means the backend is down or still waking up.
+    if (body === null && res.status >= 500) throw new ScannerError('NETWORK', 'The server is unavailable.', true);
     const err = (body as ServerError | null)?.error;
     throw new ScannerError(err?.code ?? 'INTERNAL', err?.message ?? `Server error (${res.status}).`, err?.manualEntry ?? true, err?.retryAfterSec);
   }
@@ -83,4 +67,18 @@ export function analyzePhoto(image: { base64: string; mimeType: string }, signal
 export async function searchUsda(query: string): Promise<UsdaCandidate[]> {
   const r = await request<{ results: UsdaCandidate[] }>(`/api/usda/search?q=${encodeURIComponent(query)}&limit=5`, { method: 'GET' }, 15_000);
   return r.results;
+}
+
+/**
+ * Free hosting can put the server to sleep when idle; the first request then takes a while.
+ * Called when the scanner opens so the server is awake by the time a photo is ready. Fire and forget.
+ */
+export function warmUpServer(): void {
+  const base = getApiBaseUrl();
+  if (!base) return;
+  const ctl = new AbortController();
+  const timer = setTimeout(() => ctl.abort(), 70_000);
+  fetch(`${base}/health`, { signal: ctl.signal })
+    .catch(() => {})
+    .finally(() => clearTimeout(timer));
 }

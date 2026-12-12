@@ -1,0 +1,12 @@
+{
+  "name": "macrozone-server",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "MacroZone API: Gemini food recognition and USDA lookups. Holds all API keys.",
+  "engines": { "node": ">=20.12" },
+  "scripts": {
+    "start": "node index.mjs",
+    "test": "node --test test/*.test.mjs"
+  }
+}
