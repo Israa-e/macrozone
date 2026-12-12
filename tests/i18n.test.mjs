@@ -41,3 +41,17 @@ test('date and delta formatting use Western digits in both languages', async () 
   assert.doesNotMatch(m.formatWhen(iso, 'ar'), /[٠-٩]/);
   assert.deepEqual([m.formatDelta(-1.24), m.formatDelta(0.4), m.formatDelta(0)], ['-1.2', '+0.4', '0.0']);
 });
+
+test('a missing sex has its own message, not the "enter a number" one (found in Android QA)', async () => {
+  const m = await load('i18n/health');
+  for (const lang of ['en', 'ar']) {
+    assert.notEqual(m.translateHealth(lang, 'err.sex'), m.translateHealth(lang, 'err.required'));
+  }
+});
+
+test('"over 1 day" has a singular form in both languages (found in Android QA)', async () => {
+  const m = await load('i18n/health');
+  assert.equal(m.translateHealth('en', 'weight.overOneDay'), 'over 1 day');
+  assert.doesNotMatch(m.translateHealth('en', 'weight.overOneDay'), /days/);
+  assert.ok(m.translateHealth('ar', 'weight.overOneDay').length > 0);
+});

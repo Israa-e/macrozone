@@ -42,7 +42,7 @@ const num = (s: string) => (s.trim() === '' ? NaN : parseNumber(s));
 const show = (n: number) => (Number.isFinite(n) ? String(Math.round(n * 10) / 10) : '');
 
 function ProfileForm({ snap, goals }: { snap: HealthSnapshot; goals: Goals | null }) {
-  const { th, lang, setLang, rtl, row, text } = useScanLang();
+  const { th, tb, lang, setLang, rtl, row, text } = useScanLang();
   const existing = snap.profile.status === 'ok' ? snap.profile.profile : null;
   const latestKg = currentAndPrevious(snap.weights).current?.kg;
 
@@ -96,7 +96,7 @@ function ProfileForm({ snap, goals }: { snap: HealthSnapshot; goals: Goals | nul
   const validate = (): Errors => {
     const e: Errors = {};
     const be = validateBody({ age: body.age, weightKg: body.weightKg, heightCm: body.heightCm });
-    if (sex === null) e.sex = th('err.required');
+    if (sex === null) e.sex = th('err.sex');
     if (be.age === 'underage') e.age = th('err.underage');
     else if (be.age || !Number.isInteger(body.age)) e.age = be.age === 'required' ? th('err.required') : th('err.age', { min: LIMITS.age.min, max: LIMITS.age.max });
     if (be.weightKg) e.weight = be.weightKg === 'required' ? th('err.required') : th('err.range', { min: LIMITS.weightKg.min, max: LIMITS.weightKg.max });
@@ -297,9 +297,10 @@ function ProfileForm({ snap, goals }: { snap: HealthSnapshot; goals: Goals | nul
       </Section>
 
       {!existing && goals && <Notice tone='neutral' text={th('profile.replaceNote', { n: goals.calories.toLocaleString() })} />}
-      {Object.keys(errors).length > 0 && <Text style={[styles.error, text]}>{th('err.fixErrors')}</Text>}
+      {Object.values(errors).some(Boolean) && <Text style={[styles.error, text]}>{th('err.fixErrors')}</Text>}
       {saveFailed && <Text style={[styles.error, text]}>{th('profile.saveFailed')}</Text>}
       <Button title={th('profile.save')} icon='checkmark' onPress={save} loading={saving} />
+      <Button title={tb('body.openBody')} variant='secondary' icon='body-outline' onPress={() => router.push('/body')} />
     </Screen>
   );
 }

@@ -1,6 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createContext, ReactNode, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { TextStyle, ViewStyle } from 'react-native';
+import { BodyKey, translateBody } from '@/i18n/body';
 import { HealthKey, translateHealth } from '@/i18n/health';
 import { Lang, StringKey, translate } from '@/i18n/scan';
 
@@ -13,6 +14,8 @@ type Ctx = {
   t: (key: StringKey, vars?: Record<string, string | number>) => string;
   /** Profile / weight screens share the scanner's language choice. */
   th: (key: HealthKey, vars?: Record<string, string | number>) => string;
+  /** Body measurement screens. */
+  tb: (key: BodyKey, vars?: Record<string, string | number>) => string;
   /** Layout helpers so the scanner mirrors correctly in Arabic without a global RTL restart. */
   row: ViewStyle;
   text: TextStyle;
@@ -42,6 +45,7 @@ export function ScanLangProvider({ children }: { children: ReactNode }) {
       setLang,
       t: (key, vars) => translate(lang, key, vars),
       th: (key, vars) => translateHealth(lang, key, vars),
+      tb: (key, vars) => translateBody(lang, key, vars),
       row: { flexDirection: rtl ? 'row-reverse' : 'row' },
       text: { textAlign: rtl ? 'right' : 'left', writingDirection: rtl ? 'rtl' : 'ltr' },
     };

@@ -22,11 +22,14 @@ import { addWeightEntry, editWeightEntry, removeWeightEntry } from '@/storage/he
 import { colors, radius, spacing, typography } from '@/styles/global';
 import { parseNumber } from '@/utils/macros';
 
+// Left-to-right mark: keeps a leading minus/plus sign on the left of the number inside Arabic (right-to-left) text.
+const LRM = '\u200E';
+
 type RangeKey = '30' | '90' | 'all';
 const kg = (n: number) => (Math.round(n * 10) / 10).toFixed(1);
 
 function WeightScreenBody() {
-  const { th, lang, setLang, rtl, row, text } = useScanLang();
+  const { th, tb, lang, setLang, rtl, row, text } = useScanLang();
   const { snap, status, reload, retry } = useHealth();
   const [value, setValue] = useState('');
   const [error, setError] = useState<string>();
@@ -156,6 +159,12 @@ function WeightScreenBody() {
         )}
       </Card>
 
+      <Card style={styles.card}>
+        <Text style={[typography.heading, text]}>{tb('body.openBody')}</Text>
+        <Text style={[typography.caption, text]}>{tb('body.openBodyHint')}</Text>
+        <Button title={tb('body.title')} variant='secondary' icon='body-outline' onPress={() => router.push('/body')} />
+      </Card>
+
       <View style={styles.section}>
         <Text style={[typography.heading, text]}>{th('weight.history')}</Text>
         {weights.length === 0 ? (
@@ -188,8 +197,8 @@ function TrendRow({ label, t }: { label: string; t: ReturnType<typeof trend> }) 
       <Text style={[typography.body, styles.flex, text]}>{label}</Text>
       {t ? (
         <View style={styles.trendRight}>
-          <Text style={[typography.body, styles.num, { color: t.change === 0 ? colors.text : colors.primary }]}>{formatDelta(t.change)} {th('common.kg')}</Text>
-          <Text style={typography.caption}>{th('weight.overDays', { n: Math.max(1, Math.round(t.spanDays)) })}</Text>
+          <Text style={[typography.body, styles.num, { color: t.change === 0 ? colors.text : colors.primary }]}>{LRM}{formatDelta(t.change)} {th('common.kg')}</Text>
+          <Text style={typography.caption}>{th(Math.max(1, Math.round(t.spanDays)) === 1 ? 'weight.overOneDay' : 'weight.overDays', { n: Math.max(1, Math.round(t.spanDays)) })}</Text>
         </View>
       ) : (
         <Text style={[typography.caption, styles.flex, { textAlign: 'right' }]}>{th('weight.notEnough')}</Text>
@@ -216,7 +225,7 @@ function ProgressCard({ profile, currentKg }: { profile: Profile; currentKg?: nu
       ) : p.kind === 'hold' ? (
         <Text style={[typography.body, text]}>{p.withinBand ? th('progress.holdOk') : th('progress.holdOff', { n: kg(Math.abs(p.deltaKg)) })}</Text>
       ) : (
-        <Text style={[typography.body, text]}>{th('progress.change', { n: formatDelta(p.deltaKg) })}</Text>
+        <Text style={[typography.body, text]}>{th('progress.change', { n: LRM + formatDelta(p.deltaKg) })}</Text>
       )}
     </Card>
   );

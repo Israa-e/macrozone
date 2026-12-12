@@ -45,6 +45,7 @@ const H = {
   'profile.targetHint': { en: 'Used only to show your progress.', ar: 'يُستخدم فقط لعرض تقدمك.' },
 
   'err.required': { en: 'Enter a number.', ar: 'أدخل رقمًا.' },
+  'err.sex': { en: 'Choose female or male.', ar: 'اختر أنثى أو ذكرًا.' },
   'err.age': { en: 'Enter an age between {min} and {max}.', ar: 'أدخل عمرًا بين {min} و{max}.' },
   'err.underage': { en: 'This calculator is for adults (18+). Please ask a doctor or dietitian for a plan.', ar: 'هذه الحاسبة للبالغين (18 عامًا فأكثر). اطلب خطة من طبيب أو أخصائي تغذية.' },
   'err.range': { en: 'Enter a value between {min} and {max}.', ar: 'أدخل قيمة بين {min} و{max}.' },
@@ -106,6 +107,7 @@ const H = {
   'weight.trends': { en: 'Trends', ar: 'الاتجاهات' },
   'weight.week': { en: 'Last 7 days', ar: 'آخر 7 أيام' },
   'weight.month': { en: 'Last 30 days', ar: 'آخر 30 يومًا' },
+  'weight.overOneDay': { en: 'over 1 day', ar: 'خلال يوم واحد' },
   'weight.overDays': { en: 'over {n} days', ar: 'خلال {n} يومًا' },
   'weight.notEnough': { en: 'Add more measurements to see a trend.', ar: 'أضف قياسات أكثر لعرض الاتجاه.' },
   'weight.chart': { en: 'History', ar: 'السجل البياني' },
