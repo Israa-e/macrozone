@@ -106,7 +106,7 @@ export function LangChip() {
 }
 
 const chipStyles = StyleSheet.create({
-  chip: { minWidth: 44, height: 44, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surfaceMuted, paddingHorizontal: 14 },
+  chip: { minWidth: 44, height: 44, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.primarySoft, paddingHorizontal: 14 },
   text: { color: colors.primary, fontWeight: '700', fontSize: 14 },
 });
 

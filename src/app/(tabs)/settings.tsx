@@ -10,6 +10,9 @@ import { useGoals } from '@/hooks/useGoals';
 import { useHealth } from '@/hooks/useHealth';
 import { currentAndPrevious } from '@/health/weight';
 import { DEFAULT_GOALS, Goals, resetGoals, saveGoals } from '@/storage/goals';
+import { useScanLang } from '@/components/scan/ScanLang';
+import { LangChip } from '@/components/body/shared';
+import Mascot from '@/components/art/Mascot';
 import { colors, spacing, typography } from '@/styles/global';
 import { parseNumber } from '@/utils/macros';
 import * as Haptics from 'expo-haptics';
@@ -36,6 +39,7 @@ const toForm = (g: Goals): Form => ({
 });
 
 function GoalsForm({ initial }: { initial: Goals }) {
+  const { ta, row, text } = useScanLang();
   const [form, setForm] = useState<Form>(toForm(initial));
   const [errors, setErrors] = useState<Errors>({});
   const [saved, setSaved] = useState(false);
@@ -59,8 +63,8 @@ function GoalsForm({ initial }: { initial: Goals }) {
     (Object.keys(RANGES) as Key[]).forEach((k) => {
       const { min, max } = RANGES[k];
       const n = parseNumber(form[k]);
-      if (!form[k].trim() || !Number.isFinite(n)) e[k] = 'Enter a number.';
-      else if (n < min || n > max) e[k] = `Between ${min} and ${max}.`;
+      if (!form[k].trim() || !Number.isFinite(n)) e[k] = ta('set.enterNum');
+      else if (n < min || n > max) e[k] = ta('set.between', { min, max });
     });
     return e;
   };
@@ -92,17 +96,17 @@ function GoalsForm({ initial }: { initial: Goals }) {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       flashSaved();
     } catch {
-      Alert.alert('Something went wrong', 'Could not save your goals. Please try again.');
+      Alert.alert(ta('set.wrong'), ta('set.saveFail'));
     } finally {
       setSaving(false);
     }
   };
 
   const handleReset = () => {
-    Alert.alert('Reset goals', 'Restore the default nutrition goals?', [
-      { text: 'Cancel', style: 'cancel' },
+    Alert.alert(ta('set.resetTitle'), ta('set.resetBody'), [
+      { text: ta('common.cancel'), style: 'cancel' },
       {
-        text: 'Reset',
+        text: ta('set.resetConfirm'),
         style: 'destructive',
         onPress: async () => {
           try {
@@ -111,7 +115,7 @@ function GoalsForm({ initial }: { initial: Goals }) {
             setErrors({});
             flashSaved();
           } catch {
-            Alert.alert('Something went wrong', 'Could not reset your goals.');
+            Alert.alert(ta('set.wrong'), ta('set.resetFail'));
           }
         },
       },
@@ -120,11 +124,11 @@ function GoalsForm({ initial }: { initial: Goals }) {
 
   return (
     <View style={styles.section}>
-        <Text style={typography.heading}>Daily goals</Text>
+        <Text style={[typography.heading, text]}>{ta('set.goals')}</Text>
         <Card style={styles.form}>
           <Field
-            label='Calories'
-            suffix='kcal'
+            label={ta('add.calories')}
+            suffix={ta('common.kcal')}
             keyboardType='numeric'
             value={form.calories}
             onChangeText={set('calories')}
@@ -132,12 +136,12 @@ function GoalsForm({ initial }: { initial: Goals }) {
             returnKeyType='next'
             onSubmitEditing={() => proteinRef.current?.focus()}
           />
-          <View style={styles.row}>
+          <View style={[styles.row, row]}>
             <View style={styles.col}>
               <Field
                 ref={proteinRef}
-                label='Protein'
-                suffix='g'
+                label={ta('macro.protein')}
+                suffix={ta('common.g')}
                 keyboardType='decimal-pad'
                 value={form.protein}
                 onChangeText={set('protein')}
@@ -149,8 +153,8 @@ function GoalsForm({ initial }: { initial: Goals }) {
             <View style={styles.col}>
               <Field
                 ref={carbsRef}
-                label='Carbs'
-                suffix='g'
+                label={ta('macro.carbs')}
+                suffix={ta('common.g')}
                 keyboardType='decimal-pad'
                 value={form.carbs}
                 onChangeText={set('carbs')}
@@ -162,8 +166,8 @@ function GoalsForm({ initial }: { initial: Goals }) {
             <View style={styles.col}>
               <Field
                 ref={fatRef}
-                label='Fat'
-                suffix='g'
+                label={ta('macro.fat')}
+                suffix={ta('common.g')}
                 keyboardType='decimal-pad'
                 value={form.fat}
                 onChangeText={set('fat')}
@@ -175,19 +179,18 @@ function GoalsForm({ initial }: { initial: Goals }) {
           </View>
         </Card>
         {saved ? (
-          <SuccessBanner message='Goals saved' />
+          <SuccessBanner message={ta('set.goalsSaved')} />
         ) : (
-          <Button title='Save goals' icon='checkmark' onPress={handleSave} loading={saving} />
+          <Button title={ta('set.saveGoals')} icon='checkmark' onPress={handleSave} loading={saving} />
         )}
-        <Button title='Reset to defaults' variant='secondary' icon='refresh' onPress={handleReset} />
+        <Button title={ta('set.reset')} variant='secondary' icon='refresh' onPress={handleReset} />
       </View>
   );
 }
 
-const ACTIVITY_LABEL = { sedentary: 'Sedentary', light: 'Lightly active', moderate: 'Moderately active', very: 'Very active', extra: 'Extra active' } as const;
-const GOAL_LABEL = { lose: 'Lose weight', maintain: 'Maintain weight', gain: 'Gain weight' } as const;
 
 function ProfileSection({ health }: { health: ReturnType<typeof useHealth> }) {
+  const { ta, text } = useScanLang();
   const snap = health.snap;
   const profile = snap?.profile.status === 'ok' ? snap.profile.profile : null;
 
@@ -196,21 +199,17 @@ function ProfileSection({ health }: { health: ReturnType<typeof useHealth> }) {
   if (!profile) {
     return (
       <View style={styles.section}>
-        <Text style={typography.heading}>Profile</Text>
+        <Text style={[typography.heading, text]}>{ta('set.profile')}</Text>
         <Card style={styles.form}>
-          <Text style={typography.body}>
-            Add your details to get a personalized calorie target and macro goals, and to track your weight.
-          </Text>
+          <Text style={[typography.body, text]}>{ta('set.profileBody')}</Text>
           {snap?.profile.status === 'invalid' && (
-            <Text style={[typography.caption, { color: colors.alert }]}>
-              Your saved profile could not be read, so please enter it again. Your meals and weight history are not affected.
-            </Text>
+            <Text style={[typography.caption, text, { color: colors.alert }]}>{ta('set.invalid')}</Text>
           )}
           {snap?.profile.status === 'future' && (
-            <Text style={[typography.caption, { color: colors.alert }]}>Your profile was saved by a newer version of MacroZone. Update the app to edit it.</Text>
+            <Text style={[typography.caption, text, { color: colors.alert }]}>{ta('set.future')}</Text>
           )}
-          <Button title='Set up profile' icon='person-outline' onPress={() => router.push('/profile')} />
-          <Button title='Weight tracking' variant='secondary' icon='scale-outline' onPress={() => router.push('/weight')} />
+          <Button title={ta('set.setup')} icon='person-outline' onPress={() => router.push('/profile')} />
+          <Button title={ta('set.weightTracking')} variant='secondary' icon='scale-outline' onPress={() => router.push('/weight')} />
         </Card>
       </View>
     );
@@ -219,49 +218,49 @@ function ProfileSection({ health }: { health: ReturnType<typeof useHealth> }) {
   const resolved = snap?.resolved;
   const current = snap ? currentAndPrevious(snap.weights).current : null;
   const g = resolved?.goals;
-  const tag = (mode?: 'auto' | 'manual') => (mode === 'manual' ? 'Manual' : 'Automatic');
+  const tag = (mode?: 'auto' | 'manual') => (mode === 'manual' ? ta('set.srcManual') : ta('set.srcAuto'));
   return (
     <View style={styles.section}>
-      <Text style={typography.heading}>Profile</Text>
+      <Text style={[typography.heading, text]}>{ta('set.profile')}</Text>
       <Card style={styles.form}>
-        <Line label='Goal' value={GOAL_LABEL[profile.goal]} />
-        <Line label='Activity' value={ACTIVITY_LABEL[profile.activity]} />
-        <Line label='Current weight' value={current ? `${current.kg.toFixed(1)} kg` : 'Not set'} />
+        <Line label={ta('set.goalLine')} value={ta(`goal.${profile.goal}`)} />
+        <Line label={ta('set.activity')} value={ta(`act.${profile.activity}`)} />
+        <Line label={ta('set.curWeight')} value={current ? `${current.kg.toFixed(1)} ${ta('weight.kgUnit')}` : ta('set.notSet')} />
         {resolved?.plan && (
           <>
-            <Line label='BMR' value={`${resolved.plan.bmr.toLocaleString()} kcal`} />
-            <Line label='Maintenance' value={`${resolved.plan.maintenance.toLocaleString()} kcal`} />
+            <Line label={ta('set.bmr')} value={`${resolved.plan.bmr.toLocaleString('en-US')} ${ta('common.kcal')}`} />
+            <Line label={ta('set.maint')} value={`${resolved.plan.maintenance.toLocaleString('en-US')} ${ta('common.kcal')}`} />
           </>
         )}
         {g && (
           <>
-            <Line strong label={`Calorie target · ${tag(resolved?.calorieSource)}`} value={`${g.calories.toLocaleString()} kcal`} />
-            <Line label={`Macros · ${tag(resolved?.macroSource)}`} value={`P ${g.protein} · C ${g.carbs} · F ${g.fat} g`} />
+            <Line strong label={ta('set.calTarget', { src: tag(resolved?.calorieSource) })} value={`${g.calories.toLocaleString('en-US')} ${ta('common.kcal')}`} />
+            <Line label={ta('set.macros', { src: tag(resolved?.macroSource) })} value={`P ${g.protein} · C ${g.carbs} · F ${g.fat}`} />
           </>
         )}
         {resolved?.plan && resolved.plan.status === 'not_recommended' && profile.calorieMode === 'auto' && (
-          <Text style={[typography.caption, { color: colors.alert }]}>
-            A safe target for your selected goal can&apos;t be recommended, so maintenance calories are used. Open the profile for details.
-          </Text>
+          <Text style={[typography.caption, text, { color: colors.alert }]}>{ta('set.notRec')}</Text>
         )}
-        <Text style={typography.caption}>Estimates for general wellbeing, not medical advice. Your profile stays on this phone.</Text>
-        <Button title='Edit profile & targets' icon='create-outline' onPress={() => router.push('/profile')} />
-        <Button title='Weight tracking' variant='secondary' icon='scale-outline' onPress={() => router.push('/weight')} />
+        <Text style={[typography.caption, text]}>{ta('set.disclaimer')}</Text>
+        <Button title={ta('set.edit')} icon='create-outline' onPress={() => router.push('/profile')} />
+        <Button title={ta('set.weightTracking')} variant='secondary' icon='scale-outline' onPress={() => router.push('/weight')} />
       </Card>
     </View>
   );
 }
 
 function Line({ label, value, strong }: { label: string; value: string; strong?: boolean }) {
+  const { row, text } = useScanLang();
   return (
-    <View style={styles.line}>
-      <Text style={[typography.body, { flex: 1 }, strong && { fontWeight: '700' }]}>{label}</Text>
+    <View style={[styles.line, row]}>
+      <Text style={[typography.body, text, { flex: 1 }, strong && { fontWeight: '700' }]}>{label}</Text>
       <Text style={[typography.body, { fontVariant: ['tabular-nums'], fontWeight: strong ? '700' : '600', color: strong ? colors.primary : colors.text }]}>{value}</Text>
     </View>
   );
 }
 
 export default function SettingsScreen() {
+  const { ta, text } = useScanLang();
   const { goals, loaded } = useGoals();
   const health = useHealth();
   // With a profile, the daily goals are produced from it (automatic or manual), so the plain goals form would be a
@@ -270,14 +269,21 @@ export default function SettingsScreen() {
 
   return (
     <Screen>
-      <ScreenHeader title='Settings' subtitle='Make MacroZone yours' />
+      <ScreenHeader title={ta('set.title')} subtitle={ta('set.subtitle')} right={<Mascot size={64} float mood='wink' />} />
 
       <ProfileSection health={health} />
 
       {hasProfile ? null : loaded && health.status !== 'loading' ? <GoalsForm key={JSON.stringify(goals)} initial={goals} /> : null}
 
       <View style={styles.section}>
-        <Text style={typography.heading}>Reminders</Text>
+        <Text style={[typography.heading, text]}>{ta('set.language')}</Text>
+        <Card style={styles.langCard}>
+          <Text style={[typography.caption, text, { flex: 1 }]}>{ta('set.languageBody')}</Text>
+          <LangChip />
+        </Card>
+      </View>
+      <View style={styles.section}>
+        <Text style={[typography.heading, text]}>{ta('set.reminders')}</Text>
         <ReminderToggle />
       </View>
     </Screen>
@@ -289,5 +295,6 @@ const styles = StyleSheet.create({
   form: { gap: spacing.lg },
   row: { flexDirection: 'row', gap: spacing.md },
   col: { flex: 1 },
-  line: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+  line: { alignItems: 'center', gap: spacing.md },
+  langCard: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
 });

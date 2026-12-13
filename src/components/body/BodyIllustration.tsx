@@ -4,12 +4,12 @@ import { StyleSheet, Text, View } from 'react-native';
 import { Shape, ViewName, VIEWS, BodyModel, nearestSlice, projectSlice, shapeFrom } from '@/body/avatar';
 import { Guide } from '@/body/guide';
 import { useScanLang } from '@/components/scan/ScanLang';
-import { colors, radius, spacing, typography } from '@/styles/global';
+import { colors, figure, radius, spacing, typography } from '@/styles/global';
 import Choice from '@/components/health/Choice';
 import BodyFigure, { FigureContext } from './BodyFigure';
 
-const TAPE = '#E2B43A';
-const TAPE_DARK = '#8A6A12';
+const TAPE = figure.tape;
+const TAPE_DARK = figure.tapeDark;
 const FIG_H = 250;
 
 const VIEW_LABEL: Record<ViewName, 'guide.viewFront' | 'guide.viewSide' | 'guide.viewBack'> = {
@@ -194,10 +194,10 @@ const styles = StyleSheet.create({
   markerAt: { position: 'absolute' },
   leader: { position: 'absolute', height: 1.5, backgroundColor: colors.primary, opacity: 0.6 },
   tape: { position: 'absolute', height: 8, borderRadius: 4, backgroundColor: TAPE, borderBottomWidth: 2, borderBottomColor: TAPE_DARK },
-  wall: { position: 'absolute', width: 8, backgroundColor: '#D9D2BC', borderRadius: 2 },
+  wall: { position: 'absolute', width: 8, backgroundColor: figure.wall, borderRadius: 2 },
   tick: { position: 'absolute', height: 1, backgroundColor: colors.textSecondary },
   book: { position: 'absolute', height: 6, borderRadius: 2, backgroundColor: colors.primary },
   floor: { position: 'absolute', height: 2, backgroundColor: colors.border },
-  scale: { position: 'absolute', height: 10, borderRadius: 4, backgroundColor: '#D9D2BC', alignItems: 'center', justifyContent: 'center' },
+  scale: { position: 'absolute', height: 10, borderRadius: 4, backgroundColor: figure.wall, alignItems: 'center', justifyContent: 'center' },
   scaleDisplay: { width: 14, height: 4, borderRadius: 1, backgroundColor: colors.primary },
 });

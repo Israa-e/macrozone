@@ -199,7 +199,7 @@ export function AvatarControls({ cam }: { cam: CamApi }) {
 }
 
 const styles = StyleSheet.create({
-  stage: { backgroundColor: colors.surface, borderRadius: radius.lg, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.border, overflow: 'hidden', justifyContent: 'center' },
+  stage: { backgroundColor: colors.lavenderSoft, borderRadius: radius.xl, borderWidth: 0, borderColor: colors.border, overflow: 'hidden', justifyContent: 'center' },
   row: { flexDirection: 'row' },
   label: { textAlign: 'center', paddingBottom: 4 },
   controls: { gap: spacing.sm },

@@ -5,8 +5,8 @@ type Tone = 'neutral' | 'good' | 'warn';
 
 const TONES: Record<Tone, { bg: string; fg: string }> = {
   neutral: { bg: colors.surfaceMuted, fg: colors.textSecondary },
-  good: { bg: colors.sageLight, fg: colors.primary },
-  warn: { bg: '#F1E6CF', fg: '#7A5B1E' }, // sand tint; 5.9:1 on its background
+  good: { bg: colors.primarySoft, fg: colors.primary },
+  warn: { bg: colors.accentSoft, fg: colors.accentText },
 };
 
 export default function Badge({ label, tone = 'neutral' }: { label: string; tone?: Tone }) {

@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { Ionicons } from '@expo/vector-icons';
 import { Alert, StyleSheet, Switch, Text, View } from 'react-native';
 import Card from './Card';
+import { useScanLang } from '@/components/scan/ScanLang';
 import { colors, radius, spacing, typography } from '@/styles/global';
 import {
   cancelMealReminders,
@@ -13,6 +14,8 @@ import {
 const REMINDERS_KEY = 'remindersEnabled';
 
 export default function ReminderToggle() {
+  const { lang, row, text } = useScanLang();
+  const ar = lang === 'ar';
   const [enabled, setEnabled] = useState(false);
 
   useEffect(() => {
@@ -29,8 +32,8 @@ export default function ReminderToggle() {
         const granted = await requestPermissions();
         if (!granted) {
           Alert.alert(
-            'Notifications are off',
-            'Allow notifications for MacroZone in your device settings to get meal reminders.',
+            ar ? 'الإشعارات متوقفة' : 'Notifications are off',
+            ar ? 'اسمح بإشعارات ماكرو زون من إعدادات جهازك لتصلك تذكيرات الوجبات.' : 'Allow notifications for MacroZone in your device settings to get meal reminders.',
           );
           return;
         }
@@ -41,37 +44,38 @@ export default function ReminderToggle() {
       setEnabled(value);
       await AsyncStorage.setItem(REMINDERS_KEY, value.toString());
     } catch {
-      Alert.alert('Something went wrong', 'Could not update meal reminders. Please try again.');
+      Alert.alert(ar ? 'حدث خطأ ما' : 'Something went wrong', ar ? 'تعذّر تحديث تذكيرات الوجبات. حاول مرة أخرى.' : 'Could not update meal reminders. Please try again.');
     }
   };
 
   return (
-    <Card style={styles.container}>
+    <Card style={[styles.container, row]}>
       <View style={styles.icon}>
-        <Ionicons name='notifications-outline' size={20} color={colors.primary} />
+        <Ionicons name='notifications' size={20} color={colors.accentText} />
       </View>
       <View style={styles.text}>
-        <Text style={typography.body}>Meal reminders</Text>
-        <Text style={typography.caption}>Lunch at 12:00 · Dinner at 18:00</Text>
+        <Text style={[typography.body, text, { fontWeight: '700' }]}>{ar ? 'تذكيرات الوجبات' : 'Meal reminders'}</Text>
+        <Text style={[typography.caption, text]}>{ar ? 'الغداء 12:00 · العشاء 18:00' : 'Lunch at 12:00 · Dinner at 18:00'}</Text>
       </View>
       <Switch
         value={enabled}
         onValueChange={toggle}
-        trackColor={{ false: colors.surfaceMuted, true: colors.sage }}
-        thumbColor={enabled ? colors.primary : colors.surface}
-        ios_backgroundColor={colors.surfaceMuted}
+        accessibilityLabel={ar ? 'تذكيرات الوجبات' : 'Meal reminders'}
+        trackColor={{ false: colors.border, true: colors.primaryBright }}
+        thumbColor={colors.surface}
+        ios_backgroundColor={colors.border}
       />
     </Card>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+  container: { alignItems: 'center', gap: spacing.md },
   icon: {
-    width: 40,
-    height: 40,
+    width: 44,
+    height: 44,
     borderRadius: radius.pill,
-    backgroundColor: colors.sageLight,
+    backgroundColor: colors.accentSoft,
     alignItems: 'center',
     justifyContent: 'center',
   },

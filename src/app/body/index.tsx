@@ -5,6 +5,8 @@ import { MEASURE_KEYS, MeasureKey, changeOf, completion, latestDate, seriesOf } 
 import { describeChange } from '@/components/body/CompareTable';
 import { Chips, LangChip, dayLabel, goBack } from '@/components/body/shared';
 import Button from '@/components/Button';
+import MeasurementCard from '@/components/body/MeasurementCard';
+import { ProgressScene, TapeScene } from '@/components/art/Scenes';
 import Card from '@/components/Card';
 import EmptyState from '@/components/EmptyState';
 import WeightChart from '@/components/health/WeightChart';
@@ -46,46 +48,50 @@ function Body() {
   return (
     <Screen>
       <ScreenHeader title={tb('body.title')} subtitle={tb('body.subtitle')} rtl={rtl} onBack={goBack} backLabel={tb('back')} right={<LangChip />} />
-      <Text style={[typography.caption, text]}>{tb('body.privacy')}</Text>
+      <Card tone='yellow' style={[styles.banner, row]}>
+        <TapeScene size={104} />
+        <Text style={[typography.caption, text, styles.flex, { color: colors.text }]}>{tb('body.privacy')}</Text>
+      </Card>
       {data === 'damaged' && <Text style={[styles.warn, text]}>{tb('body.corrupt')}</Text>}
       {data === 'future' && <Text style={[styles.warn, text]}>{tb('body.future')}</Text>}
 
       <View style={[styles.two, row]}>
         <View style={[styles.tile, styles.tileStrong]}>
-          <Text style={[typography.caption, text, { color: colors.sageLight }]}>{tb('body.weight')}</Text>
+          <Text style={[typography.caption, text, { color: colors.primarySoft, fontWeight: '700' }]}>{tb('body.weight')}</Text>
           <Text style={[styles.big, { color: colors.onPrimary }]} numberOfLines={1} adjustsFontSizeToFit>{weight ? weight.kg.toFixed(1) : tb('none')}</Text>
-          <Text style={[typography.caption, text, { color: colors.sageLight }]}>{weight ? tb('kg') : ' '}</Text>
+          <Text style={[typography.caption, text, { color: colors.primarySoft, fontWeight: '700' }]}>{weight ? tb('kg') : ' '}</Text>
         </View>
-        <View style={styles.tile}>
-          <Text style={[typography.caption, text]}>{tb('body.lastDate')}</Text>
-          <Text style={[styles.mid, text]} numberOfLines={2} adjustsFontSizeToFit>{last ? dayLabel(last, lang) : tb('body.never')}</Text>
+        <View style={[styles.tile, { backgroundColor: colors.lavenderSoft }]}>
+          <Text style={[typography.caption, text, { color: colors.lavenderText, fontWeight: '700' }]}>{tb('body.lastDate')}</Text>
+          <Text style={[styles.mid, text, { color: colors.lavenderText }]} numberOfLines={2} adjustsFontSizeToFit>{last ? dayLabel(last, lang) : tb('body.never')}</Text>
         </View>
       </View>
 
       <Card style={styles.card}>
         <Text style={[typography.heading, text]}>{tb('body.completion', { n: comp.done, total: comp.total })}</Text>
-        <ProgressBar value={comp.done} goal={comp.total} color={colors.sage} height={10} />
+        <ProgressBar value={comp.done} goal={comp.total} color={colors.mint} height={12} />
         <Text style={[typography.caption, text]}>{tb('body.completionHelp')}</Text>
       </Card>
 
-      <Card style={styles.card}>
+      <View style={styles.list}>
         <Text style={[typography.heading, text]}>{tb('body.latest')}</Text>
-        {HEADLINE.map((k) => {
+        {HEADLINE.map((k, i) => {
           const c = changeOf(records, k);
           return (
-            <View key={k} style={[styles.line, row]}>
-              <View style={styles.flex}>
-                <Text style={[typography.body, text, { fontWeight: '600' }]}>{measureName(lang, k)}</Text>
-                <Text style={[typography.caption, text]}>{c.latest ? `${c.previous ? describeChange(tb, c.diffCm) : tb('hist.noPrevious')}` : tb('body.notRecorded')}</Text>
-              </View>
-              <Text style={[typography.heading, styles.num]}>{c.latest ? `${LRM}${c.latest.value.toFixed(1)} ${tb('cm')}` : tb('none')}</Text>
-            </View>
+            <MeasurementCard
+              key={k}
+              tone={(['teal', 'coral', 'lavender'] as const)[i]}
+              label={measureName(lang, k)}
+              note={c.latest ? `${c.previous ? describeChange(tb, c.diffCm) : tb('hist.noPrevious')}` : tb('body.notRecorded')}
+              value={c.latest ? `${LRM}${c.latest.value.toFixed(1)} ${tb('cm')}` : tb('none')}
+            />
           );
         })}
-      </Card>
+      </View>
 
       {records.length === 0 ? (
         <Card style={styles.card}>
+          <ProgressScene size={130} />
           <Text style={[typography.heading, text]}>{tb('body.emptyTitle')}</Text>
           <Text style={[typography.body, text]}>{tb('body.emptyBody')}</Text>
         </Card>
@@ -127,13 +133,15 @@ export default function BodyDashboard() {
 
 const styles = StyleSheet.create({
   card: { gap: spacing.md },
+  list: { gap: spacing.sm },
+  banner: { alignItems: 'center', gap: spacing.md },
   flex: { flex: 1, minWidth: 0 },
   two: { gap: spacing.md },
   line: { alignItems: 'center', gap: spacing.md },
-  tile: { flex: 1, minWidth: 0, backgroundColor: colors.surface, borderRadius: radius.lg, padding: spacing.md, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.border, gap: 2 },
-  tileStrong: { backgroundColor: colors.primary, borderColor: colors.primary },
-  big: { fontSize: 32, fontWeight: '700', fontVariant: ['tabular-nums'] },
-  mid: { fontSize: 20, fontWeight: '700', color: colors.text },
+  tile: { flex: 1, minWidth: 0, backgroundColor: colors.surface, borderRadius: radius.lg, padding: spacing.md, gap: 2 },
+  tileStrong: { backgroundColor: colors.primary },
+  big: { fontSize: 34, lineHeight: 42, fontWeight: '800', fontVariant: ['tabular-nums'] },
+  mid: { fontSize: 20, lineHeight: 28, fontWeight: '800', color: colors.text },
   num: { fontVariant: ['tabular-nums'] },
   warn: { color: colors.alert, fontSize: 13 },
 });

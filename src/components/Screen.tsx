@@ -8,13 +8,15 @@ import {
   StyleSheet,
   TextInput,
 } from 'react-native';
+import Animated, { FadeInDown } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { colors, spacing } from '@/styles/global';
+import { colors, motion, spacing } from '@/styles/global';
 
 // How far below the top of the visible area the focused field is placed, so the buttons under it stay in view.
 const FOCUS_TOP_OFFSET = 140;
 
-export default function Screen({ children }: { children: ReactNode }) {
+/** Pass `bottomInset` for screens that sit above the floating tab bar. */
+export default function Screen({ children, bottomInset = 0 }: { children: ReactNode; bottomInset?: number }) {
   const scroll = useRef<ScrollViewInstance>(null);
   const [keyboard, setKeyboard] = useState(0);
 
@@ -50,11 +52,13 @@ export default function Screen({ children }: { children: ReactNode }) {
         <ScrollView
           ref={scroll}
           style={styles.flex}
-          contentContainerStyle={[styles.content, keyboard > 0 && { paddingBottom: keyboard + spacing.xl }]}
+          contentContainerStyle={[styles.content, { paddingBottom: spacing.xxl + bottomInset }, keyboard > 0 && { paddingBottom: keyboard + spacing.xl }]}
           keyboardShouldPersistTaps='handled'
           showsVerticalScrollIndicator={false}
         >
-          {children}
+          <Animated.View entering={FadeInDown.duration(motion.base)} style={styles.inner}>
+            {children}
+          </Animated.View>
         </ScrollView>
       </KeyboardAvoidingView>
     </SafeAreaView>
@@ -67,7 +71,6 @@ const styles = StyleSheet.create({
   content: {
     paddingHorizontal: spacing.xl,
     paddingTop: spacing.lg,
-    paddingBottom: spacing.xxl,
-    gap: spacing.xl,
   },
+  inner: { gap: spacing.xl },
 });

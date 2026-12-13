@@ -4,6 +4,7 @@ import { useScanLang } from './ScanLang';
 import Button from '@/components/Button';
 import Card from '@/components/Card';
 import Field from '@/components/Field';
+import ProgressBar from '@/components/ProgressBar';
 import { Answer, Question } from '@/nutrition/questions';
 import { colors, radius, spacing, typography } from '@/styles/global';
 import { parseNumber } from '@/utils/macros';
@@ -27,7 +28,8 @@ export default function QuestionCard({ question, index, total, itemName, onAnswe
 
   return (
     <Card style={styles.card}>
-      <Text style={[typography.caption, text]}>{t('q.progress', { n: index + 1, total })}</Text>
+      <ProgressBar value={index + 1} goal={total} color={colors.lavender} trackColor={colors.lavenderSoft} height={8} />
+      <Text style={[typography.label, text, { color: colors.lavenderText }]}>{t('q.progress', { n: index + 1, total })}</Text>
       <Text style={[typography.title, styles.prompt, text]} accessibilityRole='header'>
         {prompt}
       </Text>
@@ -38,7 +40,7 @@ export default function QuestionCard({ question, index, total, itemName, onAnswe
             key={id}
             accessibilityRole='button'
             onPress={() => onAnswer({ optionId: id })}
-            style={({ pressed }) => [styles.option, pressed && { backgroundColor: colors.sageLight }]}
+            style={({ pressed }) => [styles.option, pressed && { backgroundColor: colors.primarySoft, borderColor: colors.primaryBright }]}
           >
             <Text style={[typography.body, styles.optionText, text]}>{t(`q.${question.topic}.${id}` as 'q.portion.small')}</Text>
           </Pressable>
@@ -70,10 +72,10 @@ const styles = StyleSheet.create({
   prompt: { fontSize: 22, letterSpacing: 0 },
   options: { gap: spacing.sm },
   option: {
-    minHeight: 52,
+    minHeight: 54,
     justifyContent: 'center',
     paddingHorizontal: spacing.lg,
-    borderRadius: radius.md,
+    borderRadius: radius.pill,
     borderWidth: 1.5,
     borderColor: colors.border,
     backgroundColor: colors.surface,

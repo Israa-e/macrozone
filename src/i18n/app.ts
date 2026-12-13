@@ -1,0 +1,172 @@
+import type { Lang } from './scan';
+
+type Entry = { en: string; ar: string };
+
+/** Home, meals, add-meal, settings, navigation and shared UI. Placeholders look like {name}. */
+const A = {
+  'tab.home': { en: 'Home', ar: 'الرئيسية' },
+  'tab.add': { en: 'Add meal', ar: 'إضافة وجبة' },
+  'tab.meals': { en: 'Meals', ar: 'الوجبات' },
+  'tab.settings': { en: 'Settings', ar: 'الإعدادات' },
+
+  'common.save': { en: 'Save', ar: 'حفظ' },
+  'common.cancel': { en: 'Cancel', ar: 'إلغاء' },
+  'common.delete': { en: 'Delete', ar: 'حذف' },
+  'common.edit': { en: 'Edit', ar: 'تعديل' },
+  'common.add': { en: 'Add', ar: 'إضافة' },
+  'common.retry': { en: 'Try again', ar: 'حاول مرة أخرى' },
+  'common.loading': { en: 'Loading', ar: 'جارٍ التحميل' },
+  'common.kcal': { en: 'kcal', ar: 'سعرة' },
+  'common.g': { en: 'g', ar: 'غ' },
+  'common.lang': { en: 'العربية', ar: 'English' },
+  'common.close': { en: 'Close', ar: 'إغلاق' },
+
+  'greet.morning': { en: 'Good morning', ar: 'صباح الخير' },
+  'greet.afternoon': { en: 'Good afternoon', ar: 'مساء الخير' },
+  'greet.evening': { en: 'Good evening', ar: 'مساء النور' },
+  'greet.sub': { en: "Let's make today a tasty one", ar: 'لنجعل يومك لذيذًا' },
+
+  'hero.left': { en: 'Calories left', ar: 'السعرات المتبقية' },
+  'hero.over': { en: 'Over goal by', ar: 'تجاوزت الهدف بـ' },
+  'hero.consumed': { en: 'Eaten', ar: 'تناولت' },
+  'hero.goal': { en: 'Goal', ar: 'الهدف' },
+  'hero.a11y': { en: '{n} calories {state}', ar: '{n} سعرة {state}' },
+  'hero.remaining': { en: 'remaining', ar: 'متبقية' },
+  'hero.overState': { en: 'over the goal', ar: 'فوق الهدف' },
+
+  'macro.protein': { en: 'Protein', ar: 'البروتين' },
+  'macro.carbs': { en: 'Carbs', ar: 'الكربوهيدرات' },
+  'macro.fat': { en: 'Fat', ar: 'الدهون' },
+  'macro.title': { en: 'Macros', ar: 'العناصر الغذائية' },
+  'macro.of': { en: 'of {n}g', ar: 'من {n}غ' },
+
+  'meals.today': { en: "Today's meals", ar: 'وجبات اليوم' },
+  'meals.seeAll': { en: 'See all {n} meals', ar: 'عرض كل الوجبات ({n})' },
+  'meals.emptyTitle': { en: 'Nothing logged today', ar: 'لم تسجّل شيئًا اليوم' },
+  'meals.emptyHistory': { en: 'Add your first meal of the day. Your earlier meals are in Meals.', ar: 'أضف أول وجبة لك اليوم. وجباتك السابقة في تبويب الوجبات.' },
+  'meals.emptyFirst': { en: 'Log your first meal to start tracking your calories and macros.', ar: 'سجّل أول وجبة لتبدأ بتتبّع سعراتك وعناصرك الغذائية.' },
+  'meals.addCta': { en: 'Add a meal', ar: 'أضف وجبة' },
+  'meals.loadFail': { en: "Couldn't load your meals", ar: 'تعذّر تحميل وجباتك' },
+  'meals.loadFailBody': { en: 'Something went wrong reading your saved data.', ar: 'حدث خطأ أثناء قراءة بياناتك المحفوظة.' },
+  'meals.title': { en: 'All meals', ar: 'كل الوجبات' },
+  'meals.count': { en: '{n} meals in your history', ar: '{n} وجبة في سجلّك' },
+  'meals.count1': { en: '1 meal in your history', ar: 'وجبة واحدة في سجلّك' },
+  'meals.none': { en: 'No meals logged yet', ar: 'لا توجد وجبات بعد' },
+  'meals.noneBody': { en: 'Your logged meals will show up here.', ar: 'ستظهر وجباتك المسجلة هنا.' },
+  'meals.first': { en: 'Add your first meal', ar: 'أضف أول وجبة' },
+  'meals.clear': { en: 'Clear all meals', ar: 'مسح كل الوجبات' },
+  'meals.clearTitle': { en: 'Clear all meals', ar: 'مسح كل الوجبات' },
+  'meals.clearBody': { en: 'This will permanently delete your entire meal history.', ar: 'سيؤدي هذا إلى حذف سجل وجباتك بالكامل نهائيًا.' },
+  'meals.clearConfirm': { en: 'Clear all', ar: 'مسح الكل' },
+  'meal.delete': { en: 'Delete meal', ar: 'حذف الوجبة' },
+  'meal.deleteBody': { en: 'Are you sure you want to delete "{name}"?', ar: 'هل تريد حذف "{name}"؟' },
+  'meal.edit': { en: 'Edit meal', ar: 'تعديل الوجبة' },
+  'meal.aiEstimate': { en: 'AI estimate', ar: 'تقدير ذكي' },
+  'meal.saved': { en: 'Meal updated', ar: 'تم تحديث الوجبة' },
+  'meal.editHint': { en: 'Tap to edit, long press to delete', ar: 'اضغط للتعديل، واضغط مطولًا للحذف' },
+
+  'add.title': { en: 'Add meal', ar: 'إضافة وجبة' },
+  'add.subtitle': { en: 'Log what you ate', ar: 'سجّل ما تناولته' },
+  'add.scanTitle': { en: 'Scan a meal', ar: 'امسح وجبتك' },
+  'add.scanBody': { en: 'Photo-based estimate. You review and confirm everything before saving.', ar: 'تقدير مبني على الصورة. تراجع كل شيء وتؤكده قبل الحفظ.' },
+  'add.scanCta': { en: 'Scan with camera', ar: 'امسح بالكاميرا' },
+  'add.manual': { en: 'Or enter it yourself', ar: 'أو أدخلها بنفسك' },
+  'add.name': { en: 'Meal name', ar: 'اسم الوجبة' },
+  'add.namePh': { en: 'e.g. Chicken salad', ar: 'مثال: سلطة دجاج' },
+  'add.calories': { en: 'Calories', ar: 'السعرات' },
+  'add.optional': { en: 'Protein, carbs and fat are optional.', ar: 'البروتين والكربوهيدرات والدهون اختيارية.' },
+  'add.save': { en: 'Save meal', ar: 'حفظ الوجبة' },
+  'add.savedMsg': { en: 'Meal saved', ar: 'تم حفظ الوجبة' },
+  'add.errName': { en: 'Give your meal a name.', ar: 'أعطِ وجبتك اسمًا.' },
+  'add.errCal': { en: 'Enter the calories.', ar: 'أدخل السعرات.' },
+  'add.errNum': { en: 'Enter a valid positive number.', ar: 'أدخل رقمًا موجبًا صحيحًا.' },
+  'add.errHigh': { en: 'That seems too high (max {n}).', ar: 'يبدو الرقم مرتفعًا جدًا (الحد {n}).' },
+  'add.errInvalid': { en: 'Invalid number.', ar: 'رقم غير صالح.' },
+
+  'water.title': { en: 'Water', ar: 'الماء' },
+  'water.count': { en: '{n} of {goal} glasses', ar: '{n} من {goal} أكواب' },
+  'water.add': { en: 'Add a glass of water', ar: 'أضف كوب ماء' },
+  'water.remove': { en: 'Remove a glass of water', ar: 'احذف كوب ماء' },
+  'water.done': { en: 'Hydration goal reached!', ar: 'حققت هدف شرب الماء!' },
+  'water.hint': { en: 'One glass is about 250 ml', ar: 'الكوب الواحد حوالي 250 مل' },
+
+  'scanCard.title': { en: 'Snap your meal', ar: 'صوّر وجبتك' },
+  'scanCard.body': { en: 'Let AI estimate calories from a photo.', ar: 'دع الذكاء الاصطناعي يقدّر السعرات من صورة.' },
+
+  'weight.kgUnit': { en: 'kg', ar: 'كغ' },
+  'weight.title': { en: 'Weight', ar: 'الوزن' },
+  'weight.current': { en: 'Current weight', ar: 'الوزن الحالي' },
+  'weight.setup': { en: 'Personalize your targets', ar: 'خصّص أهدافك' },
+  'weight.setupBody': { en: 'Add your details to get a calorie target and track your weight.', ar: 'أضف بياناتك لتحصل على هدف للسعرات وتتبّع وزنك.' },
+  'weight.setupInvalid': { en: 'Your saved profile could not be read, so please enter it again.', ar: 'تعذّرت قراءة ملفك المحفوظ، يرجى إدخاله مجددًا.' },
+  'weight.setupCta': { en: 'Set up profile', ar: 'إعداد الملف الشخصي' },
+  'weight.tapFirst': { en: 'Tap to add your first weight.', ar: 'اضغط لإضافة أول وزن.' },
+  'weight.target': { en: 'Daily target {n} kcal · {src}', ar: 'الهدف اليومي {n} سعرة · {src}' },
+  'weight.auto': { en: 'automatic', ar: 'تلقائي' },
+  'weight.manual': { en: 'set by you', ar: 'حددته أنت' },
+  'body.title': { en: 'Body progress', ar: 'تقدّم الجسم' },
+  'body.body': { en: 'Measurements, goals and your 3D avatar', ar: 'القياسات والأهداف ومجسّمك ثلاثي الأبعاد' },
+
+  'set.title': { en: 'Settings', ar: 'الإعدادات' },
+  'set.subtitle': { en: 'Make MacroZone yours', ar: 'اجعل ماكرو زون لك' },
+  'set.profile': { en: 'Profile', ar: 'الملف الشخصي' },
+  'set.profileBody': { en: 'Add your details to get a personalized calorie target and macro goals, and to track your weight.', ar: 'أضف بياناتك لتحصل على هدف سعرات وأهداف عناصر غذائية مخصصة ولتتبّع وزنك.' },
+  'set.invalid': { en: 'Your saved profile could not be read, so please enter it again. Your meals and weight history are not affected.', ar: 'تعذّرت قراءة ملفك المحفوظ، يرجى إدخاله مجددًا. وجباتك وسجل وزنك لم يتأثرا.' },
+  'set.future': { en: 'Your profile was saved by a newer version of MacroZone. Update the app to edit it.', ar: 'حُفظ ملفك بنسخة أحدث من ماكرو زون. حدّث التطبيق لتعديله.' },
+  'set.setup': { en: 'Set up profile', ar: 'إعداد الملف الشخصي' },
+  'set.weightTracking': { en: 'Weight tracking', ar: 'تتبّع الوزن' },
+  'set.bodyTracking': { en: 'Body measurements', ar: 'قياسات الجسم' },
+  'set.goalLine': { en: 'Goal', ar: 'الهدف' },
+  'set.activity': { en: 'Activity', ar: 'النشاط' },
+  'set.curWeight': { en: 'Current weight', ar: 'الوزن الحالي' },
+  'set.notSet': { en: 'Not set', ar: 'غير محدد' },
+  'set.bmr': { en: 'BMR', ar: 'معدل الأيض الأساسي' },
+  'set.maint': { en: 'Maintenance', ar: 'سعرات المحافظة' },
+  'set.calTarget': { en: 'Calorie target · {src}', ar: 'هدف السعرات · {src}' },
+  'set.macros': { en: 'Macros · {src}', ar: 'العناصر الغذائية · {src}' },
+  'set.srcManual': { en: 'Manual', ar: 'يدوي' },
+  'set.srcAuto': { en: 'Automatic', ar: 'تلقائي' },
+  'set.notRec': { en: "A safe target for your selected goal can't be recommended, so maintenance calories are used. Open the profile for details.", ar: 'لا يمكن اقتراح هدف آمن لهدفك المختار، لذا تُستخدم سعرات المحافظة. افتح الملف الشخصي للتفاصيل.' },
+  'set.disclaimer': { en: 'Estimates for general wellbeing, not medical advice. Your profile stays on this phone.', ar: 'تقديرات للصحة العامة وليست نصيحة طبية. يبقى ملفك على هذا الهاتف.' },
+  'set.edit': { en: 'Edit profile & targets', ar: 'تعديل الملف والأهداف' },
+  'set.goals': { en: 'Daily goals', ar: 'الأهداف اليومية' },
+  'set.saveGoals': { en: 'Save goals', ar: 'حفظ الأهداف' },
+  'set.goalsSaved': { en: 'Goals saved', ar: 'تم حفظ الأهداف' },
+  'set.reset': { en: 'Reset to defaults', ar: 'استعادة الافتراضي' },
+  'set.resetTitle': { en: 'Reset goals', ar: 'إعادة ضبط الأهداف' },
+  'set.resetBody': { en: 'Restore the default nutrition goals?', ar: 'استعادة أهداف التغذية الافتراضية؟' },
+  'set.resetConfirm': { en: 'Reset', ar: 'إعادة ضبط' },
+  'set.enterNum': { en: 'Enter a number.', ar: 'أدخل رقمًا.' },
+  'set.between': { en: 'Between {min} and {max}.', ar: 'بين {min} و{max}.' },
+  'set.saveFail': { en: 'Could not save your goals. Please try again.', ar: 'تعذّر حفظ أهدافك. حاول مرة أخرى.' },
+  'set.resetFail': { en: 'Could not reset your goals.', ar: 'تعذّرت إعادة ضبط أهدافك.' },
+  'set.wrong': { en: 'Something went wrong', ar: 'حدث خطأ ما' },
+  'set.reminders': { en: 'Reminders', ar: 'التذكيرات' },
+  'set.language': { en: 'Language', ar: 'اللغة' },
+  'set.languageBody': { en: 'Switch between English and Arabic. The layout flips for right-to-left.', ar: 'بدّل بين العربية والإنجليزية. يتغيّر اتجاه الواجهة تلقائيًا.' },
+  'act.sedentary': { en: 'Sedentary', ar: 'قليل الحركة' },
+  'act.light': { en: 'Lightly active', ar: 'نشاط خفيف' },
+  'act.moderate': { en: 'Moderately active', ar: 'نشاط متوسط' },
+  'act.very': { en: 'Very active', ar: 'نشاط عالٍ' },
+  'act.extra': { en: 'Extra active', ar: 'نشاط مرتفع جدًا' },
+  'goal.lose': { en: 'Lose weight', ar: 'إنقاص الوزن' },
+  'goal.maintain': { en: 'Maintain weight', ar: 'الحفاظ على الوزن' },
+  'goal.gain': { en: 'Gain weight', ar: 'زيادة الوزن' },
+
+  'summary.title': { en: 'MacroZone Daily Summary', ar: 'ملخص ماكرو زون اليومي' },
+} satisfies Record<string, Entry>;
+
+export type AppKey = keyof typeof A;
+
+export function translateApp(lang: Lang, key: AppKey, vars?: Record<string, string | number>): string {
+  let text: string = A[key][lang];
+  if (vars) for (const [k, v] of Object.entries(vars)) text = text.split(`{${k}}`).join(String(v));
+  return text;
+}
+
+export const APP_KEYS = Object.keys(A) as AppKey[];
+export const getAppEntry = (key: AppKey): Entry => A[key];
+
+/** Weekday + date in the chosen language, with Western digits like the rest of the app. */
+export const formatToday = (d: Date, lang: Lang): string =>
+  d.toLocaleDateString(lang === 'ar' ? 'ar-EG-u-nu-latn' : 'en-US', { weekday: 'long', month: 'long', day: 'numeric' });

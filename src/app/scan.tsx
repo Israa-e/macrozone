@@ -3,9 +3,12 @@ import * as Haptics from 'expo-haptics';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Linking, Pressable, StyleSheet, Switch, Text, View } from 'react-native';
+import { Linking, Pressable, StyleSheet, Switch, Text, View } from 'react-native';
 import Button from '@/components/Button';
 import Card from '@/components/Card';
+import Mascot from '@/components/art/Mascot';
+import { ScanScene } from '@/components/art/Scenes';
+import ScanFrame from '@/components/scan/ScanFrame';
 import FoodSearch, { FoodPick } from '@/components/scan/FoodSearch';
 import QuestionCard from '@/components/scan/QuestionCard';
 import ReviewStep from '@/components/scan/ReviewStep';
@@ -193,6 +196,11 @@ function ScanFlow() {
   } else if (step.name === 'capture') {
     body = (
       <>
+        <ScanFrame aspectRatio={1.25}>
+          <View style={styles.hero}>
+            <ScanScene size={170} />
+          </View>
+        </ScanFrame>
         <Text style={[typography.body, text]}>{t('scan.subtitle')}</Text>
         <Text style={[typography.caption, text]}>{t('scan.disclaimer')}</Text>
         {step.denied && (
@@ -209,12 +217,14 @@ function ScanFlow() {
   } else if (step.name === 'consent' && photo) {
     body = (
       <>
-        <Image source={{ uri: photo.uri }} style={styles.preview} contentFit='cover' accessibilityLabel='Meal photo preview' />
+        <ScanFrame>
+          <Image source={{ uri: photo.uri }} style={styles.fillImg} contentFit='cover' accessibilityLabel={t('consent.preview')} />
+        </ScanFrame>
         <Card style={styles.gap}>
           <Text style={[typography.heading, text]}>{t('consent.title')}</Text>
           <Text style={[typography.body, text]}>{t('consent.body')}</Text>
           <View style={[styles.consentRow, row]}>
-            <Switch value={agreed} onValueChange={setAgreed} accessibilityLabel={t('consent.agree')} trackColor={{ true: colors.primary, false: colors.border }} />
+            <Switch value={agreed} onValueChange={setAgreed} accessibilityLabel={t('consent.agree')} trackColor={{ true: colors.primaryBright, false: colors.border }} thumbColor={colors.surface} />
             <Text style={[typography.body, styles.flex, text]}>{t('consent.agree')}</Text>
           </View>
         </Card>
@@ -227,16 +237,24 @@ function ScanFlow() {
     );
   } else if (step.name === 'analyzing') {
     body = (
-      <Card style={[styles.gap, styles.center]}>
-        <ActivityIndicator size='large' color={colors.primary} />
-        <Text style={[typography.heading, text]}>{t('analyzing.title')}</Text>
-        <Text style={[typography.caption, text]}>{t('analyzing.sub')}</Text>
+      <>
+        <ScanFrame scanning>
+          {photo ? <Image source={{ uri: photo.uri }} style={styles.fillImg} contentFit='cover' accessibilityLabel={t('consent.preview')} /> : <Mascot size={120} prop='camera' float />}
+        </ScanFrame>
+        <Card tone='lavender' style={[styles.gap, styles.center]} >
+          <View accessibilityRole='progressbar' accessibilityLabel={t('analyzing.title')} style={styles.center}>
+            <Mascot size={88} prop='camera' mood='wow' float style={styles.mid} />
+          </View>
+          <Text style={[typography.heading, { textAlign: 'center' }]}>{t('analyzing.title')}</Text>
+          <Text style={[typography.caption, { textAlign: 'center' }]}>{t('analyzing.sub')}</Text>
+        </Card>
         <Button title={t('analyzing.cancel')} variant='secondary' onPress={cancelAnalyze} />
-      </Card>
+      </>
     );
   } else if (step.name === 'quality') {
     body = (
-      <Card style={styles.gap}>
+      <Card style={[styles.gap, styles.center]}>
+        <Mascot size={96} mood='wow' style={styles.mid} />
         <Text style={[typography.body, text]}>{step.kind === 'unclear' ? t('quality.unclear') : t('quality.notFood')}</Text>
         {step.kind === 'unclear' && <Button title={t('quality.continue')} onPress={() => setStep(queue.length ? { name: 'questions' } : { name: 'review' })} />}
         <Button title={t('scan.retake')} variant='secondary' onPress={() => choose('camera')} />
@@ -249,7 +267,8 @@ function ScanFlow() {
     // Quota / rate limits: never offer an immediate retry, which would only burn more quota.
     const noRetry = step.code === 'QUOTA_EXHAUSTED' || step.code === 'RATE_LIMITED' || step.code === 'NO_SERVER';
     body = (
-      <Card style={styles.gap}>
+      <Card style={[styles.gap, styles.center]}>
+        <Mascot size={96} mood='wow' style={styles.mid} />
         <Text style={[typography.heading, text]}>{t('err.title')}</Text>
         <Text style={[typography.body, text]}>{known ? t(`err.${step.code}` as 'err.NETWORK') : t('err.generic')}</Text>
         <Button title={t('scan.manual')} onPress={manual} />
@@ -313,11 +332,13 @@ export default function ScanScreen() {
 const styles = StyleSheet.create({
   header: { alignItems: 'center', gap: spacing.sm },
   headerTitle: { flex: 1 },
-  chip: { minWidth: 40, height: 40, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surfaceMuted, paddingHorizontal: 12 },
+  chip: { minWidth: 40, height: 40, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.primarySoft, paddingHorizontal: 12 },
   chipText: { color: colors.primary, fontWeight: '700', fontSize: 14 },
-  preview: { width: '100%', aspectRatio: 4 / 3, borderRadius: radius.lg, backgroundColor: colors.surfaceMuted },
+  fillImg: { width: '100%', height: '100%' },
+  hero: { alignItems: 'center', justifyContent: 'center' },
   gap: { gap: spacing.md },
-  center: { alignItems: 'center' },
+  center: { alignItems: 'stretch' },
+  mid: { alignSelf: 'center' },
   consentRow: { alignItems: 'center', gap: spacing.md },
   split: { gap: spacing.md },
   flex: { flex: 1 },

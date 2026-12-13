@@ -25,13 +25,14 @@ export const filterToday = (meals: Meal[], now = new Date()): Meal[] =>
 
 const localDayKey = (d: Date) => `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
 
-export const dayLabel = (d: Date | null, now = new Date()): string => {
-  if (!d) return 'Earlier';
-  if (sameLocalDay(d, now)) return 'Today';
+export const dayLabel = (d: Date | null, now = new Date(), lang: 'en' | 'ar' = 'en'): string => {
+  const ar = lang === 'ar';
+  if (!d) return ar ? 'أقدم' : 'Earlier';
+  if (sameLocalDay(d, now)) return ar ? 'اليوم' : 'Today';
   const yesterday = new Date(now);
   yesterday.setDate(now.getDate() - 1);
-  if (sameLocalDay(d, yesterday)) return 'Yesterday';
-  return d.toLocaleDateString('en-US', {
+  if (sameLocalDay(d, yesterday)) return ar ? 'أمس' : 'Yesterday';
+  return d.toLocaleDateString(ar ? 'ar-EG-u-nu-latn' : 'en-US', {
     weekday: 'short',
     month: 'short',
     day: 'numeric',
@@ -42,14 +43,14 @@ export const dayLabel = (d: Date | null, now = new Date()): string => {
 export type DayGroup = { key: string; label: string; meals: Meal[] };
 
 /** Groups meals (already ordered newest first) by local calendar day. */
-export const groupByDay = (meals: Meal[], now = new Date()): DayGroup[] => {
+export const groupByDay = (meals: Meal[], now = new Date(), lang: 'en' | 'ar' = 'en'): DayGroup[] => {
   const groups: DayGroup[] = [];
   for (const meal of meals) {
     const d = parse(meal.createdAt);
     const key = d ? localDayKey(d) : 'unknown';
     const last = groups[groups.length - 1];
     if (last && last.key === key) last.meals.push(meal);
-    else groups.push({ key, label: dayLabel(d, now), meals: [meal] });
+    else groups.push({ key, label: dayLabel(d, now, lang), meals: [meal] });
   }
   return groups;
 };

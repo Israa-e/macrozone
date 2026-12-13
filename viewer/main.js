@@ -40,7 +40,7 @@ const scene = new Scene();
 const camera = new PerspectiveCamera(FOV, 1, 10, 2000);
 
 // soft studio lighting: sky/ground fill + warm key + cool fill + rim. One rig for every avatar.
-scene.add(new HemisphereLight(0xffffff, 0xcfc6b4, 1.0));
+scene.add(new HemisphereLight(0xffffff, 0xcdd6f2, 1.0));
 scene.add(new AmbientLight(0xffffff, 0.25));
 const key = new DirectionalLight(0xfff1e0, 1.9);
 key.position.set(-160, 260, 220);
@@ -68,7 +68,7 @@ const shadowGeo = new PlaneGeometry(1, 1);
 shadowGeo.rotateX(-Math.PI / 2);
 const shadowMat = new MeshBasicMaterial({ map: shadowTex, transparent: true, depthWrite: false });
 
-const TONES = { neutral: 0xd9d3c7, goal: 0xc3d2bd };
+const TONES = { neutral: 0xc9c1f5, goal: 0x6fd8c8 };
 const materials = {};
 const material = (tone) =>
   (materials[tone] ||= new MeshStandardMaterial({ color: TONES[tone] || TONES.neutral, roughness: 0.6, metalness: 0 }));

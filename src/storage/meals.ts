@@ -57,3 +57,12 @@ export const deleteMeal = async (id: string): Promise<void> => {
 export const clearAllMeals = async (): Promise<void> => {
   await AsyncStorage.removeItem(MEALS_KEY);
 };
+
+export type MealEdit = Pick<Meal, 'name' | 'calories' | 'protein' | 'carbs' | 'fat'>;
+
+/** Updates a meal's name and nutrition in place. Everything else (id, time, scan details) is kept. */
+export const updateMeal = async (id: string, edit: MealEdit): Promise<void> => {
+  const meals = await getMeals();
+  const next = meals.map((meal) => (meal.id === id ? { ...meal, ...edit } : meal));
+  await AsyncStorage.setItem(MEALS_KEY, JSON.stringify(next));
+};

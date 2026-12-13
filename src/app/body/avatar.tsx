@@ -25,7 +25,7 @@ import Screen from '@/components/Screen';
 import ScreenHeader from '@/components/ScreenHeader';
 import { useBody } from '@/hooks/useBody';
 import { measureName } from '@/i18n/body';
-import { colors, radius, spacing, typography } from '@/styles/global';
+import { colors, figure, radius, spacing, typography } from '@/styles/global';
 
 const valuesOf = (s: Snapshot): MeasureValues => {
   const v: MeasureValues = {};
@@ -167,11 +167,11 @@ function Body() {
 
       <Card style={styles.card}>
         <View style={[styles.legend, row]}>
-          <View style={[styles.swatch, { backgroundColor: '#86A37F' }]} />
+          <View style={[styles.swatch, { backgroundColor: figure.measured.base }]} />
           <Text style={[typography.caption, styles.flex, text]}>{tb('av.measured')}</Text>
         </View>
         <View style={[styles.legend, row]}>
-          <View style={[styles.swatch, { backgroundColor: '#C2AB7C' }]} />
+          <View style={[styles.swatch, { backgroundColor: figure.estimated.base }]} />
           <Text style={[typography.caption, styles.flex, text]}>{tb('av.estimated')}</Text>
         </View>
         <View style={[styles.wrap, row]}>

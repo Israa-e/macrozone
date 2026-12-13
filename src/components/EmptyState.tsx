@@ -1,32 +1,35 @@
 import { Ionicons } from '@expo/vector-icons';
+import { ReactNode } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import Button from './Button';
+import { PlateScene } from '@/components/art/Scenes';
 import { colors, radius, spacing, typography } from '@/styles/global';
 
 type Props = {
   icon?: keyof typeof Ionicons.glyphMap;
   actionIcon?: keyof typeof Ionicons.glyphMap;
+  /** Illustration shown above the text. Defaults to the plate scene; pass `null` for an icon badge instead. */
+  art?: ReactNode;
   title: string;
   message: string;
   actionLabel?: string;
   onAction?: () => void;
 };
 
-export default function EmptyState({
-  icon = 'restaurant-outline',
-  actionIcon = 'add',
-  title,
-  message,
-  actionLabel,
-  onAction,
-}: Props) {
+export default function EmptyState({ icon, actionIcon = 'add', art, title, message, actionLabel, onAction }: Props) {
   return (
     <View style={styles.wrap}>
-      <View style={styles.iconWrap}>
-        <Ionicons name={icon} size={28} color={colors.primary} />
-      </View>
-      <Text style={typography.heading}>{title}</Text>
-      <Text style={[typography.caption, styles.message]}>{message}</Text>
+      {art !== undefined ? (
+        art
+      ) : icon ? (
+        <View style={styles.iconWrap}>
+          <Ionicons name={icon} size={32} color={colors.secondaryText} />
+        </View>
+      ) : (
+        <PlateScene size={190} />
+      )}
+      <Text style={[typography.heading, styles.center]}>{title}</Text>
+      {!!message && <Text style={[typography.caption, styles.message]}>{message}</Text>}
       {actionLabel && onAction && (
         <View style={styles.action}>
           <Button title={actionLabel} icon={actionIcon} onPress={onAction} />
@@ -37,16 +40,17 @@ export default function EmptyState({
 }
 
 const styles = StyleSheet.create({
-  wrap: { alignItems: 'center', paddingVertical: spacing.xxl, paddingHorizontal: spacing.lg },
+  wrap: { alignItems: 'center', paddingVertical: spacing.xl, paddingHorizontal: spacing.lg, gap: spacing.xs },
   iconWrap: {
-    width: 64,
-    height: 64,
+    width: 72,
+    height: 72,
     borderRadius: radius.pill,
-    backgroundColor: colors.sageLight,
+    backgroundColor: colors.secondarySoft,
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: spacing.lg,
+    marginBottom: spacing.sm,
   },
-  message: { textAlign: 'center', marginTop: spacing.xs, lineHeight: 20 },
-  action: { marginTop: spacing.xl, alignSelf: 'stretch' },
+  center: { textAlign: 'center', marginTop: spacing.sm },
+  message: { textAlign: 'center', maxWidth: 300 },
+  action: { marginTop: spacing.lg, alignSelf: 'stretch' },
 });

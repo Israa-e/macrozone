@@ -1,6 +1,8 @@
-import { useEffect, useState } from 'react';
-import { Animated, Easing, StyleSheet, View } from 'react-native';
-import { colors, radius } from '@/styles/global';
+import { useEffect } from 'react';
+import { StyleSheet, View } from 'react-native';
+import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
+import { useScanLang } from '@/components/scan/ScanLang';
+import { colors, motion, radius } from '@/styles/global';
 
 type Props = {
   value: number; // current
@@ -10,30 +12,22 @@ type Props = {
   height?: number;
 };
 
-export default function ProgressBar({
-  value,
-  goal,
-  color = colors.primary,
-  trackColor = colors.surfaceMuted,
-  height = 8,
-}: Props) {
-  const ratio = goal > 0 ? Math.min(value / goal, 1) : 0;
-  const [anim] = useState(() => new Animated.Value(0));
+/** Rounded bar whose fill glides to its value. */
+export default function ProgressBar({ value, goal, color = colors.primaryBright, trackColor = colors.surfaceMuted, height = 10 }: Props) {
+  const { rtl } = useScanLang();
+  const reduce = useReducedMotion();
+  const ratio = goal > 0 ? Math.max(0, Math.min(value / goal, 1)) : 0;
+  const p = useSharedValue(0);
 
   useEffect(() => {
-    Animated.timing(anim, {
-      toValue: ratio,
-      duration: 600,
-      easing: Easing.out(Easing.cubic),
-      useNativeDriver: false,
-    }).start();
-  }, [ratio, anim]);
+    p.value = reduce ? ratio : withTiming(ratio, { duration: motion.slow, easing: Easing.out(Easing.cubic) });
+  }, [ratio, reduce, p]);
 
-  const width = anim.interpolate({ inputRange: [0, 1], outputRange: ['0%', '100%'] });
+  const fill = useAnimatedStyle(() => ({ width: `${p.value * 100}%` }));
 
   return (
-    <View style={[styles.track, { height, backgroundColor: trackColor }]}>
-      <Animated.View style={[styles.fill, { width, backgroundColor: color }]} />
+    <View style={[styles.track, { height, backgroundColor: trackColor, flexDirection: rtl ? 'row-reverse' : 'row' }]}>
+      <Animated.View style={[styles.fill, fill, { backgroundColor: color }]} />
     </View>
   );
 }

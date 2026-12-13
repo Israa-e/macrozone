@@ -1,5 +1,7 @@
 import { useState } from 'react';
 import { LayoutChangeEvent, StyleSheet, Text, View } from 'react-native';
+import Animated, { FadeIn } from 'react-native-reanimated';
+import Svg, { Circle, Defs, G, Line, LinearGradient, Path, Stop } from 'react-native-svg';
 import { WeightEntry } from '@/health/weight';
 import { colors, spacing, typography } from '@/styles/global';
 
@@ -12,8 +14,8 @@ type Props = {
   formatDay: (iso: string) => string;
 };
 
-const GUTTER = 44; // room for the kg labels, so they can never cover a data point
-const PAD = { left: GUTTER, right: 12, top: 14, bottom: 8 };
+const GUTTER = 44; // room for the value labels, so they can never cover a data point
+const PAD = { left: GUTTER, right: 14, top: 16, bottom: 10 };
 const MAX_POINTS = 90;
 
 /** Keeps the first and last measurement and thins the middle so very long histories stay light. */
@@ -24,8 +26,29 @@ const thin = (e: WeightEntry[]): WeightEntry[] => {
   return out;
 };
 
-/** A small line chart built from plain Views, so it needs no native chart library. */
-export default function WeightChart({ entries, height = 180, summary, formatDay }: Props) {
+type Pt = { x: number; y: number };
+
+/** Catmull-Rom spline converted to cubic Béziers: a smooth line through every point. */
+const smooth = (p: Pt[]): string => {
+  if (p.length === 0) return '';
+  let d = `M${p[0].x.toFixed(1)} ${p[0].y.toFixed(1)}`;
+  for (let i = 0; i < p.length - 1; i++) {
+    const p0 = p[i - 1] ?? p[i];
+    const p1 = p[i];
+    const p2 = p[i + 1];
+    const p3 = p[i + 2] ?? p2;
+    const c1 = { x: p1.x + (p2.x - p0.x) / 6, y: p1.y + (p2.y - p0.y) / 6 };
+    const c2 = { x: p2.x - (p3.x - p1.x) / 6, y: p2.y - (p3.y - p1.y) / 6 };
+    d += ` C${c1.x.toFixed(1)} ${c1.y.toFixed(1)} ${c2.x.toFixed(1)} ${c2.y.toFixed(1)} ${p2.x.toFixed(1)} ${p2.y.toFixed(1)}`;
+  }
+  return d;
+};
+
+/**
+ * A smooth area line chart drawn with react-native-svg. Time always runs left to right, also in Arabic: that is how
+ * charts are read in both languages, so the chart keeps its direction while the text around it mirrors.
+ */
+export default function WeightChart({ entries, height = 190, summary, formatDay }: Props) {
   const [width, setWidth] = useState(0);
   const onLayout = (e: LayoutChangeEvent) => setWidth(e.nativeEvent.layout.width);
   const pts = thin(entries);
@@ -41,42 +64,44 @@ export default function WeightChart({ entries, height = 180, summary, formatDay 
   const t1 = new Date(pts[pts.length - 1].at).getTime();
   const innerW = Math.max(0, width - PAD.left - PAD.right);
   const innerH = height - PAD.top - PAD.bottom;
-  const pos = pts.map((p) => ({
+  const pos: Pt[] = pts.map((p) => ({
     x: PAD.left + (t1 === t0 ? innerW / 2 : ((new Date(p.at).getTime() - t0) / (t1 - t0)) * innerW),
     y: PAD.top + (1 - (p.kg - min) / (max - min)) * innerH,
   }));
+  const line = smooth(pos);
+  const last = pos[pos.length - 1];
+  const base = PAD.top + innerH;
+  const area = pos.length > 1 ? `${line} L${last.x.toFixed(1)} ${base} L${pos[0].x.toFixed(1)} ${base} Z` : '';
+  const dotR = pts.length > 40 ? 0 : pts.length > 20 ? 3 : 4.5;
 
   return (
-    <View accessible accessibilityRole='image' accessibilityLabel={summary}>
+    <View accessible accessibilityRole='image' accessibilityLabel={summary} >
       <View style={{ height }} onLayout={onLayout}>
         {width > 0 && (
-          <>
-            {[0, 0.5, 1].map((f) => (
-              <View key={f} style={[styles.grid, { top: PAD.top + f * innerH }]} />
-            ))}
-            {pos.slice(1).map((p, i) => {
-              const a = pos[i];
-              const dx = p.x - a.x;
-              const dy = p.y - a.y;
-              return (
-                <View
-                  key={i}
-                  style={[
-                    styles.segment,
-                    { left: a.x, top: a.y - 1, width: Math.hypot(dx, dy), transform: [{ rotate: `${Math.atan2(dy, dx)}rad` }] },
-                  ]}
-                />
-              );
-            })}
-            {pos.map((p, i) => {
-              const last = i === pos.length - 1;
-              const size = last ? 12 : pts.length > 40 ? 4 : 8;
-              return <View key={i} style={[styles.dot, last && styles.lastDot, { left: p.x - size / 2, top: p.y - size / 2, width: size, height: size, borderRadius: size / 2 }]} />;
-            })}
-          </>
+          <Animated.View entering={FadeIn.duration(500)} style={styles.layer}>
+            <Svg width={width} height={height}>
+              <Defs>
+                <LinearGradient id='wcArea' x1='0' y1='0' x2='0' y2='1'>
+                  <Stop offset='0' stopColor={colors.primaryBright} stopOpacity={0.35} />
+                  <Stop offset='1' stopColor={colors.primaryBright} stopOpacity={0} />
+                </LinearGradient>
+              </Defs>
+              {[0, 0.5, 1].map((f) => (
+                <Line key={f} x1={PAD.left} x2={width - PAD.right} y1={PAD.top + f * innerH} y2={PAD.top + f * innerH} stroke={colors.border} strokeWidth={1} strokeDasharray='4 6' />
+              ))}
+              {area !== '' && <Path d={area} fill='url(#wcArea)' />}
+              <Path d={line} stroke={colors.primaryBright} strokeWidth={3.5} strokeLinecap='round' strokeLinejoin='round' fill='none' />
+              <G>
+                {dotR > 0 &&
+                  pos.slice(0, -1).map((p, i) => <Circle key={i} cx={p.x} cy={p.y} r={dotR} fill={colors.surface} stroke={colors.primaryBright} strokeWidth={2.5} />)}
+                <Circle cx={last.x} cy={last.y} r={9} fill={colors.accent} opacity={0.35} />
+                <Circle cx={last.x} cy={last.y} r={5.5} fill={colors.accent} stroke={colors.surface} strokeWidth={2.5} />
+              </G>
+            </Svg>
+          </Animated.View>
         )}
-        <Text style={[typography.caption, styles.axis, { top: PAD.top - 9 }]}>{max.toFixed(1)}</Text>
-        <Text style={[typography.caption, styles.axis, { top: PAD.top + innerH - 9 }]}>{min.toFixed(1)}</Text>
+        <Text style={[typography.caption, styles.axis, { top: PAD.top - 10 }]}>{max.toFixed(1)}</Text>
+        <Text style={[typography.caption, styles.axis, { top: PAD.top + innerH - 10 }]}>{min.toFixed(1)}</Text>
       </View>
       <View style={[styles.dates, { paddingLeft: PAD.left - 8 }]}>
         <Text style={typography.caption}>{formatDay(pts[0].at)}</Text>
@@ -87,10 +112,8 @@ export default function WeightChart({ entries, height = 180, summary, formatDay 
 }
 
 const styles = StyleSheet.create({
-  grid: { position: 'absolute', left: PAD.left, right: PAD.right, height: StyleSheet.hairlineWidth, backgroundColor: colors.border },
-  segment: { position: 'absolute', height: 2, backgroundColor: colors.sage, transformOrigin: 'left center' },
-  dot: { position: 'absolute', backgroundColor: colors.primary, borderWidth: 1.5, borderColor: colors.surface },
-  lastDot: { backgroundColor: colors.sand },
-  axis: { position: 'absolute', left: 0, width: GUTTER - 6, textAlign: 'right', fontVariant: ['tabular-nums'] },
+  // Out of flow, so the drawing can never widen the container it is measured from.
+  layer: { position: 'absolute', left: 0, top: 0 },
+  axis: { position: 'absolute', left: 0, width: GUTTER - 8, textAlign: 'right', fontVariant: ['tabular-nums'] },
   dates: { flexDirection: 'row', justifyContent: 'space-between', marginTop: spacing.xs, paddingRight: 4 },
 });

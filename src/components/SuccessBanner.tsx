@@ -1,12 +1,14 @@
-import { Ionicons } from '@expo/vector-icons';
 import { StyleSheet, Text } from 'react-native';
-import Animated, { FadeIn } from 'react-native-reanimated';
+import Animated, { ZoomIn } from 'react-native-reanimated';
+import { CelebrateScene } from '@/components/art/Scenes';
+import { useScanLang } from '@/components/scan/ScanLang';
 import { colors, radius, spacing } from '@/styles/global';
 
 export default function SuccessBanner({ message }: { message: string }) {
+  const { row } = useScanLang();
   return (
-    <Animated.View entering={FadeIn.duration(200)} style={styles.wrap} accessibilityLiveRegion='polite'>
-      <Ionicons name='checkmark-circle' size={20} color={colors.primary} />
+    <Animated.View entering={ZoomIn.springify().damping(14)} style={[styles.wrap, row]} accessibilityLiveRegion='polite'>
+      <CelebrateScene size={44} />
       <Text style={styles.text}>{message}</Text>
     </Animated.View>
   );
@@ -14,13 +16,13 @@ export default function SuccessBanner({ message }: { message: string }) {
 
 const styles = StyleSheet.create({
   wrap: {
-    minHeight: 52,
-    flexDirection: 'row',
+    minHeight: 60,
     alignItems: 'center',
     justifyContent: 'center',
     gap: spacing.sm,
-    backgroundColor: colors.sageLight,
-    borderRadius: radius.md,
+    backgroundColor: colors.mintSoft,
+    borderRadius: radius.pill,
+    paddingHorizontal: spacing.lg,
   },
-  text: { color: colors.primary, fontWeight: '600', fontSize: 16 },
+  text: { color: colors.mintText, fontWeight: '800', fontSize: 16, lineHeight: 24 },
 });

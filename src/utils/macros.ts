@@ -26,8 +26,8 @@ export const getTotals = (meals: Meal[]): Totals => {
 /** Parses user input, accepting a comma as the decimal separator. */
 export const parseNumber = (value: string): number => Number(value.trim().replace(',', '.'));
 
-export const formatTime = (iso: string): string =>
-  new Date(iso).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+export const formatTime = (iso: string, lang: 'en' | 'ar' = 'en'): string =>
+  new Date(iso).toLocaleTimeString(lang === 'ar' ? 'ar-EG-u-nu-latn' : 'en-US', { hour: 'numeric', minute: '2-digit' });
 
 /** Summary of the meals passed in (callers pass today's meals) against the daily goals. */
 export const buildSummary = (meals: Meal[], goals: Totals): string => {

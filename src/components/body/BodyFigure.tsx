@@ -1,13 +1,10 @@
 import { ReactNode, memo, useMemo } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Detail, Shape, Slice, buildSlices, projectAll } from '@/body/avatar';
+import { figure } from '@/styles/global';
 
-/** Colours by where the proportion comes from: measured areas are green, default (estimated) areas are sand. */
-const TONES = {
-  measured: { base: '#86A37F', light: '#B4CBAC', shine: '#D5E4CF' },
-  estimated: { base: '#C2AB7C', light: '#DCCCA4', shine: '#EDE3C9' },
-  fixed: { base: '#B5AE9C', light: '#CFC9B8', shine: '#E1DDD0' },
-} as const;
+/** Colours by where the proportion comes from: measured areas are teal, default (estimated) areas are yellow. */
+const TONES = { measured: figure.measured, estimated: figure.estimated, fixed: figure.fixed } as const;
 
 export type FigureContext = {
   slices: Slice[];

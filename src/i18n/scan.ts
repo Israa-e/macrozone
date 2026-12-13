@@ -112,6 +112,7 @@ const S = {
   'search.noResults': { en: 'No built-in match. Search USDA or enter your own values.', ar: 'لا نتيجة مدمجة. ابحث في USDA أو أدخل قيمك.' },
   'search.usdaFailed': { en: 'USDA search is unavailable right now.', ar: 'البحث في USDA غير متاح حاليًا.' },
   'search.cancel': { en: 'Cancel', ar: 'إلغاء' },
+  'consent.preview': { en: 'Meal photo preview', ar: 'معاينة صورة الوجبة' },
   'lang.toggle': { en: 'العربية', ar: 'English' },
 } satisfies Record<string, Entry>;
 

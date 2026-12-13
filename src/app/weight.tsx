@@ -3,6 +3,7 @@ import { router } from 'expo-router';
 import { useRef, useState } from 'react';
 import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
 import Button from '@/components/Button';
+import { ProgressScene, ScaleScene } from '@/components/art/Scenes';
 import Card from '@/components/Card';
 import EmptyState from '@/components/EmptyState';
 import Field from '@/components/Field';
@@ -107,8 +108,8 @@ function WeightScreenBody() {
 
       <View style={[styles.three, row]}>
         <Summary label={th('weight.current')} value={current ? kg(current.kg) : th('weight.none')} unit={current ? th('common.kg') : ''} strong />
-        <Summary label={th('weight.previous')} value={previous ? kg(previous.kg) : th('weight.none')} unit={previous ? th('common.kg') : ''} />
-        <Summary label={th('weight.total')} value={total === null ? th('weight.none') : formatDelta(total)} unit={total === null ? '' : th('common.kg')} />
+        <Summary label={th('weight.previous')} value={previous ? kg(previous.kg) : th('weight.none')} unit={previous ? th('common.kg') : ''} bg={colors.lavenderSoft} fg={colors.lavenderText} />
+        <Summary label={th('weight.total')} value={total === null ? th('weight.none') : formatDelta(total)} unit={total === null ? '' : th('common.kg')} bg={colors.accentSoft} fg={colors.accentText} />
       </View>
 
       <Card style={styles.card}>
@@ -131,7 +132,8 @@ function WeightScreenBody() {
       </Card>
 
       {profile ? <ProgressCard profile={profile} currentKg={current?.kg} /> : (
-        <Card style={styles.card}>
+        <Card tone='teal' style={styles.card}>
+          <ScaleScene size={120} />
           <Text style={[typography.heading, text]}>{th('weight.setupTitle')}</Text>
           <Text style={[typography.body, text]}>{th('weight.setupBody')}</Text>
           <Button title={th('weight.setupButton')} variant='secondary' icon='person-outline' onPress={() => router.push('/profile')} />
@@ -160,6 +162,7 @@ function WeightScreenBody() {
       </Card>
 
       <Card style={styles.card}>
+        <ProgressScene size={120} />
         <Text style={[typography.heading, text]}>{tb('body.openBody')}</Text>
         <Text style={[typography.caption, text]}>{tb('body.openBodyHint')}</Text>
         <Button title={tb('body.title')} variant='secondary' icon='body-outline' onPress={() => router.push('/body')} />
@@ -177,15 +180,16 @@ function WeightScreenBody() {
   );
 }
 
-function Summary({ label, value, unit, strong }: { label: string; value: string; unit: string; strong?: boolean }) {
+function Summary({ label, value, unit, strong, bg, fg }: { label: string; value: string; unit: string; strong?: boolean; bg?: string; fg?: string }) {
   const { text } = useScanLang();
+  const sub = strong ? colors.primarySoft : fg ?? colors.textSecondary;
   return (
-    <View style={[styles.summary, strong && styles.summaryStrong]}>
-      <Text style={[typography.caption, text, strong && { color: colors.sageLight }]}>{label}</Text>
-      <Text style={[styles.summaryValue, strong && { color: colors.onPrimary }]} numberOfLines={1} adjustsFontSizeToFit>
+    <View style={[styles.summary, strong && styles.summaryStrong, bg ? { backgroundColor: bg } : null]}>
+      <Text style={[typography.caption, text, { color: sub, fontWeight: '700' }]}>{label}</Text>
+      <Text style={[styles.summaryValue, strong && { color: colors.onPrimary }, !strong && fg ? { color: fg } : null]} numberOfLines={1} adjustsFontSizeToFit>
         {value}
       </Text>
-      <Text style={[typography.caption, text, strong && { color: colors.sageLight }]}>{unit}</Text>
+      <Text style={[typography.caption, text, { color: sub }]}>{unit}</Text>
     </View>
   );
 }
@@ -216,7 +220,7 @@ function ProgressCard({ profile, currentKg }: { profile: Profile; currentKg?: nu
       <Text style={[typography.heading, text]}>{th('progress.title')}</Text>
       {p.kind === 'toward' ? (
         <>
-          <ProgressBar value={p.pct * 100} goal={100} color={colors.sage} height={10} />
+          <ProgressBar value={p.pct * 100} goal={100} color={colors.mint} height={12} />
           <Text style={[typography.body, text]}>{p.reached ? th('progress.reached') : th('progress.toGo', { n: kg(p.remainingKg) })}</Text>
           <Text style={[typography.caption, text]}>
             {th('progress.from', { a: kg(profile.goalStartWeightKg) })} · {th('progress.target', { b: kg(profile.targetWeightKg as number) })}
@@ -307,11 +311,11 @@ const styles = StyleSheet.create({
   three: { gap: spacing.sm },
   two: { gap: spacing.md },
   flex: { flex: 1, minWidth: 0 },
-  chip: { minWidth: 44, height: 44, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surfaceMuted, paddingHorizontal: 14 },
+  chip: { minWidth: 44, height: 44, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.primarySoft, paddingHorizontal: 14 },
   chipText: { color: colors.primary, fontWeight: '700', fontSize: 14 },
-  summary: { flex: 1, backgroundColor: colors.surface, borderRadius: radius.lg, padding: spacing.md, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.border, gap: 2, minWidth: 0 },
-  summaryStrong: { backgroundColor: colors.primary, borderColor: colors.primary },
-  summaryValue: { fontSize: 24, fontWeight: '700', color: colors.text, fontVariant: ['tabular-nums'] },
+  summary: { flex: 1, backgroundColor: colors.surface, borderRadius: radius.lg, padding: spacing.md, gap: 2, minWidth: 0 },
+  summaryStrong: { backgroundColor: colors.primary },
+  summaryValue: { fontSize: 26, lineHeight: 34, fontWeight: '800', color: colors.text, fontVariant: ['tabular-nums'] },
   trend: { alignItems: 'center', gap: spacing.md },
   trendRight: { alignItems: 'flex-end' },
   num: { fontVariant: ['tabular-nums'] },

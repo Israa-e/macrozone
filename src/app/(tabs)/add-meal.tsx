@@ -5,6 +5,8 @@ import SuccessBanner from '@/components/SuccessBanner';
 import Screen from '@/components/Screen';
 import ScreenHeader from '@/components/ScreenHeader';
 import { addMeal } from '@/storage/meals';
+import ScanPromo from '@/components/ScanPromo';
+import { useScanLang } from '@/components/scan/ScanLang';
 import { spacing, typography } from '@/styles/global';
 import { parseNumber } from '@/utils/macros';
 import * as Haptics from 'expo-haptics';
@@ -20,6 +22,7 @@ const isInvalidNumber = (v: string) =>
   v.trim() !== '' && (!Number.isFinite(parseNumber(v)) || parseNumber(v) < 0);
 
 export default function AddMealScreen() {
+  const { ta, row, text } = useScanLang();
   const [name, setName] = useState('');
   const [calories, setCalories] = useState('');
   const [protein, setProtein] = useState('');
@@ -40,13 +43,13 @@ export default function AddMealScreen() {
 
   const validate = (): Errors => {
     const e: Errors = {};
-    if (!name.trim()) e.name = 'Give your meal a name.';
-    if (!calories.trim()) e.calories = 'Enter the calories.';
-    else if (isInvalidNumber(calories)) e.calories = 'Enter a valid positive number.';
-    else if (parseNumber(calories) > MAX_CALORIES) e.calories = `That seems too high (max ${MAX_CALORIES}).`;
-    if (isInvalidNumber(protein)) e.protein = 'Invalid number.';
-    if (isInvalidNumber(carbs)) e.carbs = 'Invalid number.';
-    if (isInvalidNumber(fat)) e.fat = 'Invalid number.';
+    if (!name.trim()) e.name = ta('add.errName');
+    if (!calories.trim()) e.calories = ta('add.errCal');
+    else if (isInvalidNumber(calories)) e.calories = ta('add.errNum');
+    else if (parseNumber(calories) > MAX_CALORIES) e.calories = ta('add.errHigh', { n: MAX_CALORIES });
+    if (isInvalidNumber(protein)) e.protein = ta('add.errInvalid');
+    if (isInvalidNumber(carbs)) e.carbs = ta('add.errInvalid');
+    if (isInvalidNumber(fat)) e.fat = ta('add.errInvalid');
     return e;
   };
 
@@ -87,18 +90,16 @@ export default function AddMealScreen() {
 
   return (
     <Screen>
-      <ScreenHeader title='Add meal' subtitle='Log what you ate' />
+      <ScreenHeader title={ta('add.title')} subtitle={ta('add.subtitle')} />
 
-      <Card style={styles.scanCard}>
-        <Text style={typography.heading}>Scan a meal</Text>
-        <Text style={typography.caption}>Photo-based estimate. You review and confirm everything before saving.</Text>
-        <Button title='Scan with camera' icon='camera' variant='secondary' onPress={() => router.push('/scan')} />
-      </Card>
+      <ScanPromo />
+      <Text style={[typography.caption, text, styles.hint]}>{ta('add.scanBody')}</Text>
 
-      <View style={styles.form}>
+      <Text style={[typography.heading, text]}>{ta('add.manual')}</Text>
+      <Card style={styles.form}>
         <Field
-          label='Meal name'
-          placeholder='e.g. Chicken salad'
+          label={ta('add.name')}
+          placeholder={ta('add.namePh')}
           value={name}
           onChangeText={(t) => {
             setName(t);
@@ -112,9 +113,9 @@ export default function AddMealScreen() {
         />
         <Field
           ref={caloriesRef}
-          label='Calories'
+          label={ta('add.calories')}
           placeholder='0'
-          suffix='kcal'
+          suffix={ta('common.kcal')}
           keyboardType='numeric'
           value={calories}
           onChangeText={(t) => {
@@ -125,13 +126,13 @@ export default function AddMealScreen() {
           returnKeyType='next'
           onSubmitEditing={() => proteinRef.current?.focus()}
         />
-        <View style={styles.row}>
+        <View style={[styles.row, row]}>
           <View style={styles.col}>
             <Field
               ref={proteinRef}
-              label='Protein'
+              label={ta('macro.protein')}
               placeholder='0'
-              suffix='g'
+              suffix={ta('common.g')}
               keyboardType='decimal-pad'
               value={protein}
               onChangeText={(t) => {
@@ -146,9 +147,9 @@ export default function AddMealScreen() {
           <View style={styles.col}>
             <Field
               ref={carbsRef}
-              label='Carbs'
+              label={ta('macro.carbs')}
               placeholder='0'
-              suffix='g'
+              suffix={ta('common.g')}
               keyboardType='decimal-pad'
               value={carbs}
               onChangeText={(t) => {
@@ -163,9 +164,9 @@ export default function AddMealScreen() {
           <View style={styles.col}>
             <Field
               ref={fatRef}
-              label='Fat'
+              label={ta('macro.fat')}
               placeholder='0'
-              suffix='g'
+              suffix={ta('common.g')}
               keyboardType='decimal-pad'
               value={fat}
               onChangeText={(t) => {
@@ -178,20 +179,20 @@ export default function AddMealScreen() {
             />
           </View>
         </View>
-        <Text style={typography.caption}>Protein, carbs and fat are optional.</Text>
-      </View>
+        <Text style={[typography.caption, text]}>{ta('add.optional')}</Text>
+      </Card>
 
       {saved ? (
-        <SuccessBanner message='Meal saved' />
+        <SuccessBanner message={ta('add.savedMsg')} />
       ) : (
-        <Button title='Save meal' icon='checkmark' onPress={handleAddMeal} loading={saving} />
+        <Button title={ta('add.save')} icon='checkmark' onPress={handleAddMeal} loading={saving} />
       )}
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  scanCard: { gap: spacing.sm },
+  hint: { marginTop: -spacing.md },
   form: { gap: spacing.lg },
   row: { flexDirection: 'row', gap: spacing.md },
   col: { flex: 1 },

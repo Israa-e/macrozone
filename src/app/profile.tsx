@@ -3,6 +3,7 @@ import { router } from 'expo-router';
 import { useRef, useState } from 'react';
 import { Keyboard, Pressable, StyleSheet, Text, View } from 'react-native';
 import Button from '@/components/Button';
+import Mascot from '@/components/art/Mascot';
 import Card from '@/components/Card';
 import Field from '@/components/Field';
 import Choice from '@/components/health/Choice';
@@ -179,7 +180,10 @@ function ProfileForm({ snap, goals }: { snap: HealthSnapshot; goals: Goals | nul
 
       {snap.profile.status === 'invalid' && <Notice tone='alert' text={th('profile.invalid')} />}
       {snap.profile.status === 'future' && <Notice tone='alert' text={th('profile.future')} />}
-      <Text style={[typography.caption, text]}>{th('profile.disclaimer')}</Text>
+      <Card tone='teal' style={[styles.banner, row]}>
+        <Mascot size={76} float />
+        <Text style={[typography.caption, text, styles.flex, { color: colors.text }]}>{th('profile.disclaimer')}</Text>
+      </Card>
 
       <Section title={th('profile.details')}>
         <Text style={[typography.label, text]}>{th('profile.sex')}</Text>
@@ -257,9 +261,9 @@ function ProfileForm({ snap, goals }: { snap: HealthSnapshot; goals: Goals | nul
           <>
             <View style={[styles.three, row]}>
               {(['protein', 'carbs', 'fat'] as const).map((k) => (
-                <View key={k} style={styles.tile}>
-                  <Text style={styles.tileValue}>{autoMacros ? `${autoMacros[k]} g` : '—'}</Text>
-                  <Text style={typography.caption}>{th(`targets.${k}` as 'targets.protein')}</Text>
+                <View key={k} style={[styles.tile, { backgroundColor: MACRO_TINT[k].bg }]}>
+                  <Text style={[styles.tileValue, { color: MACRO_TINT[k].fg }]}>{autoMacros ? `${autoMacros[k]} g` : '—'}</Text>
+                  <Text style={[typography.caption, { color: MACRO_TINT[k].fg, fontWeight: '700' }]}>{th(`targets.${k}` as 'targets.protein')}</Text>
                 </View>
               ))}
             </View>
@@ -304,6 +308,12 @@ function ProfileForm({ snap, goals }: { snap: HealthSnapshot; goals: Goals | nul
     </Screen>
   );
 }
+
+const MACRO_TINT = {
+  protein: { bg: colors.secondarySoft, fg: colors.secondaryText },
+  carbs: { bg: colors.accentSoft, fg: colors.accentText },
+  fat: { bg: colors.lavenderSoft, fg: colors.lavenderText },
+} as const;
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   const { text } = useScanLang();
@@ -362,12 +372,13 @@ export default function ProfileScreen() {
 
 const styles = StyleSheet.create({
   section: { gap: spacing.sm },
+  banner: { alignItems: 'center', gap: spacing.md },
   card: { gap: spacing.md },
   calc: { gap: spacing.md, backgroundColor: colors.surface },
   two: { gap: spacing.md },
   three: { gap: spacing.sm },
   flex: { flex: 1, minWidth: 0 },
-  chip: { minWidth: 44, height: 44, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surfaceMuted, paddingHorizontal: 14 },
+  chip: { minWidth: 44, height: 44, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.primarySoft, paddingHorizontal: 14 },
   chipText: { color: colors.primary, fontWeight: '700', fontSize: 14 },
   error: { color: colors.alert, fontSize: 12 },
   stat: { alignItems: 'center', gap: spacing.md, paddingVertical: spacing.xs },

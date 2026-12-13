@@ -24,6 +24,7 @@ import EmptyState from '@/components/EmptyState';
 import Field from '@/components/Field';
 import LoadingView from '@/components/LoadingView';
 import { ScanLangProvider, useScanLang } from '@/components/scan/ScanLang';
+import Mascot from '@/components/art/Mascot';
 import Screen from '@/components/Screen';
 import ScreenHeader from '@/components/ScreenHeader';
 import SuccessBanner from '@/components/SuccessBanner';
@@ -197,8 +198,11 @@ function SessionForm({ records, editId: edit, editRecord, focus }: { records: Bo
         <Card style={styles.card}>
           <DateField value={date} onChange={(v) => { setDate(v); setDateError(undefined); }} error={dateError} />
         </Card>
-        <Card style={styles.card}>
-          <Text style={[typography.heading, text]}>{PREP.title[lang]}</Text>
+        <Card tone='yellow' style={styles.card}>
+          <View style={[styles.bullet, row, { alignItems: 'center' }]}>
+            <Mascot size={72} prop='tape' mood='wink' />
+            <Text style={[typography.heading, styles.flex, text]}>{PREP.title[lang]}</Text>
+          </View>
           {PREP.items.map((it, i) => (
             <View key={i} style={[styles.bullet, row]}>
               <Ionicons name='checkmark-circle' size={18} color={colors.sage} style={{ marginTop: 2 }} />

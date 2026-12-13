@@ -4,6 +4,8 @@ import LoadingView from '@/components/LoadingView';
 import MealItem from '@/components/MealItem';
 import Screen from '@/components/Screen';
 import ScreenHeader from '@/components/ScreenHeader';
+import ConfirmDialog from '@/components/ConfirmDialog';
+import { useScanLang } from '@/components/scan/ScanLang';
 import { useMeals } from '@/hooks/useMeals';
 import { clearAllMeals } from '@/storage/meals';
 import { spacing, typography } from '@/styles/global';
@@ -11,31 +13,26 @@ import { groupByDay } from '@/utils/dates';
 import { getTotals } from '@/utils/macros';
 import * as Haptics from 'expo-haptics';
 import { router } from 'expo-router';
-import { Alert, Text, View } from 'react-native';
+import { useState } from 'react';
+import { Text, View } from 'react-native';
 
 export default function AllMealsScreen() {
+  const { ta, lang, row, text } = useScanLang();
+  const [confirmClear, setConfirmClear] = useState(false);
   const { meals, status, now, reload, retry } = useMeals();
 
-  const handleClearAll = () => {
-    Alert.alert('Clear all meals', 'This will permanently delete your entire meal history.', [
-      { text: 'Cancel', style: 'cancel' },
-      {
-        text: 'Clear all',
-        style: 'destructive',
-        onPress: async () => {
-          await clearAllMeals();
-          Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-          reload();
-        },
-      },
-    ]);
+  const handleClearAll = async () => {
+    setConfirmClear(false);
+    await clearAllMeals();
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    reload();
   };
 
   return (
     <Screen>
       <ScreenHeader
-        title='All meals'
-        subtitle={meals.length ? `${meals.length} ${meals.length === 1 ? 'meal' : 'meals'} in your history` : undefined}
+        title={ta('meals.title')}
+        subtitle={meals.length ? (meals.length === 1 ? ta('meals.count1') : ta('meals.count', { n: meals.length })) : undefined}
       />
       {status === 'loading' ? (
         <LoadingView />
@@ -43,26 +40,26 @@ export default function AllMealsScreen() {
         <EmptyState
           icon='alert-circle-outline'
           actionIcon='refresh'
-          title="Couldn't load your meals"
-          message='Something went wrong reading your saved data.'
-          actionLabel='Try again'
+          title={ta('meals.loadFail')}
+          message={ta('meals.loadFailBody')}
+          actionLabel={ta('common.retry')}
           onAction={retry}
         />
       ) : meals.length === 0 ? (
         <EmptyState
-          title='No meals logged yet'
-          message='Your logged meals will show up here.'
-          actionLabel='Add your first meal'
+          title={ta('meals.none')}
+          message={ta('meals.noneBody')}
+          actionLabel={ta('meals.first')}
           onAction={() => router.push('/add-meal')}
         />
       ) : (
         <>
-          {groupByDay(meals, now).map((group) => (
+          {groupByDay(meals, now, lang).map((group) => (
             <View key={group.key} style={{ gap: spacing.md }}>
-              <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' }}>
-                <Text style={typography.heading}>{group.label}</Text>
+              <View style={[{ justifyContent: 'space-between', alignItems: 'baseline' }, row]}>
+                <Text style={[typography.heading, text]}>{group.label}</Text>
                 <Text style={[typography.caption, typography.numeric]}>
-                  {getTotals(group.meals).calories} kcal
+                  {getTotals(group.meals).calories} {ta('common.kcal')}
                 </Text>
               </View>
               {group.meals.map((meal, i) => (
@@ -70,7 +67,17 @@ export default function AllMealsScreen() {
               ))}
             </View>
           ))}
-          <Button title='Clear all meals' icon='trash-outline' variant='danger' onPress={handleClearAll} />
+          <Button title={ta('meals.clear')} icon='trash-outline' variant='danger' onPress={() => setConfirmClear(true)} />
+          <ConfirmDialog
+            visible={confirmClear}
+            destructive
+            title={ta('meals.clearTitle')}
+            message={ta('meals.clearBody')}
+            confirmLabel={ta('meals.clearConfirm')}
+            cancelLabel={ta('common.cancel')}
+            onConfirm={handleClearAll}
+            onCancel={() => setConfirmClear(false)}
+          />
         </>
       )}
     </Screen>

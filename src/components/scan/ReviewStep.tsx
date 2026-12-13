@@ -4,6 +4,7 @@ import { useScanLang } from './ScanLang';
 import Button from '@/components/Button';
 import Card from '@/components/Card';
 import Field from '@/components/Field';
+import Mascot from '@/components/art/Mascot';
 import { calorieRange, totalNutrients } from '@/nutrition/calc';
 import { Ingredient } from '@/nutrition/types';
 import { colors, spacing, typography } from '@/styles/global';
@@ -36,16 +37,21 @@ export default function ReviewStep(p: Props) {
     <View style={styles.wrap}>
       <Field label={t('review.name')} value={p.name} onChangeText={p.onName} />
 
-      <Card style={styles.totals}>
-        <Text style={[typography.label, text]}>{t('review.estimate')}</Text>
-        <Text style={[styles.kcal, text]}>
-          ≈ {Math.round(totals.calories)} {t('review.kcal')}
-        </Text>
-        <Text style={[typography.caption, text]}>{t('review.range', { min: Math.round(range.min), max: Math.round(range.max) })}</Text>
+      <Card tone='teal' style={styles.totals}>
+        <View style={[styles.totalTop, row]}>
+          <View style={styles.flex}>
+            <Text style={[typography.label, text]}>{t('review.estimate')}</Text>
+            <Text style={[styles.kcal, text]}>
+              ≈ {Math.round(totals.calories)} {t('review.kcal')}
+            </Text>
+            <Text style={[typography.caption, text]}>{t('review.range', { min: Math.round(range.min), max: Math.round(range.max) })}</Text>
+          </View>
+          <Mascot size={72} mood='wink' float />
+        </View>
         <View style={[styles.macros, row]}>
-          <Text style={typography.body}>{t('review.protein')} {Math.round(totals.protein)} g</Text>
-          <Text style={typography.body}>{t('review.carbs')} {Math.round(totals.carbs)} g</Text>
-          <Text style={typography.body}>{t('review.fat')} {Math.round(totals.fat)} g</Text>
+          <MacroPill label={t('review.protein')} value={Math.round(totals.protein)} bg={colors.secondarySoft} fg={colors.secondaryText} />
+          <MacroPill label={t('review.carbs')} value={Math.round(totals.carbs)} bg={colors.accentSoft} fg={colors.accentText} />
+          <MacroPill label={t('review.fat')} value={Math.round(totals.fat)} bg={colors.lavenderSoft} fg={colors.lavenderText} />
         </View>
         {p.fraction !== 1 && <Text style={[typography.caption, text]}>{t('review.ate', { pct: Math.round(p.fraction * 100) })}</Text>}
       </Card>
@@ -72,9 +78,23 @@ export default function ReviewStep(p: Props) {
   );
 }
 
+function MacroPill({ label, value, bg, fg }: { label: string; value: number; bg: string; fg: string }) {
+  return (
+    <View style={[styles.pill, { backgroundColor: bg }]}>
+      <Text style={[styles.pillLabel, { color: fg }]} numberOfLines={1}>{label}</Text>
+      <Text style={[styles.pillValue, { color: fg }]}>{value} g</Text>
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
+  flex: { flex: 1, minWidth: 0 },
+  totalTop: { alignItems: 'center', gap: spacing.md },
+  pill: { flex: 1, minWidth: 0, borderRadius: 16, paddingVertical: spacing.sm, paddingHorizontal: spacing.sm, alignItems: 'center' },
+  pillLabel: { fontSize: 12, lineHeight: 18, fontWeight: '700' },
+  pillValue: { fontSize: 16, lineHeight: 22, fontWeight: '800', fontVariant: ['tabular-nums'] },
   wrap: { gap: spacing.lg },
-  totals: { gap: spacing.xs },
-  kcal: { fontSize: 34, fontWeight: '700', color: colors.primary },
-  macros: { flexWrap: 'wrap', gap: spacing.lg, marginTop: spacing.sm },
+  totals: { gap: spacing.sm },
+  kcal: { fontSize: 34, lineHeight: 42, fontWeight: '800', color: colors.primary },
+  macros: { gap: spacing.sm, marginTop: spacing.sm },
 });

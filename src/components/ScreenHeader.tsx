@@ -1,6 +1,8 @@
 import { Ionicons } from '@expo/vector-icons';
 import { ReactNode } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
+import PressableScale from './PressableScale';
+import { useScanLang } from '@/components/scan/ScanLang';
 import { colors, radius, spacing, typography } from '@/styles/global';
 
 type Props = {
@@ -10,27 +12,23 @@ type Props = {
   /** Shows a back button (for screens opened from another screen). */
   onBack?: () => void;
   backLabel?: string;
-  /** Mirrors the header for right-to-left languages. */
+  /** Kept for screens that pass their own flag; the language store is the default. */
   rtl?: boolean;
 };
 
-export default function ScreenHeader({ title, subtitle, right, onBack, backLabel = 'Back', rtl }: Props) {
+export default function ScreenHeader({ title, subtitle, right, onBack, backLabel = 'Back', rtl: rtlProp }: Props) {
+  const lang = useScanLang();
+  const rtl = rtlProp ?? lang.rtl;
   return (
     <View style={[styles.row, rtl && { flexDirection: 'row-reverse' }]}>
       {onBack && (
-        <Pressable
-          onPress={onBack}
-          accessibilityRole='button'
-          accessibilityLabel={backLabel}
-          hitSlop={8}
-          style={({ pressed }) => [styles.back, pressed && { opacity: 0.7 }]}
-        >
+        <PressableScale onPress={onBack} accessibilityRole='button' accessibilityLabel={backLabel} hitSlop={8} to={0.9} style={styles.back}>
           <Ionicons name={rtl ? 'arrow-forward' : 'arrow-back'} size={20} color={colors.primary} />
-        </Pressable>
+        </PressableScale>
       )}
       <View style={styles.text}>
         {subtitle && <Text style={[typography.caption, rtl && styles.rtlText]}>{subtitle}</Text>}
-        <Text style={[typography.title, rtl && styles.rtlText]}>{title}</Text>
+        <Text accessibilityRole='header' style={[typography.title, rtl && styles.rtlText]}>{title}</Text>
       </View>
       {right}
     </View>
@@ -39,14 +37,14 @@ export default function ScreenHeader({ title, subtitle, right, onBack, backLabel
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.md },
-  text: { flex: 1, gap: 2 },
+  text: { flex: 1, gap: 0 },
   rtlText: { textAlign: 'right', writingDirection: 'rtl' },
   back: {
     width: 44,
     height: 44,
     borderRadius: radius.pill,
     backgroundColor: colors.surface,
-    borderWidth: StyleSheet.hairlineWidth,
+    borderWidth: 1,
     borderColor: colors.border,
     alignItems: 'center',
     justifyContent: 'center',

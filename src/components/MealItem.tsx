@@ -1,8 +1,14 @@
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
-import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
+import { useState } from 'react';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import Card from './Card';
+import ConfirmDialog from './ConfirmDialog';
+import MealEditSheet from './MealEditSheet';
+import PressableScale from './PressableScale';
+import FoodThumb from '@/components/art/FoodThumb';
+import { useScanLang } from '@/components/scan/ScanLang';
 import { deleteMeal } from '@/storage/meals';
 import { colors, radius, spacing, typography } from '@/styles/global';
 import { formatTime } from '@/utils/macros';
@@ -17,65 +23,89 @@ type MealItemProps = {
   createdAt: string;
   source?: 'manual' | 'ai-scan';
   index?: number;
+  /** Called after the meal is deleted or edited, so the list reloads. */
   onDelete: () => void;
 };
 
-export default function MealItem({
-  id,
-  name,
-  calories,
-  protein,
-  carbs,
-  fat,
-  createdAt,
-  source,
-  index = 0,
-  onDelete,
-}: MealItemProps) {
-  const confirmDelete = () => {
-    Alert.alert('Delete Meal', `Are you sure you want to delete "${name}"?`, [
-      { text: 'Cancel', style: 'cancel' },
-      {
-        text: 'Delete',
-        style: 'destructive',
-        onPress: async () => {
-          Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-          await deleteMeal(id);
-          onDelete();
-        },
-      },
-    ]);
+export default function MealItem({ id, name, calories, protein, carbs, fat, createdAt, source, index = 0, onDelete }: MealItemProps) {
+  const { ta, row, text, lang } = useScanLang();
+  const [confirming, setConfirming] = useState(false);
+  const [editing, setEditing] = useState(false);
+
+  const remove = async () => {
+    setConfirming(false);
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    await deleteMeal(id);
+    onDelete();
   };
 
   return (
     <Animated.View entering={FadeInDown.duration(300).delay(Math.min(index, 6) * 40)}>
-    <Pressable onLongPress={confirmDelete} accessibilityHint='Long press to delete'>
       <Card style={styles.card}>
-        <View style={styles.top}>
-          <Text style={[typography.heading, styles.name]} numberOfLines={1}>
-            {name}
-          </Text>
-          <Text style={styles.cal}>
-            {calories} <Text style={typography.caption}>kcal</Text>
-          </Text>
-          <Pressable
-            onPress={confirmDelete}
-            hitSlop={10}
-            accessibilityRole='button'
-            accessibilityLabel={`Delete ${name}`}
-          >
-            <Ionicons name='trash-outline' size={20} color={colors.textSecondary} />
-          </Pressable>
-        </View>
-        <View style={styles.chips}>
-          <Chip label='P' value={protein} color={colors.primary} />
-          <Chip label='C' value={carbs} color={colors.sage} />
-          <Chip label='F' value={fat} color={colors.sand} />
-          {source === 'ai-scan' && <Text style={styles.est}>AI estimate</Text>}
-          <Text style={[typography.caption, styles.time]} numberOfLines={1}>{formatTime(createdAt)}</Text>
+        {/* Only the top part is one big button; the action buttons below sit outside it (no button inside a button). */}
+        <PressableScale
+          onPress={() => setEditing(true)}
+          onLongPress={() => setConfirming(true)}
+          accessibilityRole='button'
+          accessibilityLabel={`${name}, ${calories} ${ta('common.kcal')}`}
+          accessibilityHint={ta('meal.editHint')}
+          to={0.98}
+          style={[styles.top, row]}
+        >
+          <FoodThumb name={name} />
+          <View style={styles.info}>
+            <Text style={[typography.heading, text]} numberOfLines={2}>{name}</Text>
+            <View style={[styles.chips, row]}>
+              <Chip label='P' value={protein} color={colors.protein} />
+              <Chip label='C' value={carbs} color={colors.carbs} />
+              <Chip label='F' value={fat} color={colors.fat} />
+            </View>
+          </View>
+          <View style={styles.right}>
+            <Text style={styles.cal}>{calories}</Text>
+            <Text style={typography.caption}>{ta('common.kcal')}</Text>
+          </View>
+        </PressableScale>
+        <View style={[styles.bottom, row]}>
+          <View style={[styles.meta, row]}>
+            <Text style={typography.caption}>{formatTime(createdAt, lang)}</Text>
+            {source === 'ai-scan' && (
+              <View style={[styles.est, row]}>
+                <Ionicons name='sparkles' size={12} color={colors.lavenderText} />
+                <Text style={styles.estText}>{ta('meal.aiEstimate')}</Text>
+              </View>
+            )}
+          </View>
+          <View style={[styles.actions, row]}>
+            <Pressable onPress={() => setEditing(true)} hitSlop={8} accessibilityRole='button' accessibilityLabel={`${ta('common.edit')} ${name}`} style={styles.iconBtn}>
+              <Ionicons name='create-outline' size={18} color={colors.primary} />
+            </Pressable>
+            <Pressable onPress={() => setConfirming(true)} hitSlop={8} accessibilityRole='button' accessibilityLabel={`${ta('common.delete')} ${name}`} style={[styles.iconBtn, styles.iconDanger]}>
+              <Ionicons name='trash-outline' size={18} color={colors.alert} />
+            </Pressable>
+          </View>
         </View>
       </Card>
-    </Pressable>
+
+      <ConfirmDialog
+        visible={confirming}
+        destructive
+        title={ta('meal.delete')}
+        message={ta('meal.deleteBody', { name })}
+        confirmLabel={ta('common.delete')}
+        cancelLabel={ta('common.cancel')}
+        onConfirm={remove}
+        onCancel={() => setConfirming(false)}
+      />
+      <MealEditSheet
+        visible={editing}
+        meal={{ id, name, calories, protein, carbs, fat }}
+        onClose={() => setEditing(false)}
+        onSaved={() => {
+          setEditing(false);
+          onDelete();
+        }}
+      />
     </Animated.View>
   );
 }
@@ -84,21 +114,25 @@ function Chip({ label, value, color }: { label: string; value: number; color: st
   return (
     <View style={styles.chip}>
       <View style={[styles.dot, { backgroundColor: color }]} />
-      <Text style={typography.caption}>
-        {label} {value}g
-      </Text>
+      <Text style={[typography.caption, { fontVariant: ['tabular-nums'] }]}>{label} {value}</Text>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  card: { gap: spacing.md, padding: spacing.lg },
-  top: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
-  name: { flex: 1 },
-  cal: { fontSize: 16, fontWeight: '700', color: colors.text, fontVariant: ['tabular-nums'] },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: spacing.lg, rowGap: 4 },
-  time: { marginLeft: 'auto', flexShrink: 0 },
-  est: { fontSize: 11, fontWeight: '600', color: colors.primary, backgroundColor: colors.sageLight, borderRadius: radius.pill, paddingHorizontal: 8, paddingVertical: 2, overflow: 'hidden' },
-  chip: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  card: { gap: spacing.md, padding: spacing.md },
+  top: { alignItems: 'center', gap: spacing.md },
+  info: { flex: 1, minWidth: 0, gap: 2 },
+  chips: { flexWrap: 'wrap', alignItems: 'center', columnGap: spacing.md, rowGap: 0 },
+  right: { alignItems: 'center', minWidth: 50 },
+  cal: { fontSize: 22, lineHeight: 28, fontWeight: '800', color: colors.text, fontVariant: ['tabular-nums'] },
+  bottom: { alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm },
+  meta: { alignItems: 'center', gap: spacing.sm, flexShrink: 1 },
+  est: { alignItems: 'center', gap: 4, backgroundColor: colors.lavenderSoft, borderRadius: radius.pill, paddingHorizontal: 8, paddingVertical: 2 },
+  estText: { fontSize: 11, lineHeight: 16, fontWeight: '700', color: colors.lavenderText },
+  actions: { gap: spacing.sm },
+  iconBtn: { width: 36, height: 36, borderRadius: 18, backgroundColor: colors.primarySoft, alignItems: 'center', justifyContent: 'center' },
+  iconDanger: { backgroundColor: colors.alertLight },
+  chip: { flexDirection: 'row', alignItems: 'center', gap: 5 },
   dot: { width: 8, height: 8, borderRadius: 4 },
 });

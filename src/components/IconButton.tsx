@@ -1,23 +1,20 @@
 import { Ionicons } from '@expo/vector-icons';
-import { Pressable, StyleSheet } from 'react-native';
+import { StyleSheet } from 'react-native';
+import PressableScale from './PressableScale';
 import { colors, radius } from '@/styles/global';
 
 type Props = {
   icon: keyof typeof Ionicons.glyphMap;
   label: string;
   onPress: () => void;
+  tone?: 'plain' | 'soft';
 };
 
-export default function IconButton({ icon, label, onPress }: Props) {
+export default function IconButton({ icon, label, onPress, tone = 'plain' }: Props) {
   return (
-    <Pressable
-      onPress={onPress}
-      accessibilityRole='button'
-      accessibilityLabel={label}
-      style={({ pressed }) => [styles.btn, pressed && { opacity: 0.7, transform: [{ scale: 0.96 }] }]}
-    >
+    <PressableScale onPress={onPress} accessibilityRole='button' accessibilityLabel={label} to={0.9} style={[styles.btn, tone === 'soft' && styles.soft]}>
       <Ionicons name={icon} size={20} color={colors.primary} />
-    </Pressable>
+    </PressableScale>
   );
 }
 
@@ -27,9 +24,10 @@ const styles = StyleSheet.create({
     height: 44,
     borderRadius: radius.pill,
     backgroundColor: colors.surface,
-    borderWidth: StyleSheet.hairlineWidth,
+    borderWidth: 1,
     borderColor: colors.border,
     alignItems: 'center',
     justifyContent: 'center',
   },
+  soft: { backgroundColor: colors.primarySoft, borderColor: colors.primarySoft },
 });

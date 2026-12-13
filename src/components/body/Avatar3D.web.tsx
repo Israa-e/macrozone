@@ -77,5 +77,5 @@ export default function Avatar3D({ bodies, layout, cam, height, detail, onFail, 
 }
 
 const styles = StyleSheet.create({
-  stage: { backgroundColor: colors.surface, borderRadius: radius.lg, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.border, overflow: 'hidden' },
+  stage: { backgroundColor: colors.lavenderSoft, borderRadius: radius.xl, borderWidth: 0, borderColor: colors.border, overflow: 'hidden' },
 });
