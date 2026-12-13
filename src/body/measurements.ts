@@ -4,6 +4,7 @@ export const MEASURE_KEYS = [
   'waist',
   'hips',
   'chest',
+  'shoulders',
   'armL',
   'armR',
   'thighL',
@@ -19,6 +20,8 @@ export const MEASURE_LIMITS: Record<MeasureKey, { min: number; max: number }> = 
   waist: { min: 40, max: 250 },
   hips: { min: 50, max: 250 },
   chest: { min: 50, max: 250 },
+  /** point-to-point width across the shoulders, not a circumference */
+  shoulders: { min: 30, max: 70 },
   armL: { min: 12, max: 80 },
   armR: { min: 12, max: 80 },
   thighL: { min: 25, max: 120 },

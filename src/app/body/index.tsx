@@ -107,6 +107,7 @@ function Body() {
 
       <Button title={tb('body.start')} icon='add' onPress={() => router.push('/body/session')} />
       <Button title={tb('body.avatar')} icon='cube-outline' variant='secondary' onPress={() => router.push('/body/avatar')} />
+      <Button title={tb('body.goalLink')} icon='flag-outline' variant='secondary' onPress={() => router.push('/body/goal')} />
       <View style={[styles.two, row]}>
         <View style={styles.flex}><Button title={tb('body.guide')} icon='help-circle-outline' variant='secondary' onPress={() => router.push('/body/guide')} /></View>
         <View style={styles.flex}><Button title={tb('body.history')} icon='time-outline' variant='secondary' onPress={() => router.push('/body/history')} /></View>

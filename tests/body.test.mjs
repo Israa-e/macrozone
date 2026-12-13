@@ -47,8 +47,8 @@ test('empty, zero, negative, non-numeric and implausible values are rejected', (
   assert.equal(M.validateMeasureNumber('waist', 80), null);
 });
 
-test('every one of the ten areas has limits and a translated name', () => {
-  assert.equal(M.MEASURE_KEYS.length, 10);
+test('every one of the eleven areas has limits and a translated name', () => {
+  assert.equal(M.MEASURE_KEYS.length, 11);
   for (const k of M.MEASURE_KEYS) {
     assert.ok(M.MEASURE_LIMITS[k].min > 0 && M.MEASURE_LIMITS[k].max > M.MEASURE_LIMITS[k].min);
     assert.ok(i18n.measureName('en', k) && /[؀-ۿ]/.test(i18n.measureName('ar', k)));
@@ -128,7 +128,7 @@ test('latest / previous / difference / percentage; missing areas are never treat
   assert.equal(single.diffCm, null);
   assert.equal(M.changeOf([rec('a', '2026-01-01', { waist: 80 }), rec('b', '2026-02-01', { waist: 80 })], 'waist').direction, 'same');
   assert.equal(M.latestDate(records), '2026-06-10');
-  assert.deepEqual(M.completion(records), { done: 2, total: 10, missing: M.MEASURE_KEYS.filter((k) => k !== 'waist' && k !== 'hips') });
+  assert.deepEqual(M.completion(records), { done: 2, total: 11, missing: M.MEASURE_KEYS.filter((k) => k !== 'waist' && k !== 'hips') });
 });
 
 test('history filters: 7 days, 30 days, 3 months, 6 months, all time', () => {
@@ -159,7 +159,7 @@ test('date-to-date comparison uses the newest value on or before each date; no v
 
 // ================================================================ guide
 test('every area has a guide, and every guide is complete in English and Arabic', () => {
-  assert.deepEqual([...G.GUIDE_IDS].sort(), ['arm', 'calf', 'chest', 'height', 'hips', 'neck', 'thigh', 'waist', 'weight']);
+  assert.deepEqual([...G.GUIDE_IDS].sort(), ['arm', 'calf', 'chest', 'height', 'hips', 'neck', 'shoulders', 'thigh', 'waist', 'weight']);
   for (const k of M.MEASURE_KEYS) assert.ok(G.guideForKey(k), `no guide for ${k}`);
   const arabic = (s) => /[؀-ۿ]/.test(s);
   const both = (l, what) => {
@@ -247,7 +247,7 @@ test('illustrations place the tape where the guide says (checked against the bod
 
 // ================================================================ 3D avatar
 test('measurement -> proportion mapping: circumference of the slice equals the measured value', () => {
-  const v = { chest: 102, waist: 81.5, hips: 104, neck: 36, armL: 31, armR: 29.5, thighL: 60, thighR: 58, calfL: 39, calfR: 37 };
+  const v = { chest: 102, shoulders: 41, waist: 81.5, hips: 104, neck: 36, armL: 31, armR: 29.5, thighL: 60, thighR: 58, calfL: 39, calfR: 37 };
   const shape = A.shapeFrom('female', v, 172);
   const slices = A.buildSlices(shape);
   const at = (part, level) => A.nearestSlice(slices, part, level * shape.heightCm);

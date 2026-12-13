@@ -8,7 +8,7 @@ import { MeasureKey } from './measurements';
 
 export type L = { en: string; ar: string };
 
-export const GUIDE_IDS = ['waist', 'hips', 'chest', 'arm', 'thigh', 'neck', 'calf', 'height', 'weight'] as const;
+export const GUIDE_IDS = ['waist', 'hips', 'chest', 'shoulders', 'arm', 'thigh', 'neck', 'calf', 'height', 'weight'] as const;
 export type GuideId = (typeof GUIDE_IDS)[number];
 
 export type Breathing = 'exhale' | 'normal' | 'na';
@@ -225,6 +225,35 @@ export const GUIDES: Guide[] = [
         { n: 1, part: 'legR', level: LEVEL.crotch, label: l('Crease of the hip', 'ثنية الورك') },
         { n: 2, part: 'legR', level: LEVEL.knee + 0.015, label: l('Top of the knee cap', 'أعلى الركبة') },
       ],
+    },
+  },
+  {
+    id: 'shoulders',
+    keys: ['shoulders'],
+    name: l('Shoulder width', 'عرض الكتفين'),
+    breathing: 'normal',
+    breathingNote: l('Breathe normally.', 'تنفّس بشكل طبيعي.'),
+    posture: [
+      l('Stand upright with your arms relaxed at your sides.', 'قف بشكل مستقيم وذراعاك مسترخيتان على الجانبين.'),
+      l('Do not lift or roll your shoulders.', 'لا ترفع كتفيك ولا تدوّرهما.'),
+    ],
+    steps: [
+      l('Find the bony tip of each shoulder (the outer edge of the top of the arm).', 'حدّد الطرف العظمي لكل كتف (الحافة الخارجية في أعلى الذراع).'),
+      l('Ask someone to hold the tape straight across your back from one tip to the other.', 'اطلب من شخص آخر مدّ الشريط بشكل مستقيم عبر ظهرك من طرف إلى الآخر.'),
+      l('Read the straight-line distance. This is a width, not a loop around the body.', 'اقرأ المسافة المستقيمة. هذا عرض وليس محيطًا حول الجسم.'),
+    ],
+    placement: l('Straight across the upper back, from the tip of one shoulder to the tip of the other.', 'بشكل مستقيم عبر أعلى الظهر، من طرف أحد الكتفين إلى طرف الآخر.'),
+    mistakes: [
+      l('Wrapping the tape around the body like a circumference.', 'لفّ الشريط حول الجسم كأنه محيط.'),
+      l('Following the curve of the back instead of a straight line.', 'اتباع انحناء الظهر بدل الخط المستقيم.'),
+      l('Hunching or lifting the shoulders.', 'تقويس الكتفين أو رفعهما.'),
+    ],
+    tip: l('This is the hardest measurement to take alone. Ask someone to help, or skip it.', 'هذا أصعب قياس تأخذه وحدك. اطلب المساعدة أو تخطَّه.'),
+    illustration: {
+      kind: 'tape',
+      views: ['back'],
+      tape: { part: 'torso', level: 0.8, label: l('Tape', 'الشريط') },
+      markers: [{ n: 1, part: 'torso', level: 0.8, label: l('Tip of each shoulder', 'طرف كل كتف') }],
     },
   },
   {

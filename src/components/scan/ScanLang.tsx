@@ -1,5 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { createContext, ReactNode, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { createContext, ReactNode, useCallback, useContext, useEffect, useMemo, useSyncExternalStore } from 'react';
 import { TextStyle, ViewStyle } from 'react-native';
 import { BodyKey, translateBody } from '@/i18n/body';
 import { HealthKey, translateHealth } from '@/i18n/health';
@@ -23,17 +23,36 @@ type Ctx = {
 
 const ScanLangContext = createContext<Ctx | null>(null);
 
+/**
+ * Every screen wraps itself in its own provider, so the language lives in one module-level store.
+ * Without it a toggle on a pushed screen left the screens beneath it in the old language.
+ */
+let currentLang: Lang = 'en';
+const listeners = new Set<() => void>();
+const subscribeLang = (fn: () => void) => {
+  listeners.add(fn);
+  return () => {
+    listeners.delete(fn);
+  };
+};
+const getLang = () => currentLang;
+function publishLang(l: Lang) {
+  if (l === currentLang) return;
+  currentLang = l;
+  listeners.forEach((fn) => fn());
+}
+
 export function ScanLangProvider({ children }: { children: ReactNode }) {
-  const [lang, setLangState] = useState<Lang>('en');
+  const lang = useSyncExternalStore(subscribeLang, getLang, getLang);
 
   useEffect(() => {
     AsyncStorage.getItem(LANG_KEY)
-      .then((v) => v === 'ar' && setLangState('ar'))
+      .then((v) => v === 'ar' && publishLang('ar'))
       .catch(() => {});
   }, []);
 
   const setLang = useCallback((l: Lang) => {
-    setLangState(l);
+    publishLang(l);
     AsyncStorage.setItem(LANG_KEY, l).catch(() => {});
   }, []);
 

@@ -15,8 +15,8 @@ export const HEIGHT_LIMITS = { min: 100, max: 250 } as const;
 
 /** Reference body for each model (circumferences in cm). Used only where the user gave no value. */
 export const DEFAULTS: Record<BodyModel, { heightCm: number; c: Record<MeasureKey, number> }> = {
-  female: { heightCm: 165, c: { neck: 32, chest: 90, waist: 74, hips: 98, armL: 28, armR: 28, thighL: 56, thighR: 56, calfL: 36, calfR: 36 } },
-  male: { heightCm: 178, c: { neck: 38, chest: 100, waist: 86, hips: 99, armL: 32, armR: 32, thighL: 58, thighR: 58, calfL: 38, calfR: 38 } },
+  female: { heightCm: 165, c: { neck: 32, chest: 90, shoulders: 38, waist: 74, hips: 98, armL: 28, armR: 28, thighL: 56, thighR: 56, calfL: 36, calfR: 36 } },
+  male: { heightCm: 178, c: { neck: 38, chest: 100, shoulders: 45, waist: 86, hips: 99, armL: 32, armR: 32, thighL: 58, thighR: 58, calfL: 38, calfR: 38 } },
 };
 
 export type Shape = {
@@ -87,30 +87,31 @@ export type Slice = {
 
 type Ctl = { y: number; a: number; b: number; cx?: number; cz?: number; key: MeasureKey | null };
 
-/** Smooth interpolation through control points (ascending y). */
+/**
+ * Smooth interpolation through control points (ascending y). Every control point is itself a slice, so a measured
+ * circumference is reproduced exactly at its landmark; between two points slices are spaced about `step` apart.
+ * The slice count depends on the proportions of the body only (not on its height), so meshes can be morphed.
+ */
 function sample(part: PartId, ctl: Ctl[], step: number): Slice[] {
-  const lo = ctl[0].y;
-  const hi = ctl[ctl.length - 1].y;
-  const n = Math.max(2, Math.ceil((hi - lo) / step));
   const out: Slice[] = [];
-  for (let i = 0; i <= n; i++) {
-    const y = lo + ((hi - lo) * i) / n;
-    let j = 0;
-    while (j < ctl.length - 2 && y > ctl[j + 1].y) j++;
+  for (let j = 0; j < ctl.length - 1; j++) {
     const p = ctl[j];
     const q = ctl[j + 1];
-    const u = q.y === p.y ? 0 : Math.min(1, Math.max(0, (y - p.y) / (q.y - p.y)));
-    const s = (1 - Math.cos(Math.PI * u)) / 2; // cosine ease: no kinks at the control points
-    const mix = (x: number, z: number) => x + (z - x) * s;
-    out.push({
-      part,
-      key: u < 0.5 ? p.key : q.key,
-      y,
-      cx: mix(p.cx ?? 0, q.cx ?? 0),
-      cz: mix(p.cz ?? 0, q.cz ?? 0),
-      a: Math.max(0.4, mix(p.a, q.a)),
-      b: Math.max(0.4, mix(p.b, q.b)),
-    });
+    const n = Math.max(1, Math.ceil((q.y - p.y) / step - 1e-6));
+    for (let i = j === 0 ? 0 : 1; i <= n; i++) {
+      const u = i / n;
+      const s = (1 - Math.cos(Math.PI * u)) / 2; // cosine ease: no kinks at the control points
+      const mix = (x: number, z: number) => x + (z - x) * s;
+      out.push({
+        part,
+        key: u < 0.5 ? p.key : q.key,
+        y: p.y + (q.y - p.y) * u,
+        cx: mix(p.cx ?? 0, q.cx ?? 0),
+        cz: mix(p.cz ?? 0, q.cz ?? 0),
+        a: Math.max(0.4, mix(p.a, q.a)),
+        b: Math.max(0.4, mix(p.b, q.b)),
+      });
+    }
   }
   return out;
 }
@@ -149,18 +150,20 @@ export function buildSlices(shape: Shape, detail: Detail = 'high'): Slice[] {
   const waist = ellipseFromCircumference(shape.c.waist, k.waist);
   const hips = ellipseFromCircumference(shape.c.hips, k.hips);
   const neck = circleR(shape.c.neck);
-  const shoulderHalf = chest.a * (shape.model === 'male' ? 1.2 : 1.14);
+  // the shoulder width is its own measurement: it does not depend on the chest circumference
+  const shoulderHalf = shape.c.shoulders / 2;
 
   const slices: Slice[] = [];
 
   // torso: crotch -> base of neck. Hip, waist and chest cross-sections sit exactly at their landmark heights.
   slices.push(
     ...sample('torso', [
+      { y: y(0.43), a: hips.a * 0.55, b: hips.b * 0.55, key: 'hips' },
       { y: y(LEVEL.crotch), a: hips.a * 0.9, b: hips.b * 0.88, key: 'hips' },
       { y: y(LEVEL.hips), a: hips.a, b: hips.b, key: 'hips' },
       { y: y(LEVEL.waist), a: waist.a, b: waist.b, key: 'waist' },
       { y: y(LEVEL.chest), a: chest.a, b: chest.b, key: 'chest' },
-      { y: y(0.795), a: shoulderHalf * 0.98, b: chest.b * 0.82, key: 'chest' },
+      { y: y(0.795), a: shoulderHalf * 0.98, b: chest.b * 0.82, key: 'shoulders' },
       { y: y(0.835), a: neck * 1.9, b: neck * 1.45, key: 'neck' },
     ], step),
   );
@@ -199,17 +202,18 @@ export function buildSlices(shape: Shape, detail: Detail = 'high'): Slice[] {
         { y: y(LEVEL.thigh), a: thigh * 0.9, b: thigh * 0.92, cx: lx, key: thighK },
         { y: y(0.455), a: thigh, b: thigh, cx: lx, key: thighK },
         { y: y(LEVEL.crotch), a: thigh * 1.02, b: thigh * 1.0, cx: lx, key: thighK },
+        { y: y(0.5), a: thigh * 0.98, b: thigh * 1.02, cx: lx, key: thighK },
       ], step),
     );
     // foot
     slices.push(
       ...sample(`foot${side}`, [
-        { y: 0.6, a: calf * 0.42, b: 11, cx: lx, cz: 6, key: null },
+        { y: y(0.003), a: calf * 0.42, b: 11, cx: lx, cz: 6, key: null },
         { y: y(0.034), a: calf * 0.42, b: 8, cx: lx, cz: 4.5, key: null },
       ], step),
     );
     // arm: hangs slightly away from the body
-    const sx = sign * shoulderHalf * 0.93;
+    const sx = sign * (shoulderHalf - arm * 0.55);
     const ax = (f: number) => sx + sign * (y(LEVEL.shoulder) - y(f)) * 0.12;
     slices.push(
       ...sample(`arm${side}`, [
@@ -218,6 +222,7 @@ export function buildSlices(shape: Shape, detail: Detail = 'high'): Slice[] {
         { y: y(LEVEL.elbow), a: arm * 0.82, b: arm * 0.82, cx: ax(LEVEL.elbow), key: armK },
         { y: y(LEVEL.armMid), a: arm, b: arm, cx: ax(LEVEL.armMid), key: armK },
         { y: y(0.8), a: arm * 0.96, b: arm * 0.96, cx: ax(0.8), key: armK },
+        { y: y(0.822), a: arm * 0.62, b: arm * 0.62, cx: ax(0.822), key: armK },
       ], step),
     );
     slices.push(
