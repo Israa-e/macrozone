@@ -1,17 +1,39 @@
 import { Ionicons } from '@expo/vector-icons';
-import { router } from 'expo-router';
-import { StyleSheet, useWindowDimensions, View } from 'react-native';
+import { router, useIsFocused } from 'expo-router';
+import { useCallback, useEffect, useId, useRef } from 'react';
+import { StyleSheet, useWindowDimensions, View, type ViewInstance } from 'react-native';
+import { onScrollTick, setAvoidZone } from '@/utils/fabAvoid';
 import Text from '@/components/Text';
 import GradientBg from './GradientBg';
 import PressableScale from './PressableScale';
 import Mascot from '@/components/art/Mascot';
 import { useScanLang } from '@/components/scan/ScanLang';
-import { art, colors, radius, shadow, spacing } from '@/styles/global';
+import { art, colors, motion, radius, shadow, spacing } from '@/styles/global';
 
 /** Large call-to-action for the AI food scanner: Zozo with a camera, on a lavender-to-coral gradient. */
 export default function ScanPromo() {
   const { ta, row, text } = useScanLang();
   const narrow = useWindowDimensions().width < 360;
+  const id = useId();
+  const focused = useIsFocused();
+  const mascotBox = useRef<ViewInstance>(null);
+
+  // The floating + button must not sit on the mascot: report where the mascot is on screen (see utils/fabAvoid).
+  const measure = useCallback(() => {
+    mascotBox.current?.measureInWindow((x, y, width, height) => setAvoidZone(id, { x, y, width, height }));
+  }, [id]);
+  useEffect(() => {
+    if (!focused) return;
+    const off = onScrollTick(measure);
+    // The screen fades in while sliding up, so measure again once that has settled.
+    const settle = setTimeout(measure, motion.base + 120);
+    return () => {
+      off();
+      clearTimeout(settle);
+      setAvoidZone(id, null);
+    };
+  }, [focused, id, measure]);
+
   return (
     <PressableScale onPress={() => router.push('/scan')} accessibilityRole='button' accessibilityLabel={`${ta('scanCard.title')}. ${ta('scanCard.body')}`} to={0.97} style={styles.card}>
       <GradientBg from='#4F40B8' to='#6F5FDB' bubbles={[[95, 10, 30, art.coral, 0.35], [70, 110, 28, art.yellow, 0.22]]} />
@@ -24,7 +46,9 @@ export default function ScanPromo() {
             <Text style={styles.ctaText}>{ta('add.scanCta')}</Text>
           </View>
         </View>
-        <Mascot size={narrow ? 80 : 104} prop='camera' mood='wow' float />
+        <View ref={mascotBox} onLayout={measure} collapsable={false}>
+          <Mascot size={narrow ? 80 : 104} prop='camera' mood='wow' float />
+        </View>
       </View>
     </PressableScale>
   );

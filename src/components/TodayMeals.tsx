@@ -57,7 +57,7 @@ export default function TodayMeals({ meals, hasHistory, onDelete }: Props) {
 const styles = StyleSheet.create({
   wrap: { gap: spacing.md },
   head: { justifyContent: 'space-between', alignItems: 'center', gap: spacing.sm },
-  title: { fontSize: 22, lineHeight: 30, flexShrink: 1 },
+  title: { fontSize: 22, lineHeight: 30, flex: 1, minWidth: 0 },
   add: { alignItems: 'center', gap: 4, backgroundColor: colors.primarySoft, borderRadius: radius.pill, paddingVertical: 8, paddingHorizontal: spacing.lg },
   addText: { color: colors.primary, fontWeight: '800', fontSize: 14, lineHeight: 20 },
   more: { alignSelf: 'center', paddingVertical: spacing.sm },

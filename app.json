@@ -27,7 +27,8 @@
         "expo-image-picker",
         {
           "cameraPermission": "Nomi uses the camera so you can photograph a meal to estimate its nutrition.",
-          "photosPermission": "Nomi reads a photo you choose so it can estimate a meal's nutrition."
+          "photosPermission": "Nomi reads a photo you choose so it can estimate a meal's nutrition.",
+          "microphonePermission": false
         }
       ],
       [

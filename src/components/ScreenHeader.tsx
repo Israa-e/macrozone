@@ -13,11 +13,13 @@ type Props = {
   /** Shows a back button (for screens opened from another screen). */
   onBack?: () => void;
   backLabel?: string;
+  /** Puts the subtitle under the title (the Stitch Meals and Settings headers) instead of above it. */
+  subtitleBelow?: boolean;
   /** Kept for screens that pass their own flag; the language store is the default. */
   rtl?: boolean;
 };
 
-export default function ScreenHeader({ title, subtitle, right, onBack, backLabel = 'Back', rtl: rtlProp }: Props) {
+export default function ScreenHeader({ title, subtitle, right, onBack, backLabel = 'Back', subtitleBelow, rtl: rtlProp }: Props) {
   const lang = useScanLang();
   const rtl = rtlProp ?? lang.rtl;
   return (
@@ -28,8 +30,9 @@ export default function ScreenHeader({ title, subtitle, right, onBack, backLabel
         </PressableScale>
       )}
       <View style={styles.text}>
-        {subtitle && <Text style={[typography.caption, rtl && styles.rtlText]}>{subtitle}</Text>}
+        {!subtitleBelow && subtitle && <Text style={[typography.caption, rtl && styles.rtlText]}>{subtitle}</Text>}
         <Text accessibilityRole='header' style={[typography.title, rtl && styles.rtlText]}>{title}</Text>
+        {subtitleBelow && subtitle && <Text style={[typography.caption, rtl && styles.rtlText]}>{subtitle}</Text>}
       </View>
       {right}
     </View>

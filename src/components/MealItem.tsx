@@ -24,11 +24,13 @@ type MealItemProps = {
   createdAt: string;
   source?: 'manual' | 'ai-scan';
   index?: number;
+  /** 'home' = compact card of the dashboard, 'diary' = full card of the Meals tab (edit and delete buttons). */
+  variant?: 'home' | 'diary';
   /** Called after the meal is deleted or edited, so the list reloads. */
   onDelete: () => void;
 };
 
-export default function MealItem({ id, name, calories, protein, carbs, fat, createdAt, source, index = 0, onDelete }: MealItemProps) {
+export default function MealItem({ id, name, calories, protein, carbs, fat, createdAt, source, index = 0, variant = 'home', onDelete }: MealItemProps) {
   const { ta, row, text, lang } = useScanLang();
   const [confirming, setConfirming] = useState(false);
   const [editing, setEditing] = useState(false);
@@ -43,49 +45,68 @@ export default function MealItem({ id, name, calories, protein, carbs, fat, crea
   return (
     <Animated.View entering={FadeInDown.duration(300).delay(Math.min(index, 6) * 40)}>
       <Card style={styles.card}>
-        {/* Only the top part is one big button; the action buttons below sit outside it (no button inside a button). */}
-        <PressableScale
-          onPress={() => setEditing(true)}
-          onLongPress={() => setConfirming(true)}
-          accessibilityRole='button'
-          accessibilityLabel={`${name}, ${calories} ${ta('common.kcal')}`}
-          accessibilityHint={ta('meal.editHint')}
-          to={0.98}
-          style={[styles.top, row]}
-        >
-          <FoodThumb name={name} />
-          <View style={styles.info}>
-            <Text style={[typography.heading, text]} numberOfLines={2}>{name}</Text>
-            <View style={[styles.chips, row]}>
-              <Chip label='P' value={protein} bg={colors.secondarySoft} fg={colors.secondaryText} />
-              <Chip label='C' value={carbs} bg={colors.accentSoft} fg={colors.accentText} />
-              <Chip label='F' value={fat} bg={colors.lavenderSoft} fg={colors.lavenderText} />
+        {variant === 'diary' ? (
+          <View style={[styles.top, row]}>
+            <PressableScale
+              onPress={() => setEditing(true)}
+              onLongPress={() => setConfirming(true)}
+              accessibilityRole='button'
+              accessibilityLabel={`${name}, ${calories} ${ta('common.kcal')}`}
+              accessibilityHint={ta('meal.editHint')}
+              to={0.98}
+              style={[styles.diaryMain, row]}
+            >
+              <FoodThumb name={name} />
+              <View style={styles.info}>
+                <Text style={[typography.heading, text]} numberOfLines={2}>{name}</Text>
+                <Text style={[styles.sub, text]}>{formatTime(createdAt, lang)} · {calories} {ta('common.kcal')}</Text>
+                <View style={[styles.chips, row]}>
+                  <Dot color={colors.protein} value={protein} unit={ta('common.g')} />
+                  <Dot color={colors.carbs} value={carbs} unit={ta('common.g')} />
+                  <Dot color={colors.fat} value={fat} unit={ta('common.g')} />
+                  {source === 'ai-scan' && <EstPill row={row} label={ta('meal.aiEstimate')} />}
+                </View>
+              </View>
+            </PressableScale>
+            <View style={[styles.actions, row]}>
+              <Pressable onPress={() => setEditing(true)} hitSlop={8} accessibilityRole='button' accessibilityLabel={`${ta('common.edit')} ${name}`} style={styles.iconBtn}>
+                <Ionicons name='create-outline' size={20} color={colors.textSecondary} />
+              </Pressable>
+              <Pressable onPress={() => setConfirming(true)} hitSlop={8} accessibilityRole='button' accessibilityLabel={`${ta('common.delete')} ${name}`} style={styles.iconBtn}>
+                <Ionicons name='trash-outline' size={20} color={colors.textSecondary} />
+              </Pressable>
             </View>
           </View>
-          <View style={styles.right}>
-            <Text style={styles.cal}>{calories}</Text>
-            <Text style={typography.caption}>{ta('common.kcal')}</Text>
-          </View>
-        </PressableScale>
-        <View style={[styles.bottom, row]}>
-          <View style={[styles.meta, row]}>
-            <Text style={typography.caption}>{formatTime(createdAt, lang)}</Text>
-            {source === 'ai-scan' && (
-              <View style={[styles.est, row]}>
-                <Ionicons name='sparkles' size={12} color={colors.lavenderText} />
-                <Text style={styles.estText}>{ta('meal.aiEstimate')}</Text>
+        ) : (
+          <PressableScale
+            onPress={() => setEditing(true)}
+            onLongPress={() => setConfirming(true)}
+            accessibilityRole='button'
+            accessibilityLabel={`${name}, ${calories} ${ta('common.kcal')}`}
+            accessibilityHint={ta('meal.editHint')}
+            to={0.98}
+            style={[styles.top, row]}
+          >
+            <FoodThumb name={name} />
+            <View style={styles.info}>
+              <View style={[styles.titleRow, row]}>
+                <Text style={[typography.heading, text, { flex: 1 }]} numberOfLines={2}>{name}</Text>
+                <Text style={styles.calHome}>{calories} {ta('common.kcal')}</Text>
               </View>
-            )}
-          </View>
-          <View style={[styles.actions, row]}>
-            <Pressable onPress={() => setEditing(true)} hitSlop={8} accessibilityRole='button' accessibilityLabel={`${ta('common.edit')} ${name}`} style={styles.iconBtn}>
-              <Ionicons name='create-outline' size={18} color={colors.primary} />
-            </Pressable>
-            <Pressable onPress={() => setConfirming(true)} hitSlop={8} accessibilityRole='button' accessibilityLabel={`${ta('common.delete')} ${name}`} style={[styles.iconBtn, styles.iconDanger]}>
-              <Ionicons name='trash-outline' size={18} color={colors.alert} />
-            </Pressable>
-          </View>
-        </View>
+              <View style={[styles.chips, row]}>
+                {source === 'ai-scan' ? (
+                  <EstPill row={row} label={ta('meal.aiEstimate')} />
+                ) : (
+                  <>
+                    <Chip label='P' value={protein} bg={colors.secondarySoft} fg={colors.secondaryText} />
+                    <Chip label='C' value={carbs} bg={colors.accentSoft} fg={colors.accentText} />
+                    <Chip label='F' value={fat} bg={colors.lavenderSoft} fg={colors.lavenderText} />
+                  </>
+                )}
+              </View>
+            </View>
+          </PressableScale>
+        )}
       </Card>
 
       <ConfirmDialog
@@ -111,6 +132,24 @@ export default function MealItem({ id, name, calories, protein, carbs, fat, crea
   );
 }
 
+function Dot({ color, value, unit }: { color: string; value: number; unit: string }) {
+  return (
+    <View style={styles.dotWrap}>
+      <View style={[styles.dot, { backgroundColor: color }]} />
+      <Text style={styles.dotText}>{value}{unit}</Text>
+    </View>
+  );
+}
+
+function EstPill({ row, label }: { row: object; label: string }) {
+  return (
+    <View style={[styles.est, row]}>
+      <Ionicons name='sparkles' size={12} color={colors.lavenderText} />
+      <Text style={styles.estText}>{label}</Text>
+    </View>
+  );
+}
+
 function Chip({ label, value, bg, fg }: { label: string; value: number; bg: string; fg: string }) {
   return (
     <View style={[styles.chip, { backgroundColor: bg }]}>
@@ -121,18 +160,20 @@ function Chip({ label, value, bg, fg }: { label: string; value: number; bg: stri
 
 const styles = StyleSheet.create({
   card: { gap: spacing.md, padding: spacing.md },
-  top: { alignItems: 'center', gap: spacing.md },
-  info: { flex: 1, minWidth: 0, gap: 2 },
-  chips: { flexWrap: 'wrap', alignItems: 'center', columnGap: 6, rowGap: 4 },
-  right: { alignItems: 'center', minWidth: 50 },
-  cal: { fontSize: 22, lineHeight: 28, fontWeight: '800', color: colors.text, fontVariant: ['tabular-nums'] },
-  bottom: { alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm },
-  meta: { alignItems: 'center', gap: spacing.sm, flexShrink: 1 },
-  est: { alignItems: 'center', gap: 4, backgroundColor: colors.lavenderSoft, borderRadius: radius.pill, paddingHorizontal: 8, paddingVertical: 2 },
-  estText: { fontSize: 11, lineHeight: 16, fontWeight: '700', color: colors.lavenderText },
-  actions: { gap: spacing.sm },
-  iconBtn: { width: 36, height: 36, borderRadius: 18, backgroundColor: colors.primarySoft, alignItems: 'center', justifyContent: 'center' },
-  iconDanger: { backgroundColor: colors.alertLight },
+  top: { alignItems: 'flex-start', gap: spacing.sm },
+  diaryMain: { flex: 1, minWidth: 0, alignItems: 'center', gap: spacing.md },
+  info: { flex: 1, minWidth: 0, gap: 4 },
+  titleRow: { alignItems: 'flex-start', gap: spacing.sm },
+  sub: { fontSize: 13, lineHeight: 18, fontWeight: '700', color: colors.textSecondary },
+  calHome: { fontSize: 14, lineHeight: 22, fontWeight: '800', color: colors.text, fontVariant: ['tabular-nums'] },
+  chips: { flexWrap: 'wrap', alignItems: 'center', columnGap: 8, rowGap: 4 },
+  est: { alignItems: 'center', gap: 4, backgroundColor: colors.lavenderSoft, borderRadius: radius.pill, paddingHorizontal: 10, paddingVertical: 3 },
+  estText: { fontSize: 12, lineHeight: 16, fontWeight: '700', color: colors.lavenderText },
+  actions: { gap: spacing.xs },
+  iconBtn: { width: 32, height: 32, alignItems: 'center', justifyContent: 'center' },
+  dotWrap: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  dot: { width: 8, height: 8, borderRadius: 4 },
+  dotText: { fontSize: 13, lineHeight: 18, fontWeight: '700', color: colors.textSecondary, fontVariant: ['tabular-nums'] },
   chip: { borderRadius: radius.pill, paddingHorizontal: 10, paddingVertical: 1 },
   chipText: { fontSize: 12, lineHeight: 20, fontWeight: '800', fontVariant: ['tabular-nums'] },
 });

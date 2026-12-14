@@ -2,14 +2,16 @@ import { Ionicons } from '@expo/vector-icons';
 import { BlurView } from 'expo-blur';
 import * as Haptics from 'expo-haptics';
 import type { Tabs } from 'expo-router';
-import { useEffect, useState, type ComponentProps } from 'react';
-import { Keyboard, Platform, StyleSheet, View } from 'react-native';
+import { useEffect, useRef, useState, useSyncExternalStore, type ComponentProps } from 'react';
+import { Keyboard, Platform, StyleSheet, View, type ViewInstance } from 'react-native';
+import Animated, { useAnimatedStyle, useReducedMotion, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import PressableScale from './PressableScale';
 import Text from '@/components/Text';
 import { useScanLang } from '@/components/scan/ScanLang';
 import { AppKey } from '@/i18n/app';
-import { colors, radius, shadow, spacing } from '@/styles/global';
+import { colors, motion, radius, shadow, spacing } from '@/styles/global';
+import { isFabCovered, setFabRect, subscribeFabCovered } from '@/utils/fabAvoid';
 
 type BottomTabBarProps = Parameters<NonNullable<ComponentProps<typeof Tabs>['tabBar']>>[0];
 type IconName = keyof typeof Ionicons.glyphMap;
@@ -37,6 +39,17 @@ export default function AppTabBar({ state, emitter, navigateToTab }: BottomTabBa
   const { ta, row, rtl } = useScanLang();
   const activeName = state.routes[state.index]?.name;
   const [keyboard, setKeyboard] = useState(false);
+  const fabBox = useRef<ViewInstance>(null);
+  const fabCovered = useSyncExternalStore(subscribeFabCovered, isFabCovered, () => false);
+  const reduce = useReducedMotion();
+  const showFab = FAB_ON.includes(activeName ?? '');
+  // While the + button would sit on top of a mascot (see utils/fabAvoid) it fades out and lets touches through to what is underneath.
+  const fabFade = useAnimatedStyle(() => ({ opacity: reduce ? (fabCovered ? 0 : 1) : withTiming(fabCovered ? 0 : 1, { duration: motion.fast }) }), [fabCovered, reduce]);
+
+  useEffect(() => {
+    if (!showFab) setFabRect(null);
+    return () => setFabRect(null);
+  }, [showFab]);
 
   useEffect(() => {
     const show = Keyboard.addListener(Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow', () => setKeyboard(true));
@@ -61,16 +74,24 @@ export default function AppTabBar({ state, emitter, navigateToTab }: BottomTabBa
 
   return (
     <View pointerEvents='box-none' style={StyleSheet.absoluteFill}>
-      {FAB_ON.includes(activeName ?? '') && (
-        <PressableScale
-          onPress={() => go('add-meal')}
-          accessibilityRole='button'
-          accessibilityLabel={ta('tab.add')}
-          to={0.92}
-          style={[styles.fab, { bottom: barBottom + 64 + 14 }, rtl ? { left: spacing.xl } : { right: spacing.xl }]}
+      {showFab && (
+        <Animated.View
+          ref={fabBox}
+          collapsable={false}
+          pointerEvents={fabCovered ? 'none' : 'box-none'}
+          onLayout={() => fabBox.current?.measureInWindow((x, y, width, height) => setFabRect({ x, y, width, height }))}
+          style={[styles.fabSlot, fabFade, { bottom: barBottom + 64 + 14 }, rtl ? { left: spacing.xl } : { right: spacing.xl }]}
         >
-          <Ionicons name='add' size={30} color={colors.onAccent} />
-        </PressableScale>
+          <PressableScale
+            onPress={() => go('add-meal')}
+            accessibilityRole='button'
+            accessibilityLabel={ta('tab.add')}
+            to={0.92}
+            style={styles.fab}
+          >
+            <Ionicons name='add' size={30} color={colors.onAccent} />
+          </PressableScale>
+        </Animated.View>
       )}
       <View style={[styles.barWrap, { bottom: barBottom }]} pointerEvents='box-none'>
         <View style={styles.bar} accessibilityRole='tablist'>
@@ -124,8 +145,8 @@ const styles = StyleSheet.create({
   lensActive: { backgroundColor: 'rgba(230,247,245,0.9)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.9)' },
   label: { fontSize: 11, lineHeight: 15, fontWeight: '600', color: colors.textSecondary },
   labelActive: { color: colors.primary, fontWeight: '800' },
+  fabSlot: { position: 'absolute', width: 56, height: 56 },
   fab: {
-    position: 'absolute',
     width: 56,
     height: 56,
     borderRadius: radius.pill,

@@ -1,3 +1,5 @@
+import Constants from 'expo-constants';
+import { Ionicons } from '@expo/vector-icons';
 import Button from '@/components/Button';
 import Card from '@/components/Card';
 import Field, { FieldInput } from '@/components/Field';
@@ -9,7 +11,6 @@ import ScreenHeader from '@/components/ScreenHeader';
 import SuccessBanner from '@/components/SuccessBanner';
 import { useGoals } from '@/hooks/useGoals';
 import { useHealth } from '@/hooks/useHealth';
-import { currentAndPrevious } from '@/health/weight';
 import { DEFAULT_GOALS, Goals, resetGoals, saveGoals } from '@/storage/goals';
 import { useScanLang } from '@/components/scan/ScanLang';
 import Mascot from '@/components/art/Mascot';
@@ -216,83 +217,85 @@ function ProfileSection({ health }: { health: ReturnType<typeof useHealth> }) {
     );
   }
 
-  const resolved = snap?.resolved;
-  const current = snap ? currentAndPrevious(snap.weights).current : null;
-  const g = resolved?.goals;
-  const tag = (mode?: 'auto' | 'manual') => (mode === 'manual' ? ta('set.srcManual') : ta('set.srcAuto'));
-  return (
-    <View style={styles.section}>
-      <Text style={[typography.heading, text]}>{ta('set.profile')}</Text>
-      <Card style={styles.form}>
-        <Line label={ta('set.goalLine')} value={ta(`goal.${profile.goal}`)} />
-        <Line label={ta('set.activity')} value={ta(`act.${profile.activity}`)} />
-        <Line label={ta('set.curWeight')} value={current ? `${current.kg.toFixed(1)} ${ta('weight.kgUnit')}` : ta('set.notSet')} />
-        {resolved?.plan && (
-          <>
-            <Line label={ta('set.bmr')} value={`${resolved.plan.bmr.toLocaleString('en-US')} ${ta('common.kcal')}`} />
-            <Line label={ta('set.maint')} value={`${resolved.plan.maintenance.toLocaleString('en-US')} ${ta('common.kcal')}`} />
-          </>
-        )}
-        {g && (
-          <>
-            <Line strong label={ta('set.calTarget', { src: tag(resolved?.calorieSource) })} value={`${g.calories.toLocaleString('en-US')} ${ta('common.kcal')}`} />
-            <Line label={ta('set.macros', { src: tag(resolved?.macroSource) })} value={`P ${g.protein} · C ${g.carbs} · F ${g.fat}`} />
-          </>
-        )}
-        {resolved?.plan && resolved.plan.status === 'not_recommended' && profile.calorieMode === 'auto' && (
-          <Text style={[typography.caption, text, { color: colors.alert }]}>{ta('set.notRec')}</Text>
-        )}
-        <Text style={[typography.caption, text]}>{ta('set.disclaimer')}</Text>
-        <Button title={ta('set.edit')} icon='create-outline' onPress={() => router.push('/profile')} />
-        <Button title={ta('set.weightTracking')} variant='secondary' icon='scale-outline' onPress={() => router.push('/weight')} />
-      </Card>
-    </View>
-  );
+  return null;
 }
 
-function Line({ label, value, strong }: { label: string; value: string; strong?: boolean }) {
-  const { row, text } = useScanLang();
-  return (
-    <View style={[styles.line, row]}>
-      <Text style={[typography.body, text, { flex: 1 }, strong && { fontWeight: '700' }]}>{label}</Text>
-      <Text style={[typography.body, { fontVariant: ['tabular-nums'], fontWeight: strong ? '700' : '600', color: strong ? colors.primary : colors.text }]}>{value}</Text>
-    </View>
+function MenuRow({ icon, tint, fg, label, value, onPress, last, danger }: { icon: keyof typeof Ionicons.glyphMap; tint: string; fg: string; label: string; value?: string; onPress?: () => void; last?: boolean; danger?: boolean }) {
+  const { row, rtl, text } = useScanLang();
+  const body = (
+    <>
+      <View style={[styles.menuIcon, { backgroundColor: tint }]}>
+        <Ionicons name={icon} size={20} color={fg} />
+      </View>
+      <Text style={[typography.body, text, { flex: 1, fontWeight: '700' }, danger && { color: colors.alert }]}>{label}</Text>
+      {value ? <Text style={styles.menuValue}>{value}</Text> : null}
+      {onPress ? <Ionicons name={rtl ? 'chevron-back' : 'chevron-forward'} size={18} color={colors.textSecondary} /> : null}
+    </>
+  );
+  const style = [styles.menuRow, row, !last && styles.menuDivider];
+  return onPress ? (
+    <Pressable onPress={onPress} accessibilityRole='button' accessibilityLabel={label} style={style}>{body}</Pressable>
+  ) : (
+    <View style={style}>{body}</View>
   );
 }
 
 export default function SettingsScreen() {
-  const { ta, text, lang, setLang } = useScanLang();
+  const { ta, row, lang, setLang } = useScanLang();
   const { goals, loaded } = useGoals();
   const health = useHealth();
   // With a profile, the daily goals are produced from it (automatic or manual), so the plain goals form would be a
   // second, conflicting place to edit them. Without a profile the original form works exactly as before.
   const hasProfile = health.snap?.profile.status === 'ok';
+  const version = Constants.expoConfig?.version ?? '';
 
   return (
     <Screen bottomInset={TAB_BAR_SPACE}>
-      <ScreenHeader title={ta('set.title')} subtitle={ta('set.subtitle')} right={<Mascot size={64} float mood='wink' />} />
+      <ScreenHeader
+        title={ta('set.title')}
+        subtitle={ta('set.prefs')}
+        subtitleBelow
+        right={
+          <View style={styles.avatar}>
+            <Mascot size={44} mood='wink' />
+          </View>
+        }
+      />
 
-      <ProfileSection health={health} />
+      <Card style={styles.langCard}>
+        <View style={[styles.langHead, row]}>
+          <View style={[styles.menuIcon, { backgroundColor: colors.primarySoft }]}>
+            <Ionicons name='globe-outline' size={20} color={colors.primary} />
+          </View>
+          <Text style={[typography.heading, { flex: 1 }]}>{ta('set.language')}</Text>
+        </View>
+        <View style={styles.seg}>
+          {(['ar', 'en'] as const).map((l) => (
+            <Pressable key={l} onPress={() => setLang(l)} accessibilityRole='button' accessibilityState={{ selected: lang === l }} style={[styles.segItem, lang === l && styles.segOn]}>
+              <Text style={[styles.segText, lang === l && styles.segTextOn]}>{l === 'ar' ? 'العربية' : 'English'}</Text>
+            </Pressable>
+          ))}
+        </View>
+      </Card>
+
+      <ReminderToggle />
+
+      <Card style={styles.menu}>
+        <MenuRow
+          icon='person-outline'
+          tint={colors.lavenderSoft}
+          fg={colors.lavenderText}
+          label={hasProfile ? ta('set.profileGoals') : ta('set.setup')}
+          onPress={() => router.push('/profile')}
+        />
+        <MenuRow icon='scale-outline' tint={colors.waterSoft} fg={colors.waterText} label={ta('set.weightTracking')} onPress={() => router.push('/weight')} />
+        <MenuRow icon='body-outline' tint={colors.mintSoft} fg={colors.mintText} label={ta('set.bodyTracking')} onPress={() => router.push('/body')} />
+        <MenuRow icon='information-circle-outline' tint={colors.primarySoft} fg={colors.primary} label={ta('set.about')} value={version ? `v${version}` : undefined} last />
+      </Card>
+
+      {hasProfile ? null : <ProfileSection health={health} />}
 
       {hasProfile ? null : loaded && health.status !== 'loading' ? <GoalsForm key={JSON.stringify(goals)} initial={goals} /> : null}
-
-      <View style={styles.section}>
-        <Text style={[typography.heading, text]}>{ta('set.language')}</Text>
-        <Card style={styles.langCard}>
-          <Text style={[typography.caption, text, { flex: 1 }]}>{ta('set.languageBody')}</Text>
-          <View style={styles.seg}>
-            {(['ar', 'en'] as const).map((l) => (
-              <Pressable key={l} onPress={() => setLang(l)} accessibilityRole='button' accessibilityState={{ selected: lang === l }} style={[styles.segItem, lang === l && styles.segOn]}>
-                <Text style={[styles.segText, lang === l && styles.segTextOn]}>{l === 'ar' ? 'العربية' : 'English'}</Text>
-              </Pressable>
-            ))}
-          </View>
-        </Card>
-      </View>
-      <View style={styles.section}>
-        <Text style={[typography.heading, text]}>{ta('set.reminders')}</Text>
-        <ReminderToggle />
-      </View>
     </Screen>
   );
 }
@@ -303,10 +306,17 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', gap: spacing.md },
   col: { flex: 1 },
   line: { alignItems: 'center', gap: spacing.md },
-  seg: { flexDirection: 'row', backgroundColor: colors.background, borderRadius: radius.pill, padding: 3 },
-  segItem: { paddingVertical: 8, paddingHorizontal: spacing.md, borderRadius: radius.pill },
+  seg: { flexDirection: 'row', backgroundColor: colors.background, borderRadius: radius.pill, padding: 4 },
+  segItem: { flex: 1, alignItems: 'center', paddingVertical: 10, paddingHorizontal: spacing.md, borderRadius: radius.pill },
   segOn: { backgroundColor: colors.primary },
-  segText: { fontSize: 13, lineHeight: 18, fontWeight: '700', color: colors.textSecondary },
+  segText: { fontSize: 14, lineHeight: 20, fontWeight: '800', color: colors.textSecondary },
   segTextOn: { color: colors.onPrimary },
-  langCard: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+  langCard: { flexDirection: 'column', gap: spacing.md },
+  langHead: { alignItems: 'center', gap: spacing.md },
+  avatar: { width: 56, height: 56, borderRadius: 28, backgroundColor: colors.primarySoft, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
+  menu: { paddingVertical: spacing.xs, paddingHorizontal: spacing.lg },
+  menuRow: { alignItems: 'center', gap: spacing.md, paddingVertical: spacing.md },
+  menuDivider: { borderBottomWidth: 1, borderBottomColor: colors.border },
+  menuIcon: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
+  menuValue: { fontSize: 14, lineHeight: 20, fontWeight: '700', color: colors.textSecondary },
 });

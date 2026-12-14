@@ -1,4 +1,3 @@
-import Button from '@/components/Button';
 import EmptyState from '@/components/EmptyState';
 import LoadingView from '@/components/LoadingView';
 import MealItem from '@/components/MealItem';
@@ -9,13 +8,13 @@ import ConfirmDialog from '@/components/ConfirmDialog';
 import { useScanLang } from '@/components/scan/ScanLang';
 import { useMeals } from '@/hooks/useMeals';
 import { clearAllMeals } from '@/storage/meals';
-import { spacing, typography } from '@/styles/global';
+import { colors, spacing, typography } from '@/styles/global';
 import { groupByDay } from '@/utils/dates';
 import { getTotals } from '@/utils/macros';
 import * as Haptics from 'expo-haptics';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import Text from '@/components/Text';
 
 export default function AllMealsScreen() {
@@ -33,8 +32,16 @@ export default function AllMealsScreen() {
   return (
     <Screen bottomInset={TAB_BAR_FAB_SPACE}>
       <ScreenHeader
-        title={ta('meals.title')}
-        subtitle={meals.length ? (meals.length === 1 ? ta('meals.count1') : ta('meals.count', { n: meals.length })) : undefined}
+        title={ta('meals.diary')}
+        subtitle={ta('meals.diarySub')}
+        subtitleBelow
+        right={
+          meals.length > 0 && status === 'ready' ? (
+            <Pressable onPress={() => setConfirmClear(true)} hitSlop={10} accessibilityRole='button' accessibilityLabel={ta('meals.clear')}>
+              <Text style={{ color: colors.alert, fontWeight: '800', fontSize: 14, lineHeight: 20 }}>{ta('meals.clearShort')}</Text>
+            </Pressable>
+          ) : undefined
+        }
       />
       {status === 'loading' ? (
         <LoadingView />
@@ -65,11 +72,10 @@ export default function AllMealsScreen() {
                 </Text>
               </View>
               {group.meals.map((meal, i) => (
-                <MealItem key={meal.id} {...meal} index={i} onDelete={reload} />
+                <MealItem key={meal.id} {...meal} variant='diary' index={i} onDelete={reload} />
               ))}
             </View>
           ))}
-          <Button title={ta('meals.clear')} icon='trash-outline' variant='danger' onPress={() => setConfirmClear(true)} />
           <ConfirmDialog
             visible={confirmClear}
             destructive
