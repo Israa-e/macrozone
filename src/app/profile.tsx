@@ -45,7 +45,7 @@ const num = (s: string) => (s.trim() === '' ? NaN : parseNumber(s));
 const show = (n: number) => (Number.isFinite(n) ? String(Math.round(n * 10) / 10) : '');
 
 function ProfileForm({ snap, goals }: { snap: HealthSnapshot; goals: Goals | null }) {
-  const { th, tb, lang, setLang, rtl, row, text } = useScanLang();
+  const { th, tb, ta, lang, setLang, rtl, row, text } = useScanLang();
   const existing = snap.profile.status === 'ok' ? snap.profile.profile : null;
   const latestKg = currentAndPrevious(snap.weights).current?.kg;
 
@@ -215,7 +215,7 @@ function ProfileForm({ snap, goals }: { snap: HealthSnapshot; goals: Goals | nul
             <Field label={th('profile.weight')} suffix={th('common.kg')} keyboardType='decimal-pad' value={weight} onChangeText={(v) => { setWeight(v); clear('weight'); }} error={errors.weight} />
           </View>
           <View style={styles.flex}>
-            <Field label={th('profile.height')} suffix='cm' keyboardType='decimal-pad' value={height} onChangeText={(v) => { setHeight(v); clear('height'); }} error={errors.height} />
+            <Field label={th('profile.height')} suffix={tb('cm')} keyboardType='decimal-pad' value={height} onChangeText={(v) => { setHeight(v); clear('height'); }} error={errors.height} />
           </View>
         </View>
         <Text style={[typography.caption, text]}>{th('profile.weightNote')}</Text>
@@ -292,9 +292,9 @@ function ProfileForm({ snap, goals }: { snap: HealthSnapshot; goals: Goals | nul
         ) : (
           <>
             <View style={[styles.three, row]}>
-              <View style={styles.flex}><Field label={th('targets.protein')} suffix='g' keyboardType='number-pad' value={mp} onChangeText={(v) => { setMp(v); clear('protein'); clear('macros'); }} error={errors.protein} /></View>
-              <View style={styles.flex}><Field label={th('targets.carbs')} suffix='g' keyboardType='number-pad' value={mc} onChangeText={(v) => { setMc(v); clear('carbs'); clear('macros'); }} error={errors.carbs} /></View>
-              <View style={styles.flex}><Field label={th('targets.fat')} suffix='g' keyboardType='number-pad' value={mf} onChangeText={(v) => { setMf(v); clear('fat'); clear('macros'); }} error={errors.fat} /></View>
+              <View style={styles.flex}><Field label={th('targets.protein')} suffix={ta('common.g')} keyboardType='number-pad' value={mp} onChangeText={(v) => { setMp(v); clear('protein'); clear('macros'); }} error={errors.protein} /></View>
+              <View style={styles.flex}><Field label={th('targets.carbs')} suffix={ta('common.g')} keyboardType='number-pad' value={mc} onChangeText={(v) => { setMc(v); clear('carbs'); clear('macros'); }} error={errors.carbs} /></View>
+              <View style={styles.flex}><Field label={th('targets.fat')} suffix={ta('common.g')} keyboardType='number-pad' value={mf} onChangeText={(v) => { setMf(v); clear('fat'); clear('macros'); }} error={errors.fat} /></View>
             </View>
             {manualMacrosValid && effectiveCalories ? (
               <>
@@ -339,7 +339,7 @@ const MACRO_TINT = {
 
 /** Dark teal summary of the daily target with the macro split as one stacked bar (a live preview, nothing is saved). */
 function TargetHero({ calories, macros }: { calories: number | null; macros: Macros | null }) {
-  const { th, row, text } = useScanLang();
+  const { th, ta, row, text } = useScanLang();
   const kcal = macros ? [macros.protein * 4, macros.carbs * 4, macros.fat * 9] : [0, 0, 0];
   const total = kcal.reduce((a, b) => a + b, 0);
   const parts = [
@@ -364,7 +364,7 @@ function TargetHero({ calories, macros }: { calories: number | null; macros: Mac
           <View key={p.key} style={[styles.legendItem, row]}>
             <View style={[styles.legendDot, { backgroundColor: p.color }]} />
             <Text style={styles.legendText} numberOfLines={1}>
-              {th(`targets.${p.key}` as 'targets.protein')} {p.g !== undefined ? `${p.g}g` : '—'}
+              {th(`targets.${p.key}` as 'targets.protein')} {p.g !== undefined ? `${p.g}${ta('common.g')}` : '—'}
             </Text>
           </View>
         ))}

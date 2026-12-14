@@ -72,8 +72,8 @@ export default function AppTabBar({ state, emitter, navigateToTab }: BottomTabBa
       )}
       <View style={[styles.barWrap, { bottom: barBottom }]} pointerEvents='box-none'>
         <View style={styles.bar} accessibilityRole='tablist'>
-          <BlurView intensity={Platform.OS === 'web' ? 40 : 70} tint='light' experimentalBlurMethod='dimezisBlurView' style={StyleSheet.absoluteFill} />
-          <View style={styles.glass} pointerEvents='none' />
+          <BlurView intensity={Platform.OS === 'web' ? 40 : 70} tint='light' blurMethod='none' style={StyleSheet.absoluteFill} />
+          <View style={[styles.glass, Platform.OS === 'android' && styles.glassAndroid]} pointerEvents='none' />
           <View style={[styles.tabs, row]}>
             {ORDER.map((name) => {
               const meta = TABS[name];
@@ -114,9 +114,11 @@ const styles = StyleSheet.create({
     ...shadow,
   },
   glass: { ...(StyleSheet.absoluteFill as object), backgroundColor: 'rgba(255,255,255,0.62)' },
+  // Android has no real blur here (no BlurTargetView), so the glass must be near-opaque or page content bleeds through.
+  glassAndroid: { backgroundColor: 'rgba(255,255,255,0.94)' },
   tabs: { flex: 1, alignItems: 'center', paddingHorizontal: 6 },
   slot: { flex: 1, height: 56, alignItems: 'stretch', justifyContent: 'center' },
-  lens: { flex: 1, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center', gap: 1 },
+  lens: { flex: 1, borderRadius: 28, alignItems: 'center', justifyContent: 'center', gap: 1 },
   lensActive: { backgroundColor: 'rgba(230,247,245,0.9)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.9)' },
   label: { fontSize: 11, lineHeight: 15, fontWeight: '600', color: colors.textSecondary },
   labelActive: { color: colors.primary, fontWeight: '800' },
