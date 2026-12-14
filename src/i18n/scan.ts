@@ -32,6 +32,7 @@ const S = {
   'err.generic': { en: 'Something went wrong. You can try again or add the meal manually.', ar: 'حدث خطأ ما. حاول مرة أخرى أو أضف الوجبة يدويًا.' },
   'err.retry': { en: 'Try again', ar: 'حاول مرة أخرى' },
   'quality.unclear': { en: 'The photo is unclear, so results may be off. Retake it, or continue and check each item.', ar: 'الصورة غير واضحة وقد تكون النتائج غير دقيقة. أعد التقاطها أو تابع وراجع كل عنصر.' },
+  'quality.unclearNone': { en: 'The photo is too unclear to recognise any food. Retake it in better light, or add the meal manually.', ar: 'الصورة غير واضحة بما يكفي للتعرّف على أي طعام. أعد التقاطها في إضاءة أفضل أو أضف الوجبة يدويًا.' },
   'quality.notFood': { en: 'No food was detected in this photo.', ar: 'لم يتم اكتشاف طعام في هذه الصورة.' },
   'quality.continue': { en: 'Continue anyway', ar: 'تابع على أي حال' },
   'usda.offline': { en: "USDA lookup wasn't available, so approximate values were used. Please check them.", ar: 'لم يتوفر البحث في USDA فاستُخدمت قيم تقريبية. يرجى مراجعتها.' },

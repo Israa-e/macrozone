@@ -61,7 +61,8 @@ function ScanFlow() {
   }, []);
 
   const choose = async (source: 'camera' | 'library') => {
-    const r = await pickPhoto(source);
+    // The system picker can reject (for example a second launch while one is already open, or the activity is killed): treat that like a cancel instead of an uncaught error.
+    const r = await pickPhoto(source).catch((): { status: 'canceled' } => ({ status: 'canceled' }));
     if (r.status === 'denied') return setStep({ name: 'capture', denied: { canAskAgain: r.canAskAgain } });
     if (r.status === 'canceled') return;
     setPhoto({ uri: r.uri, width: r.width, height: r.height });
@@ -263,7 +264,7 @@ function ScanFlow() {
     body = (
       <Card style={[styles.gap, styles.center]}>
         <Mascot size={96} mood='wow' style={styles.mid} />
-        <Text style={[typography.body, text]}>{step.kind === 'unclear' ? t('quality.unclear') : t('quality.notFood')}</Text>
+        <Text style={[typography.body, text]}>{step.kind === 'unclear' ? ((analysis?.items.length ?? 0) > 0 ? t('quality.unclear') : t('quality.unclearNone')) : t('quality.notFood')}</Text>
         {step.kind === 'unclear' && (analysis?.items.length ?? 0) > 0 && <Button title={t('quality.continue')} onPress={() => setStep(queue.length ? { name: 'questions' } : { name: 'review' })} />}
         <Button title={t('scan.retake')} variant='secondary' onPress={() => choose('camera')} />
         <Button title={t('scan.chooseAnother')} variant='secondary' onPress={() => choose('library')} />

@@ -36,7 +36,7 @@ The server has **no npm dependencies** and no build step.
 | --- | --- | --- |
 | `GEMINI_API_KEY` | yes | secret, from Google AI Studio, billing off |
 | `USDA_API_KEY` | yes | secret, from api.data.gov |
-| `GEMINI_MODEL` | yes | for example `gemini-3.8-flash`; no default on purpose |
+| `GEMINI_MODEL` | yes | `gemini-3.5-flash-lite` is the model verified with real photos; no default on purpose. Larger flash models answered 503 or hung without replying during testing, so test a model before choosing it |
 | `NODE_VERSION` | yes | `22.22.1` (the version tested; the server needs Node 20.12+ and `render.yaml` pins this) |
 | `GEMINI_API_REVISION` | no | defaults to `2026-05-20` |
 | `GLOBAL_ANALYZE_PER_MINUTE` | no | default 30; cap across all users |
@@ -86,11 +86,13 @@ Results are cached for 24 h.
 2. In AI Studio, pick a model that is free for you **and** accepts images; set `GEMINI_MODEL`.
    There is deliberately no default and no automatic fallback model.
 3. The request/response format follows Google's published "interactions" example. Parts of the
-   response envelope are undocumented, so the parser is tolerant but has only been tested against
-   mock responses until a real key is used.
+   response envelope are undocumented, so the parser is tolerant. It has been verified against the real
+   service (`gemini-3.5-flash-lite`) with a food photo, a blurry photo and a non-food image.
 4. On a 429 the server stops calling Gemini until the block expires (1 h for quota, 60 s for rate
    limit, 5 min if unclear) and answers `QUOTA_EXHAUSTED` / `RATE_LIMITED` with `manualEntry: true`.
-   Nothing is retried automatically.
+   Quota, rate-limit and timeout errors are never retried. Only a fast 5xx answer is retried once.
+5. Server logs show timings only (body size and read time, Gemini time, result); never keys or images.
+   Local development: the same variable names go in `server/.env` (git-ignored; see `server/.env.example`).
 
 ## Free-tier caveats
 
