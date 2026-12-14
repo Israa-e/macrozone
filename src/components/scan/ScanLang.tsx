@@ -5,6 +5,7 @@ import { AppKey, translateApp } from '@/i18n/app';
 import { BodyKey, translateBody } from '@/i18n/body';
 import { HealthKey, translateHealth } from '@/i18n/health';
 import { Lang, StringKey, translate } from '@/i18n/scan';
+import { refreshMealReminders } from '@/utils/notifications';
 
 const LANG_KEY = 'scanLang';
 
@@ -31,6 +32,7 @@ const ScanLangContext = createContext<Ctx | null>(null);
  * Without it a toggle on a pushed screen left the screens beneath it in the old language.
  */
 let currentLang: Lang = 'en';
+let remindersRefreshed = false;
 const listeners = new Set<() => void>();
 const subscribeLang = (fn: () => void) => {
   listeners.add(fn);
@@ -50,13 +52,20 @@ export function ScanLangProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     AsyncStorage.getItem(LANG_KEY)
-      .then((v) => v === 'ar' && publishLang('ar'))
+      .then((v) => {
+        if (v !== 'ar') return;
+        publishLang('ar');
+        // Many screens mount their own provider: only the first one per app launch reschedules the reminders.
+        if (!remindersRefreshed) refreshMealReminders('ar');
+        remindersRefreshed = true;
+      })
       .catch(() => {});
   }, []);
 
   const setLang = useCallback((l: Lang) => {
     publishLang(l);
     AsyncStorage.setItem(LANG_KEY, l).catch(() => {});
+    refreshMealReminders(l);
   }, []);
 
   const value = useMemo<Ctx>(() => {

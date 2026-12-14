@@ -55,3 +55,12 @@ test('"over 1 day" has a singular form in both languages (found in Android QA)',
   assert.doesNotMatch(m.translateHealth('en', 'weight.overOneDay'), /days/);
   assert.ok(m.translateHealth('ar', 'weight.overOneDay').length > 0);
 });
+
+test('meal reminder notifications exist in both languages and are really Arabic in Arabic', async () => {
+  const m = await load('i18n/app');
+  for (const k of ['notif.title', 'notif.lunch', 'notif.dinner']) {
+    assert.ok(m.translateApp('en', k).trim(), `${k} has no English`);
+    assert.ok(hasArabic(m.translateApp('ar', k)), `${k} has no Arabic text`);
+    assert.notEqual(m.translateApp('ar', k), m.translateApp('en', k));
+  }
+});

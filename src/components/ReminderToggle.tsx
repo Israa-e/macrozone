@@ -8,11 +8,10 @@ import { useScanLang } from '@/components/scan/ScanLang';
 import { colors, radius, spacing, typography } from '@/styles/global';
 import {
   cancelMealReminders,
+  REMINDERS_KEY,
   requestPermissions,
   scheduleMealReminders,
 } from '@/utils/notifications';
-
-const REMINDERS_KEY = 'remindersEnabled';
 
 export default function ReminderToggle() {
   const { ta, lang, row, text } = useScanLang();
@@ -38,7 +37,7 @@ export default function ReminderToggle() {
           );
           return;
         }
-        await scheduleMealReminders();
+        await scheduleMealReminders(lang);
       } else {
         await cancelMealReminders();
       }
