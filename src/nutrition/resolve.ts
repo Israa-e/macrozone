@@ -33,12 +33,16 @@ function bestUsda(item: DetectedItem, candidates: UsdaCandidate[], wantCooked: b
     const desc = stem(c.description);
     return words.every((w) => desc.includes(w));
   });
-  if (!wantCooked) return matching[0] ?? null;
+  // Among records containing every word, prefer the most specific (fewest extra words): "Cheese, mozzarella"
+  // over "Mozzarella cheese, tomato, and basil, with oil and vinegar", a prepared salad. Ties keep USDA's order.
+  const mostSpecific = (list: UsdaCandidate[]) =>
+    list.reduce<UsdaCandidate | null>((best, c) => (best === null || stem(c.description).length < stem(best.description).length ? c : best), null);
+  if (!wantCooked) return mostSpecific(matching);
   const cooked = matching.filter((c) => {
     const d = stem(c.description);
     return d.some((w) => STATE_WORDS.includes(w)) && !d.some((w) => UNPREPARED_WORDS.includes(w) && !words.includes(w));
   });
-  return cooked[0] ?? null;
+  return mostSpecific(cooked);
 }
 
 const markFromAi = (ing: Ingredient, item: DetectedItem): Ingredient => ({

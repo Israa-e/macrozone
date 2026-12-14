@@ -2,7 +2,7 @@ import Button from '@/components/Button';
 import EmptyState from '@/components/EmptyState';
 import LoadingView from '@/components/LoadingView';
 import MealItem from '@/components/MealItem';
-import { TAB_BAR_SPACE } from '@/components/AppTabBar';
+import { TAB_BAR_FAB_SPACE } from '@/components/AppTabBar';
 import Screen from '@/components/Screen';
 import ScreenHeader from '@/components/ScreenHeader';
 import ConfirmDialog from '@/components/ConfirmDialog';
@@ -31,7 +31,7 @@ export default function AllMealsScreen() {
   };
 
   return (
-    <Screen bottomInset={TAB_BAR_SPACE}>
+    <Screen bottomInset={TAB_BAR_FAB_SPACE}>
       <ScreenHeader
         title={ta('meals.title')}
         subtitle={meals.length ? (meals.length === 1 ? ta('meals.count1') : ta('meals.count', { n: meals.length })) : undefined}

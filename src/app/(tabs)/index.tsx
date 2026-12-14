@@ -3,7 +3,7 @@ import CopyButton from '@/components/CopyButton';
 import EmptyState from '@/components/EmptyState';
 import LoadingView from '@/components/LoadingView';
 import MacroProgress from '@/components/MacroProgress';
-import { TAB_BAR_SPACE } from '@/components/AppTabBar';
+import { TAB_BAR_FAB_SPACE } from '@/components/AppTabBar';
 import Screen from '@/components/Screen';
 import ScanPromo from '@/components/ScanPromo';
 import ShareButton from '@/components/ShareButton';
@@ -39,7 +39,7 @@ export default function HomeScreen() {
   const greeting = h < 12 ? ta('greet.morning') : h < 18 ? ta('greet.afternoon') : ta('greet.evening');
 
   return (
-    <Screen bottomInset={TAB_BAR_SPACE}>
+    <Screen bottomInset={TAB_BAR_FAB_SPACE}>
       <View style={[styles.bar, row]}>
         <View style={[styles.brand, row]}>
           <Mascot size={46} float />

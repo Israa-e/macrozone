@@ -31,6 +31,9 @@ const OPTIONS: Record<QuestionTopic, { ids: string[]; custom?: Question['custom'
 };
 
 const FAT_IDS = ['olive-oil', 'butter', 'ghee'];
+/** A fat the AI inferred may be matched to USDA (opaque id, e.g. "Oil, olive, salad or cooking"), so also recognise it by name. */
+const FAT_NAME = /^(olive oil|oil,|oil$|butter,|butter$|ghee|clarified butter|vegetable oil|cooking oil)/i;
+const isFat = (i: Ingredient) => FAT_IDS.includes(i.food.id) || FAT_NAME.test(i.name.trim());
 
 /**
  * One question per topic the AI flagged, in order of calorie impact, at most four. The
@@ -120,7 +123,7 @@ export function applyAnswer(state: ScanState, q: Question, a: Answer): { state: 
     case 'oil_fat': {
       ingredients = withoutAdded(ingredients, 'added-fat');
       // an AI-inferred fat the user now answered about is replaced by their answer
-      if (opt !== undefined) ingredients = ingredients.filter((i) => !(FAT_IDS.includes(i.food.id) && i.origin === 'detected'));
+      if (opt !== undefined) ingredients = ingredients.filter((i) => !(isFat(i) && i.origin === 'detected'));
       if (custom !== undefined && custom > 0) ingredients = addLocal(ingredients, 'olive-oil', custom, 'added-fat', true);
       else if (opt === 'oil_tsp') ingredients = addLocal(ingredients, 'olive-oil', 5, 'added-fat', true);
       else if (opt === 'oil_tbsp') ingredients = addLocal(ingredients, 'olive-oil', 14, 'added-fat', true);
@@ -131,7 +134,7 @@ export function applyAnswer(state: ScanState, q: Question, a: Answer): { state: 
     }
     case 'cooking_method': {
       ingredients = withoutAdded(ingredients, 'added-fry');
-      const hasFat = ingredients.some((i) => FAT_IDS.includes(i.food.id));
+      const hasFat = ingredients.some((i) => isFat(i));
       // frying absorbs oil; only an estimate, and not added when fat is already counted
       if (opt === 'fried' && !hasFat) ingredients = addLocal(ingredients, 'olive-oil', 10, 'added-fry', false);
       break;

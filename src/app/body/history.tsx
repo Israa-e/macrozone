@@ -172,7 +172,7 @@ function Body() {
               <View style={[styles.line, row]}>
                 <View style={styles.flex}>
                   <Text style={[typography.heading, text]}>{dayLabel(r.date, lang)}</Text>
-                  <Text style={[typography.caption, text]}>{tb('hist.areas', { n: keys.length })}</Text>
+                  <Text style={[typography.caption, text]}>{keys.length === 1 ? tb('hist.areasOne') : keys.length === 2 ? tb('hist.areasTwo') : keys.length >= 11 ? tb('hist.areasMany', { n: keys.length }) : tb('hist.areas', { n: keys.length })}</Text>
                 </View>
                 <Pressable onPress={() => router.push({ pathname: '/body/session', params: { edit: r.id } })} accessibilityRole='button' accessibilityLabel={`${tb('hist.edit')} ${dayLabel(r.date, lang)}`} style={styles.act}>
                   <Text style={styles.link}>{tb('hist.edit')}</Text>

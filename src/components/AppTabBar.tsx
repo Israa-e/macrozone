@@ -25,6 +25,8 @@ const FAB_ON = ['index', 'meals'];
 
 /** Space screens should leave at the bottom so content is never hidden behind the floating bar. */
 export const TAB_BAR_SPACE = 112;
+/** Home and Meals also float the + button above the bar: their scroll content ends above it so nothing is hidden at the end of the list. */
+export const TAB_BAR_FAB_SPACE = TAB_BAR_SPACE + 72;
 
 /**
  * Floating, pill-shaped "liquid glass" tab bar (iOS 26 style): translucent blurred capsule with three tabs and a glass lens

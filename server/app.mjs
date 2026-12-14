@@ -70,7 +70,7 @@ function readJson(req) {
  *  - trustProxy: read the client IP from X-Forwarded-For (true on Render).
  *  - globalAnalyzePerMinute: cap on photo analyses across ALL users, to protect the shared free quota.
  */
-export function createHandler({ usda, vision, corsOrigins = [], trustProxy = false, globalAnalyzePerMinute = 30 }) {
+export function createHandler({ usda, vision, corsOrigins = [], trustProxy = false, globalAnalyzePerMinute = 30, log = () => {} }) {
   const searchLimited = makeLimiter(30);
   const analyzeLimited = makeLimiter(10);
   const globalAnalyzeLimited = makeLimiter(globalAnalyzePerMinute);
@@ -131,6 +131,7 @@ export function createHandler({ usda, vision, corsOrigins = [], trustProxy = fal
       if (globalAnalyzeLimited('all')) {
         return fail(res, 429, 'RATE_LIMITED', 'The scanner is busy. Please wait a minute.', { retryAfterSec: 60, manualEntry: true });
       }
+      const t0 = Date.now();
       let body;
       try {
         body = await readJson(req);
@@ -138,6 +139,8 @@ export function createHandler({ usda, vision, corsOrigins = [], trustProxy = fal
         if (e.code === 'TOO_LARGE') return fail(res, 413, 'IMAGE_TOO_LARGE', 'The image is too large. Photos are compressed before upload.');
         return fail(res, 400, 'BAD_JSON', 'Request body must be JSON.');
       }
+      // Timing only (never the image): shows whether a slow scan is the upload, the AI, or the reply.
+      log(`analyze: body ${Math.round((Number(req.headers['content-length']) || 0) / 1024)} KB read in ${Date.now() - t0}ms`);
       // The photo leaves the phone only with explicit consent for this request.
       if (body?.consent !== true) {
         return fail(res, 400, 'CONSENT_REQUIRED', 'The user must approve sending this photo for analysis.');
@@ -149,6 +152,7 @@ export function createHandler({ usda, vision, corsOrigins = [], trustProxy = fal
       try {
         // Held in memory for this request only: never written to disk, never logged.
         const analysis = await vision.analyzeMeal({ imageBase64: body.image, mimeType: body.mimeType });
+        log(`analyze: done in ${Date.now() - t0}ms (${analysis.imageQuality}, ${analysis.items.length} items)`);
         return send(res, 200, { provider: vision.name, analysis });
       } catch (e) {
         if (e instanceof VisionError) {

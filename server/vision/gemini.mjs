@@ -69,6 +69,9 @@ export function createGeminiProvider({
   fetchImpl = fetch,
   now = () => Date.now(),
   timeoutMs = 45_000,
+  retryDelayMs = 1_200,
+  sleep = (ms) => new Promise((r) => setTimeout(r, ms)),
+  log = (m) => console.log(m),
 } = {}) {
   let blockedUntil = 0;
 
@@ -83,42 +86,63 @@ export function createGeminiProvider({
       });
     }
 
-    const ctl = new AbortController();
-    const timer = setTimeout(() => ctl.abort(), timeoutMs);
+    // One quick retry only for a *fast* transient upstream failure (5xx such as "high demand").
+    // A timeout is never retried: it would double the wait and the user would see two minutes of spinner.
+    const started = now();
     let res;
-    try {
-      res = await fetchImpl(ENDPOINT, {
-        method: 'POST',
-        signal: ctl.signal,
-        headers: { 'x-goog-api-key': apiKey, 'Content-Type': 'application/json', 'Api-Revision': apiRevision },
-        body: JSON.stringify({
-          model,
-          input: [
-            { type: 'text', text: PROMPT },
-            { type: 'image', data: imageBase64, mime_type: mimeType },
-          ],
-          response_format: { type: 'text', mime_type: 'application/json', schema: RESPONSE_SCHEMA },
-        }),
-      });
-    } catch (e) {
-      const timedOut = e?.name === 'AbortError';
-      throw new VisionError(timedOut ? 'TIMEOUT' : 'NETWORK', timedOut ? 504 : 502, timedOut ? 'The AI service took too long to answer.' : 'Could not reach the AI service. Check your connection.', { manualEntry: true });
-    } finally {
-      clearTimeout(timer);
-    }
-
     let body = null;
-    try {
-      body = await res.json();
-    } catch {
-      // non-JSON body; handled below by status
+    for (let attempt = 0; attempt < 2; attempt++) {
+      const ctl = new AbortController();
+      const timer = setTimeout(() => ctl.abort(), timeoutMs);
+      try {
+        res = await fetchImpl(ENDPOINT, {
+          method: 'POST',
+          signal: ctl.signal,
+          headers: { 'x-goog-api-key': apiKey, 'Content-Type': 'application/json', 'Api-Revision': apiRevision },
+          body: JSON.stringify({
+            model,
+            input: [
+              { type: 'text', text: PROMPT },
+              { type: 'image', data: imageBase64, mime_type: mimeType },
+            ],
+            response_format: { type: 'text', mime_type: 'application/json', schema: RESPONSE_SCHEMA },
+          }),
+        });
+      } catch (e) {
+        const timedOut = e?.name === 'AbortError';
+        // Diagnostic only: model id and elapsed time, never the key or the image.
+        log(`gemini ${timedOut ? 'TIMEOUT' : 'NETWORK'} model=${model} after ${now() - started}ms`);
+        throw new VisionError(
+          timedOut ? 'TIMEOUT' : 'NETWORK',
+          timedOut ? 504 : 502,
+          timedOut ? 'The AI service took too long to answer. Try again in a moment, or add the meal manually.' : 'Could not reach the AI service. Check your connection.',
+          { manualEntry: true },
+        );
+      } finally {
+        clearTimeout(timer);
+      }
+
+      body = null;
+      try {
+        body = await res.json();
+      } catch {
+        // non-JSON body; handled below by status
+      }
+      if (res.status >= 500 && attempt === 0 && now() - started < timeoutMs / 3) {
+        log(`gemini HTTP ${res.status} model=${model} after ${now() - started}ms, retrying once`);
+        await sleep(retryDelayMs);
+        continue;
+      }
+      break;
     }
     if (!res.ok) {
+      log(`gemini HTTP ${res.status} model=${model} after ${now() - started}ms`);
       const err = classifyError(res.status, body);
-      // Never retry automatically; remember the block so repeated taps don't hit the API.
+      // Never retry automatically on quota; remember the block so repeated taps don't hit the API.
       if (err.retryAfterSec && res.status === 429) blockedUntil = now() + err.retryAfterSec * 1000;
       throw err;
     }
+    log(`gemini ok model=${model} in ${now() - started}ms`);
 
     const text = extractText(body);
     if (!text) throw new VisionError('BAD_MODEL_OUTPUT', 502, 'The AI returned an unreadable answer.', { manualEntry: true });

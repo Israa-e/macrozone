@@ -80,6 +80,8 @@ function ScanFlow() {
       if (ctrl.signal.aborted) return;
       const a = res.analysis;
       setAnalysis(a);
+      // A blurry/dark photo may come back with no items at all: that is "unclear" (retake), not "no food".
+      if (a.imageQuality === 'unclear' && a.items.length === 0) return setStep({ name: 'quality', kind: 'unclear' });
       if (a.imageQuality === 'not_food' || a.items.length === 0) return setStep({ name: 'quality', kind: 'not_food' });
       const resolved = await resolveAnalysis(a, { searchUsda });
       if (ctrl.signal.aborted) return;
@@ -146,7 +148,11 @@ function ScanFlow() {
     setPicker(null);
   };
 
+  // A ref (not state) so a fast double tap can never start two saves before the button re-renders disabled.
+  const savingRef = useRef(false);
   const save = async () => {
+    if (savingRef.current) return;
+    savingRef.current = true;
     setSaving(true);
     setSaveError(false);
     try {
@@ -170,6 +176,7 @@ function ScanFlow() {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
       router.replace('/');
     } catch {
+      savingRef.current = false;
       setSaveError(true);
       setSaving(false);
     }
@@ -257,7 +264,7 @@ function ScanFlow() {
       <Card style={[styles.gap, styles.center]}>
         <Mascot size={96} mood='wow' style={styles.mid} />
         <Text style={[typography.body, text]}>{step.kind === 'unclear' ? t('quality.unclear') : t('quality.notFood')}</Text>
-        {step.kind === 'unclear' && <Button title={t('quality.continue')} onPress={() => setStep(queue.length ? { name: 'questions' } : { name: 'review' })} />}
+        {step.kind === 'unclear' && (analysis?.items.length ?? 0) > 0 && <Button title={t('quality.continue')} onPress={() => setStep(queue.length ? { name: 'questions' } : { name: 'review' })} />}
         <Button title={t('scan.retake')} variant='secondary' onPress={() => choose('camera')} />
         <Button title={t('scan.chooseAnother')} variant='secondary' onPress={() => choose('library')} />
         <Button title={t('scan.manual')} variant='secondary' onPress={manual} />

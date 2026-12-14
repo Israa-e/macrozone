@@ -57,8 +57,13 @@ export type PortionHint = 'small' | 'medium' | 'large' | 'unknown';
 
 export const servingFor = (foodId: string | undefined): Serving => (foodId && SERVINGS[foodId]) || DEFAULT;
 
+/** Seasonings are a pinch, not a serving: a 70 g default for black pepper would add ~175 kcal. Bell/chili peppers are vegetables and are NOT matched. */
+const SEASONING = /\b(black|white|ground) pepper\b|^pepper$|\bsalt\b|\bspices?\b|\bcumin\b|\bpaprika\b|\bcinnamon\b|\boregano\b|\bthyme\b|\bsumac\b|za'?atar|\bturmeric\b|فلفل أسود|ملح|بهارات|كمون|سماق/i;
+const SEASONING_GRAMS: Serving = { small: 1, medium: 2, large: 4 };
+
 /** Starting weight for a food name (English or Arabic) and a relative portion hint. */
 export function defaultGrams(names: string[], hint: PortionHint): number {
+  if (names.some((n) => SEASONING.test(n))) return SEASONING_GRAMS[hint === 'unknown' ? 'medium' : hint];
   for (const n of names) {
     const top = searchLocalFoods(n, 1)[0];
     if (top && top.score >= 60) {

@@ -26,6 +26,7 @@ const handler = createHandler({
   // Render always runs behind its own proxy; set TRUST_PROXY=true elsewhere if you also use one.
   trustProxy: Boolean(process.env.RENDER) || process.env.TRUST_PROXY === 'true',
   globalAnalyzePerMinute: Number(process.env.GLOBAL_ANALYZE_PER_MINUTE) || 30,
+  log: (m) => console.log(m),
 });
 
 const server = http.createServer((req, res) => {
