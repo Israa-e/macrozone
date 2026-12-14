@@ -201,6 +201,7 @@ const B = {
   'av.modelLabel': { en: 'Body model', ar: 'نموذج الجسم' },
   'av.modelFemale': { en: 'Feminine', ar: 'أنثوي' },
   'av.modelMale': { en: 'Masculine', ar: 'ذكوري' },
+  'av.preview3d': { en: '3D preview', ar: 'معاينة ثلاثية الأبعاد' },
   'av.hint': { en: 'Drag to rotate. Pinch or use + / − to zoom.', ar: 'اسحب للتدوير. اقرص أو استعمل + / − للتكبير.' },
   'av.measured': { en: 'From your measurements', ar: 'من قياساتك' },
   'av.estimated': { en: 'Estimated (default proportion)', ar: 'تقديري (نسبة افتراضية)' },

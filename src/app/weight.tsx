@@ -1,9 +1,11 @@
 import * as Haptics from 'expo-haptics';
 import { router } from 'expo-router';
 import { useRef, useState } from 'react';
+import { Ionicons } from '@expo/vector-icons';
 import { Alert, Pressable, StyleSheet, View } from 'react-native';
 import Text from '@/components/Text';
 import Button from '@/components/Button';
+import Mascot from '@/components/art/Mascot';
 import { ProgressScene, ScaleScene } from '@/components/art/Scenes';
 import Card from '@/components/Card';
 import EmptyState from '@/components/EmptyState';
@@ -17,7 +19,7 @@ import Screen from '@/components/Screen';
 import ScreenHeader from '@/components/ScreenHeader';
 import SuccessBanner from '@/components/SuccessBanner';
 import type { Profile } from '@/health/profile';
-import { WEIGHT_LIMITS, WeightEntry, currentAndPrevious, goalProgress, inRange, totalChange, trend, validateKg } from '@/health/weight';
+import { WEIGHT_LIMITS, WeightEntry, currentAndPrevious, goalProgress, inRange, sortNewestFirst, totalChange, trend, validateKg } from '@/health/weight';
 import { useHealth } from '@/hooks/useHealth';
 import { formatDay, formatDelta, formatWhen } from '@/i18n/health';
 import { addWeightEntry, editWeightEntry, removeWeightEntry } from '@/storage/health';
@@ -27,7 +29,7 @@ import { parseNumber } from '@/utils/macros';
 // Left-to-right mark: keeps a leading minus/plus sign on the left of the number inside Arabic (right-to-left) text.
 const LRM = '\u200E';
 
-type RangeKey = '30' | '90' | 'all';
+type RangeKey = '7' | '30' | '90' | 'all';
 const kg = (n: number) => (Math.round(n * 10) / 10).toFixed(1);
 
 function WeightScreenBody() {
@@ -59,6 +61,7 @@ function WeightScreenBody() {
   const { current, previous } = currentAndPrevious(weights);
   const total = totalChange(weights);
   const profile = snap.profile.status === 'ok' ? snap.profile.profile : null;
+  const goalKg = profile?.goal !== 'maintain' ? profile?.targetWeightKg : undefined;
   const week = trend(weights, now, 7);
   const month = trend(weights, now, 30);
   const chartEntries = inRange(weights, now, range === 'all' ? null : Number(range));
@@ -108,9 +111,13 @@ function WeightScreenBody() {
       />
 
       <View style={[styles.three, row]}>
-        <Summary label={th('weight.current')} value={current ? kg(current.kg) : th('weight.none')} unit={current ? th('common.kg') : ''} strong />
-        <Summary label={th('weight.previous')} value={previous ? kg(previous.kg) : th('weight.none')} unit={previous ? th('common.kg') : ''} bg={colors.lavenderSoft} fg={colors.lavenderText} />
-        <Summary label={th('weight.total')} value={total === null ? th('weight.none') : formatDelta(total)} unit={total === null ? '' : th('common.kg')} bg={colors.accentSoft} fg={colors.accentText} />
+        <Summary label={th('weight.current')} value={current ? kg(current.kg) : th('weight.none')} unit={current ? th('common.kg') : ''} />
+        {goalKg !== undefined ? (
+          <Summary label={th('weight.goal')} value={kg(goalKg)} unit={th('common.kg')} />
+        ) : (
+          <Summary label={th('weight.previous')} value={previous ? kg(previous.kg) : th('weight.none')} unit={previous ? th('common.kg') : ''} />
+        )}
+        <Summary label={th('weight.total')} value={total === null ? th('weight.none') : formatDelta(total)} unit={total === null ? '' : th('common.kg')} bg={colors.primarySoft} fg={colors.primary} />
       </View>
 
       <Card style={styles.card}>
@@ -129,7 +136,7 @@ function WeightScreenBody() {
           error={error}
         />
         <Text style={[typography.caption, text]}>{th('weight.addNote')}</Text>
-        {added ? <SuccessBanner message={th('weight.added')} /> : <Button title={th('weight.add')} icon='add' onPress={submit} loading={adding} />}
+        {added ? <SuccessBanner message={th('weight.added')} /> : <Button title={th('weight.add')} icon='add' variant='accent' onPress={submit} loading={adding} />}
       </Card>
 
       {profile ? <ProgressCard profile={profile} currentKg={current?.kg} /> : (
@@ -150,13 +157,14 @@ function WeightScreenBody() {
       <Card style={styles.card}>
         <Text style={[typography.heading, text]}>{th('weight.chart')}</Text>
         <Choice
-          options={[{ value: '30', label: th('weight.range30') }, { value: '90', label: th('weight.range90') }, { value: 'all', label: th('weight.rangeAll') }]}
+          layout='pills'
+          options={[{ value: '7', label: th('weight.range7') }, { value: '30', label: th('weight.range30') }, { value: '90', label: th('weight.range90') }, { value: 'all', label: th('weight.rangeAll') }]}
           value={range}
           onChange={setRange}
           label={th('weight.chart')}
         />
         {chartEntries.length >= 2 ? (
-          <WeightChart entries={chartEntries} summary={summary} formatDay={(iso) => formatDay(iso, lang)} />
+          <WeightChart entries={chartEntries} summary={summary} formatDay={(iso) => formatDay(iso, lang)} goal={goalKg !== undefined ? { kg: goalKg, label: `${kg(goalKg)} ${th('common.kg')}` } : undefined} />
         ) : (
           <Text style={[typography.caption, text]}>{th('weight.chartEmpty')}</Text>
         )}
@@ -174,7 +182,7 @@ function WeightScreenBody() {
         {weights.length === 0 ? (
           <Text style={[typography.caption, text]}>{th('weight.empty')}</Text>
         ) : (
-          weights.map((e) => <HistoryRow key={e.id} entry={e} onChanged={reload} />)
+          sortNewestFirst(weights).map((e, i, all) => <HistoryRow key={e.id} entry={e} older={all[i + 1]} onChanged={reload} />)
         )}
       </View>
     </Screen>
@@ -219,6 +227,13 @@ function ProgressCard({ profile, currentKg }: { profile: Profile; currentKg?: nu
   return (
     <Card style={styles.card}>
       <Text style={[typography.heading, text]}>{th('progress.title')}</Text>
+      {p.kind === 'toward' && p.reached && (
+        <View style={styles.celebrate}>
+          <Mascot size={96} mood='wow' float />
+          <Text style={[typography.heading, { textAlign: 'center' }]}>{th('weight.celebrateTitle')}</Text>
+          <Text style={[typography.caption, { textAlign: 'center' }]}>{th('weight.celebrateBody')}</Text>
+        </View>
+      )}
       {p.kind === 'toward' ? (
         <>
           <ProgressBar value={p.pct * 100} goal={100} color={colors.mint} height={12} />
@@ -236,12 +251,13 @@ function ProgressCard({ profile, currentKg }: { profile: Profile; currentKg?: nu
   );
 }
 
-function HistoryRow({ entry, onChanged }: { entry: WeightEntry; onChanged: () => void }) {
+function HistoryRow({ entry, older, onChanged }: { entry: WeightEntry; older?: WeightEntry; onChanged: () => void }) {
   const { th, lang, row, text } = useScanLang();
   const [editing, setEditing] = useState(false);
   const [value, setValue] = useState(kg(entry.kg));
   const [error, setError] = useState<string>();
   const busy = useRef(false);
+  const diff = older ? Math.round((entry.kg - older.kg) * 10) / 10 : null;
 
   const save = async () => {
     if (busy.current) return;
@@ -281,18 +297,28 @@ function HistoryRow({ entry, onChanged }: { entry: WeightEntry; onChanged: () =>
           </View>
         </>
       ) : (
-        <View style={[styles.historyRow, row]}>
-          <View style={styles.flex}>
-            <Text style={[typography.heading, text, styles.num]}>{kg(entry.kg)} {th('common.kg')}</Text>
-            <Text style={[typography.caption, text]}>{formatWhen(entry.at, lang)}</Text>
+        <>
+          <View style={[styles.historyRow, row]}>
+            <View style={styles.flex}>
+              <Text style={[typography.body, text, { fontWeight: '700' }]}>{formatWhen(entry.at, lang)}</Text>
+            </View>
+            {diff !== null && diff !== 0 && (
+              <View style={[styles.delta, row, { backgroundColor: colors.primaryTint }]}>
+                <Ionicons name={diff < 0 ? 'arrow-down' : 'arrow-up'} size={13} color={colors.primary} />
+                <Text style={[styles.deltaText, { color: colors.primary }]}>{Math.abs(diff).toFixed(1)} {th('common.kg')}</Text>
+              </View>
+            )}
+            <Text style={[typography.heading, styles.num]}>{kg(entry.kg)} {th('common.kg')}</Text>
           </View>
-          <Pressable onPress={() => setEditing(true)} accessibilityRole='button' accessibilityLabel={`${th('weight.edit')} ${kg(entry.kg)}`} hitSlop={8} style={styles.iconBtn}>
-            <Text style={styles.link}>{th('weight.edit')}</Text>
-          </Pressable>
-          <Pressable onPress={confirmDelete} accessibilityRole='button' accessibilityLabel={`${th('weight.delete')} ${kg(entry.kg)}`} hitSlop={8} style={styles.iconBtn}>
-            <Text style={[styles.link, { color: colors.alert }]}>{th('weight.delete')}</Text>
-          </Pressable>
-        </View>
+          <View style={[styles.actions, row]}>
+            <Pressable onPress={() => setEditing(true)} accessibilityRole='button' accessibilityLabel={`${th('weight.edit')} ${kg(entry.kg)}`} hitSlop={8} style={styles.iconBtn}>
+              <Text style={styles.link}>{th('weight.edit')}</Text>
+            </Pressable>
+            <Pressable onPress={confirmDelete} accessibilityRole='button' accessibilityLabel={`${th('weight.delete')} ${kg(entry.kg)}`} hitSlop={8} style={styles.iconBtn}>
+              <Text style={[styles.link, { color: colors.alert }]}>{th('weight.delete')}</Text>
+            </Pressable>
+          </View>
+        </>
       )}
     </Card>
   );
@@ -314,6 +340,7 @@ const styles = StyleSheet.create({
   flex: { flex: 1, minWidth: 0 },
   chip: { minWidth: 44, height: 44, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.primarySoft, paddingHorizontal: 14 },
   chipText: { color: colors.primary, fontWeight: '700', fontSize: 14 },
+  celebrate: { alignItems: 'center', gap: spacing.xs, backgroundColor: colors.primaryTint, borderRadius: radius.lg, padding: spacing.lg },
   summary: { flex: 1, backgroundColor: colors.surface, borderRadius: radius.lg, padding: spacing.md, gap: 2, minWidth: 0 },
   summaryStrong: { backgroundColor: colors.primary },
   summaryValue: { fontSize: 26, lineHeight: 34, fontWeight: '800', color: colors.text, fontVariant: ['tabular-nums'] },
@@ -322,6 +349,9 @@ const styles = StyleSheet.create({
   num: { fontVariant: ['tabular-nums'] },
   historyCard: { padding: spacing.md, gap: spacing.md },
   historyRow: { alignItems: 'center', gap: spacing.md },
+  actions: { gap: spacing.lg, marginTop: -spacing.sm },
+  delta: { alignItems: 'center', gap: 3, borderRadius: radius.pill, paddingHorizontal: 10, paddingVertical: 3 },
+  deltaText: { fontSize: 13, lineHeight: 18, fontWeight: '700', fontVariant: ['tabular-nums'] },
   iconBtn: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 4 },
   link: { color: colors.primary, fontWeight: '600', fontSize: 14 },
 });

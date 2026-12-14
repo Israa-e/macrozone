@@ -8,7 +8,7 @@ import Card from '@/components/Card';
 import Field from '@/components/Field';
 import { ingredientNutrients, withUserEdit } from '@/nutrition/calc';
 import { Ingredient } from '@/nutrition/types';
-import { colors, spacing, typography } from '@/styles/global';
+import { colors, radius, spacing, typography } from '@/styles/global';
 import { parseNumber } from '@/utils/macros';
 
 type Props = {
@@ -73,7 +73,10 @@ export default function IngredientRow({ ing, onChange, onRemove, onChangeFood }:
             {fmt(ing.grams)} g · {ing.needsValues ? t('ing.needsValues') : `${kcal} ${t('review.kcal')}`}
           </Text>
         </View>
-        <Ionicons name={open ? 'chevron-up' : 'chevron-down'} size={20} color={colors.textSecondary} />
+        <View style={[styles.gramPill, row]}>
+          <Text style={styles.gramText}>{fmt(ing.grams)}g</Text>
+          <Ionicons name={open ? 'chevron-up' : 'create-outline'} size={16} color={colors.lavenderText} />
+        </View>
       </Pressable>
 
       <View style={[styles.badges, row]}>
@@ -122,6 +125,8 @@ export default function IngredientRow({ ing, onChange, onRemove, onChangeFood }:
 const styles = StyleSheet.create({
   card: { gap: spacing.sm, padding: spacing.lg },
   head: { alignItems: 'center', gap: spacing.md },
+  gramPill: { alignItems: 'center', gap: 6, backgroundColor: colors.lavenderSoft, borderRadius: radius.pill, paddingHorizontal: 12, paddingVertical: 6 },
+  gramText: { color: colors.lavenderText, fontSize: 14, lineHeight: 20, fontWeight: '800', fontVariant: ['tabular-nums'] },
   headText: { flex: 1, gap: 2 },
   badges: { flexWrap: 'wrap', gap: 6 },
   edit: { gap: spacing.md, marginTop: spacing.sm },

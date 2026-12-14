@@ -7,6 +7,7 @@ import Button from '@/components/Button';
 import Mascot from '@/components/art/Mascot';
 import Card from '@/components/Card';
 import Field from '@/components/Field';
+import GradientBg from '@/components/GradientBg';
 import Choice from '@/components/health/Choice';
 import LoadingView from '@/components/LoadingView';
 import EmptyState from '@/components/EmptyState';
@@ -35,7 +36,7 @@ import { currentAndPrevious, validateKg } from '@/health/weight';
 import { Goals } from '@/storage/goals';
 import { HealthSnapshot, ProfileInput, saveProfileInput } from '@/storage/health';
 import { useHealth } from '@/hooks/useHealth';
-import { colors, radius, spacing, typography } from '@/styles/global';
+import { art, colors, radius, shadow, spacing, typography } from '@/styles/global';
 import { parseNumber } from '@/utils/macros';
 
 type Errors = Partial<Record<'age' | 'weight' | 'height' | 'sex' | 'target' | 'calories' | 'protein' | 'carbs' | 'fat' | 'macros', string>>;
@@ -162,6 +163,14 @@ function ProfileForm({ snap, goals }: { snap: HealthSnapshot; goals: Goals | nul
     else router.replace('/');
   };
 
+  // Short note under each goal tile: the weekly pace the plan would use for it (computed, never invented).
+  const goalNote = (g: GoalType): string | undefined => {
+    if (g === 'maintain') return th('goal.steady');
+    if (!bodyOk) return undefined;
+    const alt = planCalories({ sex: sex as Sex, age: body.age, weightKg: body.weightKg, heightCm: body.heightCm }, activity, g);
+    return alt.status === 'not_recommended' ? undefined : th('goal.perWeek', { n: `\u200E${g === 'gain' ? '+' : '-'}${Math.abs(alt.weeklyKg).toFixed(1)}` });
+  };
+
   const planMessage = plan && plan.reason ? th(`plan.${plan.reason}` as 'plan.floor_applied') : null;
 
   return (
@@ -185,6 +194,8 @@ function ProfileForm({ snap, goals }: { snap: HealthSnapshot; goals: Goals | nul
         <Mascot size={76} float />
         <Text style={[typography.caption, text, styles.flex, { color: colors.text }]}>{th('profile.disclaimer')}</Text>
       </Card>
+
+      <TargetHero calories={effectiveCalories} macros={macroMode === 'manual' ? (manualMacrosValid ? manualMacros : null) : autoMacros} />
 
       <Section title={th('profile.details')}>
         <Text style={[typography.label, text]}>{th('profile.sex')}</Text>
@@ -212,15 +223,23 @@ function ProfileForm({ snap, goals }: { snap: HealthSnapshot; goals: Goals | nul
 
       <Section title={th('profile.activity')}>
         <Choice
-          layout='stack'
-          options={ACTIVITIES.map((a) => ({ value: a, label: th(`activity.${a}` as 'activity.light'), sub: th(`activity.${a}.d` as 'activity.light.d') }))}
+          layout='pills'
+          label={th('profile.activity')}
+          options={ACTIVITIES.map((a) => ({ value: a, label: th(`activity.${a}` as 'activity.light') }))}
           value={activity}
           onChange={setActivity}
         />
+        <Text style={[typography.caption, text]}>{th(`activity.${activity}.d` as 'activity.light.d')}</Text>
       </Section>
 
       <Section title={th('profile.goal')}>
-        <Choice layout='stack' options={GOAL_TYPES.map((g) => ({ value: g, label: th(`goal.${g}` as 'goal.lose') }))} value={goal} onChange={setGoal} />
+        <Choice
+          layout='tiles'
+          label={th('profile.goal')}
+          options={GOAL_TYPES.map((g) => ({ value: g, label: th(`goal.${g}` as 'goal.lose'), icon: GOAL_ICON[g], sub: goalNote(g) }))}
+          value={goal}
+          onChange={setGoal}
+        />
         {goal !== 'maintain' && (
           <>
             <Field label={th('profile.targetWeight')} suffix={th('common.kg')} keyboardType='decimal-pad' value={target} onChangeText={(v) => { setTarget(v); clear('target'); }} error={errors.target} />
@@ -310,11 +329,49 @@ function ProfileForm({ snap, goals }: { snap: HealthSnapshot; goals: Goals | nul
   );
 }
 
+const GOAL_ICON = { lose: 'trending-down', maintain: 'arrow-forward', gain: 'trending-up' } as const;
+
 const MACRO_TINT = {
   protein: { bg: colors.secondarySoft, fg: colors.secondaryText },
   carbs: { bg: colors.accentSoft, fg: colors.accentText },
   fat: { bg: colors.lavenderSoft, fg: colors.lavenderText },
 } as const;
+
+/** Dark teal summary of the daily target with the macro split as one stacked bar (a live preview, nothing is saved). */
+function TargetHero({ calories, macros }: { calories: number | null; macros: Macros | null }) {
+  const { th, row, text } = useScanLang();
+  const kcal = macros ? [macros.protein * 4, macros.carbs * 4, macros.fat * 9] : [0, 0, 0];
+  const total = kcal.reduce((a, b) => a + b, 0);
+  const parts = [
+    { key: 'protein', color: colors.secondary, g: macros?.protein },
+    { key: 'carbs', color: colors.accent, g: macros?.carbs },
+    { key: 'fat', color: colors.lavender, g: macros?.fat },
+  ] as const;
+  return (
+    <View style={styles.hero} accessible accessibilityLabel={`${th('profile.dailyTarget')}: ${calories ? calories.toLocaleString('en-US') : '—'} ${th('common.kcal')}`}>
+      <GradientBg from={colors.primaryDark} to={colors.primary} bubbles={[[92, 6, 28, art.teal, 0.22], [6, 104, 24, art.yellow, 0.12]]} />
+      <View style={[styles.heroTop, row]}>
+        <Text style={[styles.heroLabel, text]}>{th('profile.dailyTarget')}</Text>
+        <Text style={styles.heroValue} numberOfLines={1} adjustsFontSizeToFit>
+          {calories ? calories.toLocaleString('en-US') : '—'} {th('common.kcal')}
+        </Text>
+      </View>
+      <View style={[styles.heroBar, { flexDirection: 'row' }]}>
+        {total > 0 ? parts.map((p, i) => <View key={p.key} style={{ flex: kcal[i], backgroundColor: p.color }} />) : null}
+      </View>
+      <View style={[styles.heroLegend, row]}>
+        {parts.map((p) => (
+          <View key={p.key} style={[styles.legendItem, row]}>
+            <View style={[styles.legendDot, { backgroundColor: p.color }]} />
+            <Text style={styles.legendText} numberOfLines={1}>
+              {th(`targets.${p.key}` as 'targets.protein')} {p.g !== undefined ? `${p.g}g` : '—'}
+            </Text>
+          </View>
+        ))}
+      </View>
+    </View>
+  );
+}
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   const { text } = useScanLang();
@@ -372,6 +429,15 @@ export default function ProfileScreen() {
 }
 
 const styles = StyleSheet.create({
+  hero: { borderRadius: radius.xl, padding: spacing.xl, gap: spacing.md, overflow: 'hidden', backgroundColor: colors.primary, ...shadow },
+  heroTop: { alignItems: 'center', justifyContent: 'space-between', gap: spacing.md },
+  heroLabel: { color: colors.primarySoft, fontSize: 14, lineHeight: 20, fontWeight: '600' },
+  heroValue: { color: colors.onPrimary, fontSize: 30, lineHeight: 38, fontWeight: '800', fontVariant: ['tabular-nums'], flexShrink: 1 },
+  heroBar: { height: 10, borderRadius: 5, overflow: 'hidden', backgroundColor: 'rgba(255,255,255,0.18)' },
+  heroLegend: { justifyContent: 'space-between', gap: spacing.sm },
+  legendItem: { alignItems: 'center', gap: 6, flexShrink: 1 },
+  legendDot: { width: 10, height: 10, borderRadius: 5 },
+  legendText: { color: colors.onPrimary, fontSize: 13, lineHeight: 18, fontWeight: '700', fontVariant: ['tabular-nums'] },
   section: { gap: spacing.sm },
   banner: { alignItems: 'center', gap: spacing.md },
   card: { gap: spacing.md },

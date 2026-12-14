@@ -73,6 +73,8 @@ const S = {
   'q.ate_all.half': { en: 'About half', ar: 'حوالي النصف' },
   'q.ate_all.quarter': { en: 'About ¼', ar: 'حوالي ¼' },
   'review.title': { en: 'Check your meal', ar: 'راجع وجبتك' },
+  'review.aiEstimate': { en: 'AI estimate', ar: 'تقدير ذكي' },
+  'review.detected': { en: 'Detected foods', ar: 'الأطعمة المكتشفة' },
   'review.name': { en: 'Meal name', ar: 'اسم الوجبة' },
   'review.estimate': { en: 'Estimate, not exact', ar: 'تقدير وليس قيمة دقيقة' },
   'review.range': { en: 'Likely between {min} and {max} kcal', ar: 'غالبًا بين {min} و{max} سعرة' },

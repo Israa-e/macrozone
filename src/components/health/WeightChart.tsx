@@ -13,6 +13,8 @@ type Props = {
   /** Spoken description for screen readers. */
   summary: string;
   formatDay: (iso: string) => string;
+  /** Draws a dashed goal line with its label when the goal sits inside (or near) the plotted range. */
+  goal?: { kg: number; label: string };
 };
 
 const GUTTER = 44; // room for the value labels, so they can never cover a data point
@@ -49,7 +51,7 @@ const smooth = (p: Pt[]): string => {
  * A smooth area line chart drawn with react-native-svg. Time always runs left to right, also in Arabic: that is how
  * charts are read in both languages, so the chart keeps its direction while the text around it mirrors.
  */
-export default function WeightChart({ entries, height = 190, summary, formatDay }: Props) {
+export default function WeightChart({ entries, height = 190, summary, formatDay, goal }: Props) {
   const [width, setWidth] = useState(0);
   const onLayout = (e: LayoutChangeEvent) => setWidth(e.nativeEvent.layout.width);
   const pts = thin(entries);
@@ -57,6 +59,13 @@ export default function WeightChart({ entries, height = 190, summary, formatDay 
   const kgs = pts.map((p) => p.kg);
   let min = Math.min(...kgs);
   let max = Math.max(...kgs);
+  // The goal line only joins the scale when it is close to the data, so a far-away goal never flattens the curve.
+  const span = Math.max(max - min, 1);
+  const goalNear = goal !== undefined && goal.kg >= min - span && goal.kg <= max + span;
+  if (goalNear && goal) {
+    min = Math.min(min, goal.kg);
+    max = Math.max(max, goal.kg);
+  }
   if (max - min < 1) {
     min -= 0.5;
     max += 0.5;
@@ -73,6 +82,7 @@ export default function WeightChart({ entries, height = 190, summary, formatDay 
   const last = pos[pos.length - 1];
   const base = PAD.top + innerH;
   const area = pos.length > 1 ? `${line} L${last.x.toFixed(1)} ${base} L${pos[0].x.toFixed(1)} ${base} Z` : '';
+  const goalY = goalNear && goal ? PAD.top + (1 - (goal.kg - min) / (max - min)) * innerH : null;
   const dotR = pts.length > 40 ? 0 : pts.length > 20 ? 3 : 4.5;
 
   return (
@@ -90,23 +100,29 @@ export default function WeightChart({ entries, height = 190, summary, formatDay 
               {[0, 0.5, 1].map((f) => (
                 <Line key={f} x1={PAD.left} x2={width - PAD.right} y1={PAD.top + f * innerH} y2={PAD.top + f * innerH} stroke={colors.border} strokeWidth={1} strokeDasharray='4 6' />
               ))}
+              {goalY !== null && <Line x1={PAD.left} x2={width - PAD.right} y1={goalY} y2={goalY} stroke={colors.primaryBright} strokeWidth={1.5} strokeDasharray='5 5' />}
               {area !== '' && <Path d={area} fill='url(#wcArea)' />}
-              <Path d={line} stroke={colors.primaryBright} strokeWidth={3.5} strokeLinecap='round' strokeLinejoin='round' fill='none' />
+              <Path d={line} stroke={colors.primary} strokeWidth={3.5} strokeLinecap='round' strokeLinejoin='round' fill='none' />
               <G>
                 {dotR > 0 &&
                   pos.slice(0, -1).map((p, i) => <Circle key={i} cx={p.x} cy={p.y} r={dotR} fill={colors.surface} stroke={colors.primaryBright} strokeWidth={2.5} />)}
-                <Circle cx={last.x} cy={last.y} r={9} fill={colors.accent} opacity={0.35} />
-                <Circle cx={last.x} cy={last.y} r={5.5} fill={colors.accent} stroke={colors.surface} strokeWidth={2.5} />
+                <Circle cx={last.x} cy={last.y} r={9} fill={colors.mint} opacity={0.35} />
+                <Circle cx={last.x} cy={last.y} r={5.5} fill={colors.mint} stroke={colors.surface} strokeWidth={2.5} />
               </G>
             </Svg>
           </Animated.View>
         )}
         <Text style={[typography.caption, styles.axis, { top: PAD.top - 10 }]}>{max.toFixed(1)}</Text>
         <Text style={[typography.caption, styles.axis, { top: PAD.top + innerH - 10 }]}>{min.toFixed(1)}</Text>
+        {goalY !== null && goal && (
+          <View style={[styles.goalTag, { top: Math.min(goalY + 4, height - 28), right: PAD.right }]} pointerEvents='none'>
+            <Text style={styles.goalText}>{goal.label}</Text>
+          </View>
+        )}
       </View>
       <View style={[styles.dates, { paddingLeft: PAD.left - 8 }]}>
         <Text style={typography.caption}>{formatDay(pts[0].at)}</Text>
-        <Text style={typography.caption}>{formatDay(pts[pts.length - 1].at)}</Text>
+        <Text style={[typography.caption, { color: colors.primary, fontWeight: '700' }]}>{formatDay(pts[pts.length - 1].at)}</Text>
       </View>
     </View>
   );
@@ -116,5 +132,7 @@ const styles = StyleSheet.create({
   // Out of flow, so the drawing can never widen the container it is measured from.
   layer: { position: 'absolute', left: 0, top: 0 },
   axis: { position: 'absolute', left: 0, width: GUTTER - 8, textAlign: 'right', fontVariant: ['tabular-nums'] },
+  goalTag: { position: 'absolute', backgroundColor: colors.primarySoft, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 2 },
+  goalText: { color: colors.primary, fontSize: 12, lineHeight: 18, fontWeight: '700', fontVariant: ['tabular-nums'] },
   dates: { flexDirection: 'row', justifyContent: 'space-between', marginTop: spacing.xs, paddingRight: 4 },
 });

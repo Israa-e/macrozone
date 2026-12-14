@@ -96,7 +96,7 @@ const dist = (t: readonly { pageX: number; pageY: number }[]) => Math.hypot(t[0]
 
 /** The touch area: one finger turns the body, two fingers zoom. Shows one body or several side by side. */
 export default function AvatarViewport({ shapes, cam, height = 360, detail = 'high' }: Props) {
-  const { tb } = useScanLang();
+  const { tb, rtl } = useScanLang();
   const [width, setWidth] = useState(0);
   const camRef = useRef(cam);
   useEffect(() => {
@@ -157,6 +157,9 @@ export default function AvatarViewport({ shapes, cam, height = 360, detail = 'hi
       onAccessibilityAction={(e) => cam.zoomBy(e.nativeEvent.actionName === 'increment' ? 1.25 : 0.8)}
       {...pan.panHandlers}
     >
+      <View style={[styles.previewPill, rtl ? { right: spacing.lg } : { left: spacing.lg }]} pointerEvents='none'>
+        <Text style={styles.previewText}>{tb('av.preview3d')}</Text>
+      </View>
       {width > 0 && (
         <View style={styles.row} pointerEvents='none'>
           {shapes.map((s, i) => (
@@ -202,9 +205,11 @@ export function AvatarControls({ cam }: { cam: CamApi }) {
 const styles = StyleSheet.create({
   stage: { backgroundColor: colors.lavenderSoft, borderRadius: radius.xl, borderWidth: 0, borderColor: colors.border, overflow: 'hidden', justifyContent: 'center' },
   row: { flexDirection: 'row' },
+  previewPill: { position: 'absolute', top: spacing.lg, zIndex: 1, backgroundColor: colors.surface, borderRadius: radius.pill, paddingHorizontal: 12, paddingVertical: 4 },
+  previewText: { color: colors.lavenderText, fontSize: 13, lineHeight: 18, fontWeight: '700' },
   label: { textAlign: 'center', paddingBottom: 4 },
   controls: { gap: spacing.sm },
-  btn: { flex: 1, minHeight: 44, borderRadius: radius.md, backgroundColor: colors.sageLight, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 8 },
+  btn: { flex: 1, minHeight: 44, borderRadius: radius.pill, backgroundColor: colors.sageLight, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 8 },
   btnActive: { backgroundColor: colors.primary },
   btnText: { color: colors.primary, fontWeight: '600', fontSize: 14 },
 });

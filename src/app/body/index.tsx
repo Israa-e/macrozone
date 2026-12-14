@@ -83,7 +83,9 @@ function Body() {
               key={k}
               tone={(['teal', 'coral', 'lavender'] as const)[i]}
               label={measureName(lang, k)}
-              note={c.latest ? `${c.previous ? describeChange(tb, c.diffCm) : tb('hist.noPrevious')}` : tb('body.notRecorded')}
+              note={c.latest ? (c.previous && c.diffCm !== 0 ? undefined : c.previous ? describeChange(tb, c.diffCm) : tb('hist.noPrevious')) : tb('body.notRecorded')}
+              diff={c.diffCm}
+              diffLabel={describeChange(tb, c.diffCm)}
               value={c.latest ? `${LRM}${c.latest.value.toFixed(1)} ${tb('cm')}` : tb('none')}
             />
           );
@@ -112,7 +114,7 @@ function Body() {
         </Card>
       )}
 
-      <Button title={tb('body.start')} icon='add' onPress={() => router.push('/body/session')} />
+      <Button title={tb('body.start')} icon='add' variant='accent' onPress={() => router.push('/body/session')} />
       <Button title={tb('body.avatar')} icon='cube-outline' variant='secondary' onPress={() => router.push('/body/avatar')} />
       <Button title={tb('body.goalLink')} icon='flag-outline' variant='secondary' onPress={() => router.push('/body/goal')} />
       <View style={[styles.two, row]}>
