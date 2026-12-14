@@ -6,7 +6,7 @@ import Button from './Button';
 import Field from './Field';
 import { useScanLang } from '@/components/scan/ScanLang';
 import { MealEdit, updateMeal } from '@/storage/meals';
-import { spacing } from '@/styles/global';
+import { colors, spacing } from '@/styles/global';
 import { parseNumber } from '@/utils/macros';
 
 type Props = {
@@ -76,9 +76,9 @@ function EditForm({ meal, onClose, onSaved }: Omit<Props, 'visible'>) {
       <Field label={ta('add.name')} value={name} onChangeText={setName} error={errors.name} maxLength={60} />
       <Field label={ta('add.calories')} suffix={ta('common.kcal')} keyboardType='numeric' value={calories} onChangeText={setCalories} error={errors.calories} />
       <View style={[styles.row, row]}>
-        <View style={styles.col}><Field label={ta('macro.protein')} suffix={ta('common.g')} keyboardType='decimal-pad' value={protein} onChangeText={setProtein} error={errors.protein} /></View>
-        <View style={styles.col}><Field label={ta('macro.carbs')} suffix={ta('common.g')} keyboardType='decimal-pad' value={carbs} onChangeText={setCarbs} error={errors.carbs} /></View>
-        <View style={styles.col}><Field label={ta('macro.fat')} suffix={ta('common.g')} keyboardType='decimal-pad' value={fat} onChangeText={setFat} error={errors.fat} /></View>
+        <View style={styles.col}><Field label={ta('macro.protein')} dot={colors.protein} suffix={ta('common.g')} keyboardType='decimal-pad' value={protein} onChangeText={setProtein} error={errors.protein} /></View>
+        <View style={styles.col}><Field label={ta('macro.carbs')} dot={colors.carbs} suffix={ta('common.g')} keyboardType='decimal-pad' value={carbs} onChangeText={setCarbs} error={errors.carbs} /></View>
+        <View style={styles.col}><Field label={ta('macro.fat')} dot={colors.fat} suffix={ta('common.g')} keyboardType='decimal-pad' value={fat} onChangeText={setFat} error={errors.fat} /></View>
       </View>
       <Button title={ta('common.save')} icon='checkmark' onPress={save} loading={saving} />
       <Button title={ta('common.cancel')} variant='ghost' onPress={onClose} />

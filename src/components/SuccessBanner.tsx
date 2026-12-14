@@ -1,4 +1,5 @@
-import { StyleSheet, Text } from 'react-native';
+import { StyleSheet } from 'react-native';
+import Text from '@/components/Text';
 import Animated, { ZoomIn } from 'react-native-reanimated';
 import { CelebrateScene } from '@/components/art/Scenes';
 import { useScanLang } from '@/components/scan/ScanLang';

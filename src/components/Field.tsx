@@ -1,6 +1,8 @@
 import { ComponentRef, Ref, useState } from 'react';
-import { StyleSheet, Text, TextInput, TextInputProps, View } from 'react-native';
+import { StyleSheet, TextInput, TextInputProps, View } from 'react-native';
+import Text from '@/components/Text';
 import { useScanLang } from '@/components/scan/ScanLang';
+import { fontFamilyFor } from '@/styles/fonts';
 import { colors, radius, spacing, typography } from '@/styles/global';
 
 export type FieldInput = ComponentRef<typeof TextInput>;
@@ -9,21 +11,26 @@ type Props = TextInputProps & {
   label: string;
   error?: string;
   suffix?: string;
+  /** Small coloured dot before the label (macro colour). */
+  dot?: string;
   ref?: Ref<FieldInput>;
 };
 
-export default function Field({ label, error, suffix, style, ref, ...props }: Props) {
-  const { row, text } = useScanLang();
+export default function Field({ label, error, suffix, dot, style, ref, ...props }: Props) {
+  const { row, text, rtl } = useScanLang();
   const [focused, setFocused] = useState(false);
   return (
     <View style={styles.wrap}>
-      <Text style={[typography.label, text]}>{label}</Text>
+      <View style={[styles.labelRow, row]}>
+        {dot && <View style={[styles.dotMark, { backgroundColor: dot }]} />}
+        <Text style={[typography.label, text]}>{label}</Text>
+      </View>
       <View style={[styles.inputWrap, row, focused && styles.focused, !!error && styles.errorBorder]}>
         <TextInput
           ref={ref}
           {...props}
           accessibilityLabel={label}
-          style={[styles.input, text, style]}
+          style={[styles.input, text, { fontFamily: fontFamilyFor(rtl, '400') }, style]}
           placeholderTextColor={colors.textSecondary}
           cursorColor={colors.primary}
           selectionColor={colors.primaryBright}
@@ -45,10 +52,12 @@ export default function Field({ label, error, suffix, style, ref, ...props }: Pr
 
 const styles = StyleSheet.create({
   wrap: { gap: 6 },
+  labelRow: { alignItems: 'center', gap: 6 },
+  dotMark: { width: 8, height: 8, borderRadius: 4 },
   inputWrap: {
     alignItems: 'center',
     backgroundColor: colors.surface,
-    borderRadius: radius.md,
+    borderRadius: radius.pill,
     borderWidth: 2,
     borderColor: colors.border,
     paddingHorizontal: spacing.lg,

@@ -89,7 +89,7 @@ const H = {
   'profile.saved': { en: 'Profile saved', ar: 'تم حفظ الملف' },
   'profile.saveFailed': { en: "Couldn't save your profile. Please try again.", ar: 'تعذّر حفظ ملفك. حاول مرة أخرى.' },
   'profile.invalid': { en: "We couldn't read your saved profile, so please enter it again. Your meals and weight history are not affected.", ar: 'تعذّرت قراءة ملفك المحفوظ، يرجى إدخاله من جديد. وجباتك وسجل وزنك لم يتأثرا.' },
-  'profile.future': { en: 'Your profile was saved by a newer version of MacroZone. Update the app to edit it.', ar: 'حُفظ ملفك بنسخة أحدث من MacroZone. حدّث التطبيق لتعديله.' },
+  'profile.future': { en: 'Your profile was saved by a newer version of Nomi. Update the app to edit it.', ar: 'حُفظ ملفك بنسخة أحدث من نومي. حدّث التطبيق لتعديله.' },
 
   'weight.title': { en: 'Weight', ar: 'الوزن' },
   'weight.subtitle': { en: 'Track your progress over time', ar: 'تابع تقدمك مع الوقت' },

@@ -1,4 +1,5 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import Text from '@/components/Text';
 import { CompareRow } from '@/body/measurements';
 import { useScanLang } from '@/components/scan/ScanLang';
 import { measureName } from '@/i18n/body';

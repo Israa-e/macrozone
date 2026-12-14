@@ -1,5 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
-import { ActivityIndicator, StyleSheet, Text } from 'react-native';
+import { ActivityIndicator, StyleSheet } from 'react-native';
+import Text from '@/components/Text';
 import PressableScale from './PressableScale';
 import { useScanLang } from '@/components/scan/ScanLang';
 import { colors, radius, spacing } from '@/styles/global';

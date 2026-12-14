@@ -1,5 +1,6 @@
 import { Suspense, lazy, useEffect } from 'react';
-import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import Text from '@/components/Text';
 import { Detail } from '@/body/avatar';
 import { Layout, ViewerBody } from '@/body/viewerProtocol';
 import { useScanLang } from '@/components/scan/ScanLang';

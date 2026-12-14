@@ -5,7 +5,7 @@ type Entry = { en: string; ar: string };
 /** Scanner UI strings. Placeholders look like {name}. */
 const S = {
   'scan.title': { en: 'Scan a meal', ar: 'مسح وجبة' },
-  'scan.subtitle': { en: 'Take a photo and MacroZone helps you estimate it', ar: 'صوّر وجبتك وسيساعدك MacroZone على تقديرها' },
+  'scan.subtitle': { en: 'Take a photo and Nomi helps you estimate it', ar: 'صوّر وجبتك وسيساعدك نومي على تقديرها' },
   'scan.disclaimer': { en: 'Photos give estimates, not exact calories. You confirm everything before saving.', ar: 'الصور تعطي تقديرات وليست سعرات دقيقة. أنت تؤكد كل شيء قبل الحفظ.' },
   'scan.takePhoto': { en: 'Take a photo', ar: 'التقط صورة' },
   'scan.chooseGallery': { en: 'Choose from gallery', ar: 'اختر من المعرض' },
@@ -17,7 +17,7 @@ const S = {
   'perm.openSettings': { en: 'Open Settings', ar: 'فتح الإعدادات' },
   'photo.failed': { en: "Couldn't prepare the photo. Try another one.", ar: 'تعذّر تجهيز الصورة. جرّب صورة أخرى.' },
   'consent.title': { en: 'Send this photo for analysis?', ar: 'إرسال هذه الصورة للتحليل؟' },
-  'consent.body': { en: "The photo is sent through your MacroZone server to Google's Gemini service to recognise the food. MacroZone does not save it. On Google's free tier, submitted content may be used to improve Google products.", ar: 'تُرسل الصورة عبر خادم MacroZone الخاص بك إلى خدمة Gemini من Google للتعرف على الطعام. لا يحفظها MacroZone. في الخطة المجانية من Google قد يُستخدم المحتوى المرسل لتحسين منتجات Google.' },
+  'consent.body': { en: "The photo is sent through your Nomi server to Google's Gemini service to recognise the food. Nomi does not save it. On Google's free tier, submitted content may be used to improve Google products.", ar: 'تُرسل الصورة عبر خادم نومي الخاص بك إلى خدمة Gemini من Google للتعرف على الطعام. لا يحفظها نومي. في الخطة المجانية من Google قد يُستخدم المحتوى المرسل لتحسين منتجات Google.' },
   'consent.agree': { en: 'I agree to send this photo', ar: 'أوافق على إرسال هذه الصورة' },
   'consent.analyze': { en: 'Analyze photo', ar: 'تحليل الصورة' },
   'analyzing.title': { en: 'Looking at your meal…', ar: 'نتعرف على وجبتك…' },
@@ -26,7 +26,7 @@ const S = {
   'err.title': { en: "Couldn't analyze the photo", ar: 'تعذّر تحليل الصورة' },
   'err.QUOTA_EXHAUSTED': { en: 'The free AI quota is used up for now. Add the meal manually.', ar: 'انتهت حصة الذكاء الاصطناعي المجانية حاليًا. أضف الوجبة يدويًا.' },
   'err.RATE_LIMITED': { en: 'The AI service is busy. Wait a minute, or add the meal manually.', ar: 'الخدمة مشغولة. انتظر دقيقة أو أضف الوجبة يدويًا.' },
-  'err.NETWORK': { en: "Can't reach the MacroZone server right now. Check your internet connection and try again. If it keeps happening, add the meal manually.", ar: 'تعذّر الوصول إلى خادم MacroZone حاليًا. تحقق من اتصالك بالإنترنت وحاول مرة أخرى. وإن استمرت المشكلة فأضف الوجبة يدويًا.' },
+  'err.NETWORK': { en: "Can't reach the Nomi server right now. Check your internet connection and try again. If it keeps happening, add the meal manually.", ar: 'تعذّر الوصول إلى خادم نومي حاليًا. تحقق من اتصالك بالإنترنت وحاول مرة أخرى. وإن استمرت المشكلة فأضف الوجبة يدويًا.' },
   'err.TIMEOUT': { en: 'The server is taking too long, maybe because it is waking up. Please try again in a moment.', ar: 'الخادم يستغرق وقتًا طويلًا، وربما لأنه يستيقظ. حاول مرة أخرى بعد قليل.' },
   'err.NO_SERVER': { en: 'Meal scanning is not available in this version of the app. You can still add meals manually.', ar: 'مسح الوجبات غير متاح في هذه النسخة من التطبيق. ما زال بإمكانك إضافة الوجبات يدويًا.' },
   'err.generic': { en: 'Something went wrong. You can try again or add the meal manually.', ar: 'حدث خطأ ما. حاول مرة أخرى أو أضف الوجبة يدويًا.' },

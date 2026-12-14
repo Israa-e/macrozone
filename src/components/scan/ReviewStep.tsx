@@ -1,4 +1,5 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import Text from '@/components/Text';
 import IngredientRow from './IngredientRow';
 import { useScanLang } from './ScanLang';
 import Button from '@/components/Button';

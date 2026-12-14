@@ -2,6 +2,7 @@ import Button from '@/components/Button';
 import EmptyState from '@/components/EmptyState';
 import LoadingView from '@/components/LoadingView';
 import MealItem from '@/components/MealItem';
+import { TAB_BAR_SPACE } from '@/components/AppTabBar';
 import Screen from '@/components/Screen';
 import ScreenHeader from '@/components/ScreenHeader';
 import ConfirmDialog from '@/components/ConfirmDialog';
@@ -14,7 +15,8 @@ import { getTotals } from '@/utils/macros';
 import * as Haptics from 'expo-haptics';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
+import Text from '@/components/Text';
 
 export default function AllMealsScreen() {
   const { ta, lang, row, text } = useScanLang();
@@ -29,7 +31,7 @@ export default function AllMealsScreen() {
   };
 
   return (
-    <Screen>
+    <Screen bottomInset={TAB_BAR_SPACE}>
       <ScreenHeader
         title={ta('meals.title')}
         subtitle={meals.length ? (meals.length === 1 ? ta('meals.count1') : ta('meals.count', { n: meals.length })) : undefined}

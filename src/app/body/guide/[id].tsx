@@ -1,6 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import Text from '@/components/Text';
 import { BREATHING_LABEL, Guide, L, guideById } from '@/body/guide';
 import BodyIllustration from '@/components/body/BodyIllustration';
 import { LangChip, goBack } from '@/components/body/shared';

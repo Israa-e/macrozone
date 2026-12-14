@@ -1,5 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import Text from '@/components/Text';
 import Card, { Tone } from '@/components/Card';
 import { useScanLang } from '@/components/scan/ScanLang';
 import { colors, radius, spacing, typography } from '@/styles/global';

@@ -1,4 +1,5 @@
-import { Modal, StyleSheet, Text, View } from 'react-native';
+import { Modal, StyleSheet, View } from 'react-native';
+import Text from '@/components/Text';
 import Animated, { FadeIn, FadeOut, ZoomIn } from 'react-native-reanimated';
 import Button from './Button';
 import Mascot from '@/components/art/Mascot';

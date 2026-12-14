@@ -1,7 +1,8 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useEffect, useState } from 'react';
 import { Ionicons } from '@expo/vector-icons';
-import { Alert, StyleSheet, Switch, Text, View } from 'react-native';
+import { Alert, StyleSheet, Switch, View } from 'react-native';
+import Text from '@/components/Text';
 import Card from './Card';
 import { useScanLang } from '@/components/scan/ScanLang';
 import { colors, radius, spacing, typography } from '@/styles/global';
@@ -33,7 +34,7 @@ export default function ReminderToggle() {
         if (!granted) {
           Alert.alert(
             ar ? 'الإشعارات متوقفة' : 'Notifications are off',
-            ar ? 'اسمح بإشعارات ماكرو زون من إعدادات جهازك لتصلك تذكيرات الوجبات.' : 'Allow notifications for MacroZone in your device settings to get meal reminders.',
+            ar ? 'اسمح بإشعارات نومي من إعدادات جهازك لتصلك تذكيرات الوجبات.' : 'Allow notifications for Nomi in your device settings to get meal reminders.',
           );
           return;
         }

@@ -1,6 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
+import Text from '@/components/Text';
 import { GUIDES, PREP } from '@/body/guide';
 import { LangChip, goBack } from '@/components/body/shared';
 import Card from '@/components/Card';

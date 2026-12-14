@@ -3,6 +3,7 @@ import CopyButton from '@/components/CopyButton';
 import EmptyState from '@/components/EmptyState';
 import LoadingView from '@/components/LoadingView';
 import MacroProgress from '@/components/MacroProgress';
+import { TAB_BAR_SPACE } from '@/components/AppTabBar';
 import Screen from '@/components/Screen';
 import ScanPromo from '@/components/ScanPromo';
 import ShareButton from '@/components/ShareButton';
@@ -20,7 +21,8 @@ import { formatToday } from '@/i18n/app';
 import { colors, spacing, typography } from '@/styles/global';
 import { filterToday } from '@/utils/dates';
 import { getTotals } from '@/utils/macros';
-import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { StyleSheet, useWindowDimensions, View } from 'react-native';
+import Text from '@/components/Text';
 
 export default function HomeScreen() {
   const { ta, lang, row, text } = useScanLang();
@@ -37,11 +39,11 @@ export default function HomeScreen() {
   const greeting = h < 12 ? ta('greet.morning') : h < 18 ? ta('greet.afternoon') : ta('greet.evening');
 
   return (
-    <Screen>
+    <Screen bottomInset={TAB_BAR_SPACE}>
       <View style={[styles.bar, row]}>
         <View style={[styles.brand, row]}>
           <Mascot size={46} float />
-          {!compact && <Text style={styles.wordmark} numberOfLines={1}>MacroZone</Text>}
+          {!compact && <Text style={styles.wordmark} numberOfLines={1}>Nomi</Text>}
         </View>
         <View style={[styles.tools, row]}>
           <LangChip />

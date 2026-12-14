@@ -1,6 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
+import Text from '@/components/Text';
 import { GuideId, guideForKey } from '@/body/guide';
 import { MeasureKey, addDays, parseDay, toDay, validateDay } from '@/body/measurements';
 import Field from '@/components/Field';

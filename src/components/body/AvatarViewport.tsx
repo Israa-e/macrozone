@@ -1,6 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { PanResponder, Pressable, StyleSheet, Text, View, LayoutChangeEvent } from 'react-native';
+import { PanResponder, Pressable, StyleSheet, View, LayoutChangeEvent } from 'react-native';
+import Text from '@/components/Text';
 import {
   Camera,
   DEFAULT_CAMERA,

@@ -3,6 +3,7 @@ import Card from '@/components/Card';
 import Field, { FieldInput } from '@/components/Field';
 import LoadingView from '@/components/LoadingView';
 import ReminderToggle from '@/components/ReminderToggle';
+import { TAB_BAR_SPACE } from '@/components/AppTabBar';
 import Screen from '@/components/Screen';
 import ScreenHeader from '@/components/ScreenHeader';
 import SuccessBanner from '@/components/SuccessBanner';
@@ -11,14 +12,14 @@ import { useHealth } from '@/hooks/useHealth';
 import { currentAndPrevious } from '@/health/weight';
 import { DEFAULT_GOALS, Goals, resetGoals, saveGoals } from '@/storage/goals';
 import { useScanLang } from '@/components/scan/ScanLang';
-import { LangChip } from '@/components/body/shared';
 import Mascot from '@/components/art/Mascot';
-import { colors, spacing, typography } from '@/styles/global';
+import { colors, radius, spacing, typography } from '@/styles/global';
 import { parseNumber } from '@/utils/macros';
 import * as Haptics from 'expo-haptics';
 import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { Alert, Keyboard, StyleSheet, Text, View } from 'react-native';
+import { Alert, Keyboard, Pressable, StyleSheet, View } from 'react-native';
+import Text from '@/components/Text';
 
 type Key = keyof Goals;
 type Form = Record<Key, string>;
@@ -260,7 +261,7 @@ function Line({ label, value, strong }: { label: string; value: string; strong?:
 }
 
 export default function SettingsScreen() {
-  const { ta, text } = useScanLang();
+  const { ta, text, lang, setLang } = useScanLang();
   const { goals, loaded } = useGoals();
   const health = useHealth();
   // With a profile, the daily goals are produced from it (automatic or manual), so the plain goals form would be a
@@ -268,7 +269,7 @@ export default function SettingsScreen() {
   const hasProfile = health.snap?.profile.status === 'ok';
 
   return (
-    <Screen>
+    <Screen bottomInset={TAB_BAR_SPACE}>
       <ScreenHeader title={ta('set.title')} subtitle={ta('set.subtitle')} right={<Mascot size={64} float mood='wink' />} />
 
       <ProfileSection health={health} />
@@ -279,7 +280,13 @@ export default function SettingsScreen() {
         <Text style={[typography.heading, text]}>{ta('set.language')}</Text>
         <Card style={styles.langCard}>
           <Text style={[typography.caption, text, { flex: 1 }]}>{ta('set.languageBody')}</Text>
-          <LangChip />
+          <View style={styles.seg}>
+            {(['ar', 'en'] as const).map((l) => (
+              <Pressable key={l} onPress={() => setLang(l)} accessibilityRole='button' accessibilityState={{ selected: lang === l }} style={[styles.segItem, lang === l && styles.segOn]}>
+                <Text style={[styles.segText, lang === l && styles.segTextOn]}>{l === 'ar' ? 'العربية' : 'English'}</Text>
+              </Pressable>
+            ))}
+          </View>
         </Card>
       </View>
       <View style={styles.section}>
@@ -296,5 +303,10 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', gap: spacing.md },
   col: { flex: 1 },
   line: { alignItems: 'center', gap: spacing.md },
+  seg: { flexDirection: 'row', backgroundColor: colors.background, borderRadius: radius.pill, padding: 3 },
+  segItem: { paddingVertical: 8, paddingHorizontal: spacing.md, borderRadius: radius.pill },
+  segOn: { backgroundColor: colors.primary },
+  segText: { fontSize: 13, lineHeight: 18, fontWeight: '700', color: colors.textSecondary },
+  segTextOn: { color: colors.onPrimary },
   langCard: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
 });

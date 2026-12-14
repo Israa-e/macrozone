@@ -1,6 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
+import Text from '@/components/Text';
 import EmptyState from './EmptyState';
 import MealItem from './MealItem';
 import PressableScale from './PressableScale';
@@ -25,7 +26,7 @@ export default function TodayMeals({ meals, hasHistory, onDelete }: Props) {
       <View style={[styles.head, row]}>
         <Text style={[typography.title, styles.title, text]} accessibilityRole='header'>{ta('meals.today')}</Text>
         <PressableScale onPress={() => router.push('/add-meal')} accessibilityRole='button' accessibilityLabel={ta('meals.addCta')} style={[styles.add, row]} to={0.94}>
-          <Ionicons name='add' size={18} color={colors.onAccent} />
+          <Ionicons name='add' size={18} color={colors.primary} />
           <Text style={styles.addText}>{ta('common.add')}</Text>
         </PressableScale>
       </View>
@@ -57,8 +58,8 @@ const styles = StyleSheet.create({
   wrap: { gap: spacing.md },
   head: { justifyContent: 'space-between', alignItems: 'center', gap: spacing.sm },
   title: { fontSize: 22, lineHeight: 30, flexShrink: 1 },
-  add: { alignItems: 'center', gap: 4, backgroundColor: colors.accent, borderRadius: radius.pill, paddingVertical: 8, paddingHorizontal: spacing.lg },
-  addText: { color: colors.onAccent, fontWeight: '800', fontSize: 14, lineHeight: 20 },
+  add: { alignItems: 'center', gap: 4, backgroundColor: colors.primarySoft, borderRadius: radius.pill, paddingVertical: 8, paddingHorizontal: spacing.lg },
+  addText: { color: colors.primary, fontWeight: '800', fontSize: 14, lineHeight: 20 },
   more: { alignSelf: 'center', paddingVertical: spacing.sm },
   link: { color: colors.primary, fontWeight: '800', fontSize: 14, lineHeight: 20 },
 });

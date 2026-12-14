@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "MacroZone",
+    "name": "Nomi",
     "slug": "macrozone",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -26,8 +26,8 @@
       [
         "expo-image-picker",
         {
-          "cameraPermission": "MacroZone uses the camera so you can photograph a meal to estimate its nutrition.",
-          "photosPermission": "MacroZone reads a photo you choose so it can estimate a meal's nutrition."
+          "cameraPermission": "Nomi uses the camera so you can photograph a meal to estimate its nutrition.",
+          "photosPermission": "Nomi reads a photo you choose so it can estimate a meal's nutrition."
         }
       ],
       [

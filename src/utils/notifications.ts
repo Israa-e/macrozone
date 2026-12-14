@@ -20,7 +20,7 @@ export const scheduleMealReminders = async () => {
 
   await Notifications.scheduleNotificationAsync({
     content: {
-      title: 'MacroZone',
+      title: 'Nomi',
       body: "Don't forget to log your lunch!",
     },
     trigger: {
@@ -32,7 +32,7 @@ export const scheduleMealReminders = async () => {
 
   await Notifications.scheduleNotificationAsync({
     content: {
-      title: 'MacroZone',
+      title: 'Nomi',
       body: 'Time to log your dinner!',
     },
     trigger: {

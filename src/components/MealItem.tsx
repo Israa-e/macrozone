@@ -1,7 +1,8 @@
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
+import Text from '@/components/Text';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import Card from './Card';
 import ConfirmDialog from './ConfirmDialog';
@@ -56,9 +57,9 @@ export default function MealItem({ id, name, calories, protein, carbs, fat, crea
           <View style={styles.info}>
             <Text style={[typography.heading, text]} numberOfLines={2}>{name}</Text>
             <View style={[styles.chips, row]}>
-              <Chip label='P' value={protein} color={colors.protein} />
-              <Chip label='C' value={carbs} color={colors.carbs} />
-              <Chip label='F' value={fat} color={colors.fat} />
+              <Chip label='P' value={protein} bg={colors.secondarySoft} fg={colors.secondaryText} />
+              <Chip label='C' value={carbs} bg={colors.accentSoft} fg={colors.accentText} />
+              <Chip label='F' value={fat} bg={colors.lavenderSoft} fg={colors.lavenderText} />
             </View>
           </View>
           <View style={styles.right}>
@@ -110,11 +111,10 @@ export default function MealItem({ id, name, calories, protein, carbs, fat, crea
   );
 }
 
-function Chip({ label, value, color }: { label: string; value: number; color: string }) {
+function Chip({ label, value, bg, fg }: { label: string; value: number; bg: string; fg: string }) {
   return (
-    <View style={styles.chip}>
-      <View style={[styles.dot, { backgroundColor: color }]} />
-      <Text style={[typography.caption, { fontVariant: ['tabular-nums'] }]}>{label} {value}</Text>
+    <View style={[styles.chip, { backgroundColor: bg }]}>
+      <Text style={[styles.chipText, { color: fg }]}>{label}{value}</Text>
     </View>
   );
 }
@@ -123,7 +123,7 @@ const styles = StyleSheet.create({
   card: { gap: spacing.md, padding: spacing.md },
   top: { alignItems: 'center', gap: spacing.md },
   info: { flex: 1, minWidth: 0, gap: 2 },
-  chips: { flexWrap: 'wrap', alignItems: 'center', columnGap: spacing.md, rowGap: 0 },
+  chips: { flexWrap: 'wrap', alignItems: 'center', columnGap: 6, rowGap: 4 },
   right: { alignItems: 'center', minWidth: 50 },
   cal: { fontSize: 22, lineHeight: 28, fontWeight: '800', color: colors.text, fontVariant: ['tabular-nums'] },
   bottom: { alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm },
@@ -133,6 +133,6 @@ const styles = StyleSheet.create({
   actions: { gap: spacing.sm },
   iconBtn: { width: 36, height: 36, borderRadius: 18, backgroundColor: colors.primarySoft, alignItems: 'center', justifyContent: 'center' },
   iconDanger: { backgroundColor: colors.alertLight },
-  chip: { flexDirection: 'row', alignItems: 'center', gap: 5 },
-  dot: { width: 8, height: 8, borderRadius: 4 },
+  chip: { borderRadius: radius.pill, paddingHorizontal: 10, paddingVertical: 1 },
+  chipText: { fontSize: 12, lineHeight: 20, fontWeight: '800', fontVariant: ['tabular-nums'] },
 });

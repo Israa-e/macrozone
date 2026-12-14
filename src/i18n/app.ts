@@ -108,11 +108,11 @@ const A = {
   'body.body': { en: 'Measurements, goals and your 3D avatar', ar: 'القياسات والأهداف ومجسّمك ثلاثي الأبعاد' },
 
   'set.title': { en: 'Settings', ar: 'الإعدادات' },
-  'set.subtitle': { en: 'Make MacroZone yours', ar: 'اجعل ماكرو زون لك' },
+  'set.subtitle': { en: 'Make Nomi yours', ar: 'اجعل نومي لك' },
   'set.profile': { en: 'Profile', ar: 'الملف الشخصي' },
   'set.profileBody': { en: 'Add your details to get a personalized calorie target and macro goals, and to track your weight.', ar: 'أضف بياناتك لتحصل على هدف سعرات وأهداف عناصر غذائية مخصصة ولتتبّع وزنك.' },
   'set.invalid': { en: 'Your saved profile could not be read, so please enter it again. Your meals and weight history are not affected.', ar: 'تعذّرت قراءة ملفك المحفوظ، يرجى إدخاله مجددًا. وجباتك وسجل وزنك لم يتأثرا.' },
-  'set.future': { en: 'Your profile was saved by a newer version of MacroZone. Update the app to edit it.', ar: 'حُفظ ملفك بنسخة أحدث من ماكرو زون. حدّث التطبيق لتعديله.' },
+  'set.future': { en: 'Your profile was saved by a newer version of Nomi. Update the app to edit it.', ar: 'حُفظ ملفك بنسخة أحدث من نومي. حدّث التطبيق لتعديله.' },
   'set.setup': { en: 'Set up profile', ar: 'إعداد الملف الشخصي' },
   'set.weightTracking': { en: 'Weight tracking', ar: 'تتبّع الوزن' },
   'set.bodyTracking': { en: 'Body measurements', ar: 'قياسات الجسم' },
@@ -153,7 +153,7 @@ const A = {
   'goal.maintain': { en: 'Maintain weight', ar: 'الحفاظ على الوزن' },
   'goal.gain': { en: 'Gain weight', ar: 'زيادة الوزن' },
 
-  'summary.title': { en: 'MacroZone Daily Summary', ar: 'ملخص ماكرو زون اليومي' },
+  'summary.title': { en: 'Nomi Daily Summary', ar: 'ملخص نومي اليومي' },
 } satisfies Record<string, Entry>;
 
 export type AppKey = keyof typeof A;

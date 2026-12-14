@@ -1,7 +1,8 @@
 import * as Haptics from 'expo-haptics';
 import { router } from 'expo-router';
 import { useRef, useState } from 'react';
-import { Keyboard, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Keyboard, Pressable, StyleSheet, View } from 'react-native';
+import Text from '@/components/Text';
 import Button from '@/components/Button';
 import Mascot from '@/components/art/Mascot';
 import Card from '@/components/Card';

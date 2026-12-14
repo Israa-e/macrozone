@@ -1,6 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
-import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { StyleSheet, useWindowDimensions, View } from 'react-native';
+import Text from '@/components/Text';
 import GradientBg from './GradientBg';
 import PressableScale from './PressableScale';
 import Mascot from '@/components/art/Mascot';

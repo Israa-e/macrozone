@@ -2,17 +2,19 @@ import Button from '@/components/Button';
 import Card from '@/components/Card';
 import Field, { FieldInput } from '@/components/Field';
 import SuccessBanner from '@/components/SuccessBanner';
+import { TAB_BAR_SPACE } from '@/components/AppTabBar';
 import Screen from '@/components/Screen';
 import ScreenHeader from '@/components/ScreenHeader';
 import { addMeal } from '@/storage/meals';
 import ScanPromo from '@/components/ScanPromo';
 import { useScanLang } from '@/components/scan/ScanLang';
-import { spacing, typography } from '@/styles/global';
+import { colors, spacing, typography } from '@/styles/global';
 import { parseNumber } from '@/utils/macros';
 import * as Haptics from 'expo-haptics';
 import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import Text from '@/components/Text';
 
 type Errors = Partial<Record<'name' | 'calories' | 'protein' | 'carbs' | 'fat', string>>;
 
@@ -89,7 +91,7 @@ export default function AddMealScreen() {
   const clearError = (k: keyof Errors) => setErrors((p) => ({ ...p, [k]: undefined }));
 
   return (
-    <Screen>
+    <Screen bottomInset={TAB_BAR_SPACE}>
       <ScreenHeader title={ta('add.title')} subtitle={ta('add.subtitle')} />
 
       <ScanPromo />
@@ -130,7 +132,7 @@ export default function AddMealScreen() {
           <View style={styles.col}>
             <Field
               ref={proteinRef}
-              label={ta('macro.protein')}
+              label={ta('macro.protein')} dot={colors.protein}
               placeholder='0'
               suffix={ta('common.g')}
               keyboardType='decimal-pad'
@@ -147,7 +149,7 @@ export default function AddMealScreen() {
           <View style={styles.col}>
             <Field
               ref={carbsRef}
-              label={ta('macro.carbs')}
+              label={ta('macro.carbs')} dot={colors.carbs}
               placeholder='0'
               suffix={ta('common.g')}
               keyboardType='decimal-pad'
@@ -164,7 +166,7 @@ export default function AddMealScreen() {
           <View style={styles.col}>
             <Field
               ref={fatRef}
-              label={ta('macro.fat')}
+              label={ta('macro.fat')} dot={colors.fat}
               placeholder='0'
               suffix={ta('common.g')}
               keyboardType='decimal-pad'

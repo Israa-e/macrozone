@@ -32,7 +32,7 @@ export const formatTime = (iso: string, lang: 'en' | 'ar' = 'en'): string =>
 /** Summary of the meals passed in (callers pass today's meals) against the daily goals. */
 export const buildSummary = (meals: Meal[], goals: Totals): string => {
   const t = getTotals(meals);
-  return `MacroZone Daily Summary\n\nCalories: ${t.calories} / ${goals.calories}\nProtein: ${t.protein}g / ${goals.protein}g\nCarbs: ${t.carbs}g / ${goals.carbs}g\nFat: ${t.fat}g / ${goals.fat}g\n\nMeals: ${meals.length} logged today`;
+  return `Nomi Daily Summary\n\nCalories: ${t.calories} / ${goals.calories}\nProtein: ${t.protein}g / ${goals.protein}g\nCarbs: ${t.carbs}g / ${goals.carbs}g\nFat: ${t.fat}g / ${goals.fat}g\n\nMeals: ${meals.length} logged today`;
 };
 
 export const getGreeting = (date = new Date()): string => {
