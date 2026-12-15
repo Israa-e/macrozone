@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { load } from './helpers.mjs';
 
-const { resolveAnalysis, MAX_ESTIMATES } = await load('nutrition/resolve');
+const { resolveAnalysis, estimateIngredient, MAX_ESTIMATES } = await load('nutrition/resolve');
 const { totalNutrients, calorieRange } = await load('nutrition/calc');
 
 const item = (nameEn, extra = {}) => ({ nameEn, confidence: 'medium', evidence: 'visible', portionHint: 'medium', isCompositeDish: false, ...extra });
@@ -50,4 +50,19 @@ test('a USDA or local match is never replaced by an estimate; only a few foods a
   assert.equal(r.ingredients[0].food.source, 'local', 'banana comes from the local table');
   assert.equal(calls.length, MAX_ESTIMATES);
   assert.equal(r.ingredients.filter((i) => i.needsValues).length, 2, 'the rest wait for the user');
+});
+
+test('estimateIngredient fills one row from the AI and keeps its grams', async () => {
+  const ing = {
+    id: 'x', name: 'pickled cucumber', grams: 50, gramsConfirmed: false,
+    per100g: { calories: 0, protein: 0, carbs: 0, fat: 0 },
+    food: { source: 'user', id: 'user-x', name: 'pickled cucumber' }, origin: 'detected', confidence: 'low', needsValues: true,
+  };
+  const ok = await estimateIngredient(ing, async () => ({ isFood: true, nameEn: 'Pickled cucumber', servingGrams: 50, calories: 8, protein: 0.3, carbs: 1.8, fat: 0.1, confidence: 'medium' }));
+  assert.equal(ok.needsValues, false);
+  assert.equal(ok.food.source, 'ai');
+  assert.equal(ok.grams, 50);
+  assert.ok(Math.abs(ok.per100g.calories - 16) < 1e-9);
+  assert.equal(await estimateIngredient(ing, async () => ({ isFood: false })), null);
+  await assert.rejects(estimateIngredient(ing, async () => { throw new Error('offline'); }));
 });

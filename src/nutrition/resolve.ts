@@ -59,6 +59,16 @@ const markFromAi = (ing: Ingredient, item: DetectedItem): Ingredient => ({
 });
 
 /**
+ * Fills in one ingredient's per-100 g values from an AI estimate of its name. Returns null when the AI
+ * says it is not a food (the user enters the values); rejects when the service itself fails.
+ */
+export async function estimateIngredient(ing: Ingredient, estimate: (name: string) => Promise<MealEstimate>): Promise<Ingredient | null> {
+  const s = aiSuggestion(await estimate(ing.name), ing.id);
+  if (!s) return null;
+  return { ...ing, per100g: s.per100g, food: { source: 'ai', id: `ai-${ing.id}`, name: s.name }, needsValues: false };
+}
+
+/**
  * Turns the AI's food list into editable ingredients. Order of preference for the numbers:
  *  1. dish template (regional composite dishes, all estimated),
  *  2. a real USDA record,
@@ -132,23 +142,10 @@ export async function resolveAnalysis(analysis: MealAnalysis, deps: ResolveDeps)
   // 4. foods nothing else knew: ask for an estimate (a few at a time, in parallel, so the wait stays short)
   if (deps.estimate && unresolved.length > 0) {
     const estimate = deps.estimate;
-    const batch = unresolved.slice(0, MAX_ESTIMATES);
     await Promise.all(
-      batch.map(async (at) => {
-        const ing = out[at];
-        try {
-          const s = aiSuggestion(await estimate(ing.name), ing.id);
-          if (!s) return; // not a food, or an unusable answer: the user enters the values
-          out[at] = {
-            ...ing,
-            name: ing.name,
-            per100g: s.per100g,
-            food: { source: 'ai', id: `ai-${ing.id}`, name: s.name },
-            needsValues: false,
-          };
-        } catch {
-          // the estimate service is offline or out of quota: the item keeps asking for values
-        }
+      unresolved.slice(0, MAX_ESTIMATES).map(async (at) => {
+        // the estimate service is offline or out of quota: the item keeps asking for values
+        out[at] = (await estimateIngredient(out[at], estimate).catch(() => null)) ?? out[at];
       }),
     );
   }

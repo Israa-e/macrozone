@@ -1,11 +1,11 @@
 import { ReactNode, useEffect, useState } from 'react';
 import { LayoutChangeEvent, StyleSheet, View } from 'react-native';
-import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withSequence, withTiming } from 'react-native-reanimated';
+import Animated, { Easing, cancelAnimation, useAnimatedStyle, useSharedValue, withRepeat, withSequence, withTiming } from 'react-native-reanimated';
 import { colors, radius } from '@/styles/global';
 
 type Props = {
   children: ReactNode;
-  /** Sweeps a scan line over the content. Stays still when the system asks for reduced motion. */
+  /** Sweeps a scan line up and down over the content while something is being analysed. */
   scanning?: boolean;
   aspectRatio?: number;
 };
@@ -15,20 +15,21 @@ const W = 5;
 
 /** Viewfinder: rounded corner brackets around its content and an optional animated scan line. */
 export default function ScanFrame({ children, scanning = false, aspectRatio = 4 / 3 }: Props) {
-  const reduce = useReducedMotion();
   const [h, setH] = useState(0);
   const y = useSharedValue(0);
 
   useEffect(() => {
-    if (!scanning || reduce || h === 0) {
+    cancelAnimation(y);
+    if (!scanning || h === 0) {
       y.value = 0;
       return;
     }
-    y.value = withRepeat(
-      withSequence(withTiming(h - 8, { duration: 1500, easing: Easing.inOut(Easing.quad) }), withTiming(0, { duration: 1500, easing: Easing.inOut(Easing.quad) })),
-      -1,
-    );
-  }, [scanning, reduce, h, y]);
+    // the line sits 10 px below the top edge and is 8 px tall, so it travels down to 10 px above the bottom edge
+    const travel = Math.max(0, h - 28);
+    const ease = Easing.inOut(Easing.quad);
+    y.value = withRepeat(withSequence(withTiming(travel, { duration: 1400, easing: ease }), withTiming(0, { duration: 1400, easing: ease })), -1);
+    return () => cancelAnimation(y);
+  }, [scanning, h, y]);
 
   const line = useAnimatedStyle(() => ({ transform: [{ translateY: y.value }] }));
   const onLayout = (e: LayoutChangeEvent) => setH(e.nativeEvent.layout.height);
@@ -59,5 +60,5 @@ const styles = StyleSheet.create({
   bl: { bottom: 0, left: 0, borderBottomWidth: W, borderLeftWidth: W, borderBottomLeftRadius: radius.lg },
   br: { bottom: 0, right: 0, borderBottomWidth: W, borderRightWidth: W, borderBottomRightRadius: radius.lg },
   line: { position: 'absolute', left: 14, right: 14, top: 10, height: 8, justifyContent: 'center' },
-  lineGlow: { height: 4, borderRadius: 2, backgroundColor: colors.secondary, opacity: 0.95 },
+  lineGlow: { height: 5, borderRadius: 3, backgroundColor: colors.secondary, shadowColor: colors.secondary, shadowOpacity: 0.9, shadowRadius: 6, shadowOffset: { width: 0, height: 0 }, elevation: 4 },
 });

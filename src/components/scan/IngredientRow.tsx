@@ -1,13 +1,15 @@
 import { Ionicons } from '@expo/vector-icons';
-import { useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 import Text from '@/components/Text';
 import Badge from './Badge';
 import { useScanLang } from './ScanLang';
 import Card from '@/components/Card';
 import Field from '@/components/Field';
 import { ingredientNutrients, withUserEdit } from '@/nutrition/calc';
+import { estimateIngredient } from '@/nutrition/resolve';
 import { Ingredient } from '@/nutrition/types';
+import { estimateMeal } from '@/services/scanner';
 import { colors, radius, spacing, typography } from '@/styles/global';
 import { parseNumber } from '@/utils/macros';
 
@@ -31,6 +33,26 @@ export default function IngredientRow({ ing, onChange, onRemove, onChangeFood }:
     carbs: fmt(ing.per100g.carbs),
     fat: fmt(ing.per100g.fat),
   });
+
+  const [ask, setAsk] = useState<'idle' | 'busy' | 'none' | 'fail'>('idle');
+  const alive = useRef(true);
+  useEffect(() => () => void (alive.current = false), []);
+
+  const askAi = async () => {
+    if (ask === 'busy') return;
+    setAsk('busy');
+    try {
+      const next = await estimateIngredient(ing, (n) => estimateMeal(n));
+      if (!alive.current) return;
+      if (next) {
+        setVals({ calories: fmt(next.per100g.calories), protein: fmt(next.per100g.protein), carbs: fmt(next.per100g.carbs), fat: fmt(next.per100g.fat) });
+        onChange(next);
+      }
+      setAsk(next ? 'idle' : 'none');
+    } catch {
+      if (alive.current) setAsk('fail');
+    }
+  };
 
   const name = lang === 'ar' && ing.nameAr ? ing.nameAr : ing.name;
   const kcal = Math.round(ingredientNutrients(ing).calories);
@@ -87,6 +109,15 @@ export default function IngredientRow({ ing, onChange, onRemove, onChangeFood }:
 
       {open && (
         <View style={styles.edit}>
+          {ing.needsValues && (
+            <Pressable onPress={askAi} disabled={ask === 'busy'} accessibilityRole='button' accessibilityState={{ busy: ask === 'busy' }} style={[styles.ai, row]}>
+              {ask === 'busy' ? <ActivityIndicator size='small' color={colors.primary} /> : <Ionicons name='sparkles' size={18} color={colors.primary} />}
+              <Text style={styles.actionText}>{ask === 'busy' ? t('ing.askAiBusy') : t('ing.askAi')}</Text>
+            </Pressable>
+          )}
+          {(ask === 'none' || ask === 'fail') && ing.needsValues && (
+            <Text style={[typography.caption, text, { color: colors.alert }]}>{ask === 'none' ? t('ing.askAiNone') : t('ing.askAiFail')}</Text>
+          )}
           <Field label={t('ing.grams')} keyboardType='decimal-pad' value={gramsText} onChangeText={setGrams} error={validNum(gramsText) ? undefined : '!'} />
           <Text style={[typography.label, text]}>{t('ing.per100')}</Text>
           <View style={[styles.grid, row]}>
@@ -132,6 +163,7 @@ const styles = StyleSheet.create({
   edit: { gap: spacing.md, marginTop: spacing.sm },
   grid: { gap: spacing.md },
   cell: { flex: 1 },
+  ai: { alignItems: 'center', justifyContent: 'center', gap: 8, minHeight: 44, borderRadius: radius.pill, backgroundColor: colors.primarySoft, paddingHorizontal: 16 },
   actions: { gap: spacing.lg, marginTop: spacing.xs },
   action: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 8 },
   actionText: { color: colors.primary, fontWeight: '600', fontSize: 14 },
