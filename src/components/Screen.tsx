@@ -16,8 +16,8 @@ import { notifyScroll } from '@/utils/fabAvoid';
 // How far below the top of the visible area the focused field is placed, so the buttons under it stay in view.
 const FOCUS_TOP_OFFSET = 140;
 
-/** Pass `bottomInset` for screens that sit above the floating tab bar. */
-export default function Screen({ children, bottomInset = 0 }: { children: ReactNode; bottomInset?: number }) {
+/** Pass `bottomInset` for screens that sit above the floating tab bar. `enter={false}` skips the slide-in (tab screens already fade). */
+export default function Screen({ children, bottomInset = 0, enter = true }: { children: ReactNode; bottomInset?: number; enter?: boolean }) {
   const scroll = useRef<ScrollViewInstance>(null);
   const [keyboard, setKeyboard] = useState(0);
 
@@ -59,7 +59,7 @@ export default function Screen({ children, bottomInset = 0 }: { children: ReactN
           onScroll={notifyScroll}
           scrollEventThrottle={16}
         >
-          <Animated.View entering={FadeInDown.duration(motion.base)} style={styles.inner}>
+          <Animated.View entering={enter ? FadeInDown.duration(motion.base) : undefined} style={styles.inner}>
             {children}
           </Animated.View>
         </ScrollView>

@@ -6,16 +6,10 @@ import Text from '@/components/Text';
 import Card from './Card';
 import { useScanLang } from '@/components/scan/ScanLang';
 import { colors, radius, spacing, typography } from '@/styles/global';
-import {
-  cancelMealReminders,
-  REMINDERS_KEY,
-  requestPermissions,
-  scheduleMealReminders,
-} from '@/utils/notifications';
+import { disableMealReminders, enableMealReminders, REMINDERS_KEY } from '@/utils/notifications';
 
 export default function ReminderToggle() {
   const { ta, lang, row, text } = useScanLang();
-  const ar = lang === 'ar';
   const [enabled, setEnabled] = useState(false);
 
   useEffect(() => {
@@ -29,22 +23,16 @@ export default function ReminderToggle() {
   const toggle = async (value: boolean) => {
     try {
       if (value) {
-        const granted = await requestPermissions();
-        if (!granted) {
-          Alert.alert(
-            ar ? 'الإشعارات متوقفة' : 'Notifications are off',
-            ar ? 'اسمح بإشعارات نومي من إعدادات جهازك لتصلك تذكيرات الوجبات.' : 'Allow notifications for Nomi in your device settings to get meal reminders.',
-          );
+        if (!(await enableMealReminders(lang))) {
+          Alert.alert(ta('rem.offTitle'), ta('rem.offBody'));
           return;
         }
-        await scheduleMealReminders(lang);
       } else {
-        await cancelMealReminders();
+        await disableMealReminders();
       }
       setEnabled(value);
-      await AsyncStorage.setItem(REMINDERS_KEY, value.toString());
     } catch {
-      Alert.alert(ar ? 'حدث خطأ ما' : 'Something went wrong', ar ? 'تعذّر تحديث تذكيرات الوجبات. حاول مرة أخرى.' : 'Could not update meal reminders. Please try again.');
+      Alert.alert(ta('set.wrong'), ta('rem.errBody'));
     }
   };
 
@@ -71,7 +59,7 @@ export default function ReminderToggle() {
       <View style={[styles.container, row]}>
         <Text style={[typography.body, text, { flex: 1, fontWeight: '700' }]}>{ta('set.remindersTime')}</Text>
         <View style={styles.pill}>
-          <Text style={styles.pillText}>{ar ? '12:00 · 18:00' : '12:00 PM · 6:00 PM'}</Text>
+          <Text style={styles.pillText}>{ta('rem.times')}</Text>
         </View>
       </View>
     </Card>

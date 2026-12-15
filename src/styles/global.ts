@@ -116,6 +116,9 @@ export const art = {
   white: palette.white,
   ink: palette.charcoal,
   blush: '#FF9C8F',
+  /** Nomi mascot: bright top of the body gradient and its muted cheeks. */
+  tealBright: '#3FD5C2',
+  cheek: '#BEA898',
   leaf: '#2FAE6B',
   leafDark: '#1D7A4D',
   brown: '#B9783E',

@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router, useIsFocused } from 'expo-router';
-import { useCallback, useEffect, useId, useRef } from 'react';
+import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { StyleSheet, useWindowDimensions, View, type ViewInstance } from 'react-native';
 import { onScrollTick, setAvoidZone } from '@/utils/fabAvoid';
 import Text from '@/components/Text';
@@ -10,20 +10,28 @@ import Mascot from '@/components/art/Mascot';
 import { useScanLang } from '@/components/scan/ScanLang';
 import { art, colors, motion, radius, shadow, spacing } from '@/styles/global';
 
-/** Large call-to-action for the AI food scanner: Zozo with a camera, on a lavender-to-coral gradient. */
-export default function ScanPromo() {
+/** Large call-to-action for the AI food scanner: Nomi with a camera, on a lavender-to-coral gradient. */
+export default function ScanPromo({ avoidFab = true }: { avoidFab?: boolean }) {
   const { ta, row, text } = useScanLang();
   const narrow = useWindowDimensions().width < 360;
   const id = useId();
   const focused = useIsFocused();
   const mascotBox = useRef<ViewInstance>(null);
+  // Nomi stays still while the screen is opening, so the mount/transition is not competing with SVG animations.
+  const [settled, setSettled] = useState(false);
+  useEffect(() => {
+    if (!focused) return;
+    const t = setTimeout(() => setSettled(true), motion.base + 200);
+    return () => clearTimeout(t);
+  }, [focused]);
 
   // The floating + button must not sit on the mascot: report where the mascot is on screen (see utils/fabAvoid).
   const measure = useCallback(() => {
     mascotBox.current?.measureInWindow((x, y, width, height) => setAvoidZone(id, { x, y, width, height }));
   }, [id]);
   useEffect(() => {
-    if (!focused) return;
+    // Only screens that float the + button need the mascot's position (see utils/fabAvoid).
+    if (!avoidFab || !focused) return;
     const off = onScrollTick(measure);
     // The screen fades in while sliding up, so measure again once that has settled.
     const settle = setTimeout(measure, motion.base + 120);
@@ -32,7 +40,7 @@ export default function ScanPromo() {
       clearTimeout(settle);
       setAvoidZone(id, null);
     };
-  }, [focused, id, measure]);
+  }, [avoidFab, focused, id, measure]);
 
   return (
     <PressableScale onPress={() => router.push('/scan')} accessibilityRole='button' accessibilityLabel={`${ta('scanCard.title')}. ${ta('scanCard.body')}`} to={0.97} style={styles.card}>
@@ -46,8 +54,8 @@ export default function ScanPromo() {
             <Text style={styles.ctaText}>{ta('add.scanCta')}</Text>
           </View>
         </View>
-        <View ref={mascotBox} onLayout={measure} collapsable={false}>
-          <Mascot size={narrow ? 80 : 104} prop='camera' mood='wow' float />
+        <View ref={mascotBox} onLayout={avoidFab ? measure : undefined} collapsable={false}>
+          <Mascot size={narrow ? 80 : 104} prop='camera' mood='wow' float={settled && focused} alive={settled && focused} />
         </View>
       </View>
     </PressableScale>

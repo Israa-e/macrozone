@@ -64,3 +64,11 @@ test('meal reminder notifications exist in both languages and are really Arabic 
     assert.notEqual(m.translateApp('ar', k), m.translateApp('en', k));
   }
 });
+
+test('reminder alerts and time label exist in both languages', async () => {
+  const m = await load('i18n/app');
+  for (const k of ['rem.offTitle', 'rem.offBody', 'rem.errBody', 'rem.times', 'set.wrong']) {
+    assert.ok(m.translateApp('en', k).trim() && m.translateApp('ar', k).trim(), `${k} missing a language`);
+  }
+  for (const k of ['rem.offTitle', 'rem.offBody', 'rem.errBody']) assert.ok(hasArabic(m.translateApp('ar', k)), `${k} has no Arabic text`);
+});

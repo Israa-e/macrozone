@@ -18,7 +18,7 @@ type Props = {
   onCancel: () => void;
 };
 
-/** Centered confirmation dialog with Zozo looking concerned. */
+/** Centered confirmation dialog with Nomi looking concerned. */
 export default function ConfirmDialog({ visible, title, message, confirmLabel, cancelLabel, destructive, onConfirm, onCancel }: Props) {
   const { text } = useScanLang();
   return (

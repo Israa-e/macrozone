@@ -91,10 +91,10 @@ export default function AddMealScreen() {
   const clearError = (k: keyof Errors) => setErrors((p) => ({ ...p, [k]: undefined }));
 
   return (
-    <Screen bottomInset={TAB_BAR_SPACE}>
+    <Screen bottomInset={TAB_BAR_SPACE} enter={false}>
       <ScreenHeader title={ta('add.title')} subtitle={ta('add.subtitle')} />
 
-      <ScanPromo />
+      <ScanPromo avoidFab={false} />
       <Text style={[typography.caption, text, styles.hint]}>{ta('add.scanBody')}</Text>
 
       <Text style={[typography.heading, text]}>{ta('add.manual')}</Text>

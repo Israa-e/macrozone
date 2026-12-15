@@ -2,7 +2,7 @@ import { StyleSheet, View } from 'react-native';
 import Mascot from '@/components/art/Mascot';
 import { spacing } from '@/styles/global';
 
-/** A floating Zozo while data loads. */
+/** A floating Nomi while data loads. */
 export default function LoadingView() {
   return (
     <View style={styles.wrap} accessibilityRole='progressbar' accessibilityLabel='Loading'>

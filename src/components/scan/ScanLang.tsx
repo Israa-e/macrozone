@@ -63,9 +63,10 @@ export function ScanLangProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const setLang = useCallback((l: Lang) => {
+    const changed = l !== currentLang;
     publishLang(l);
     AsyncStorage.setItem(LANG_KEY, l).catch(() => {});
-    refreshMealReminders(l);
+    if (changed) refreshMealReminders(l);
   }, []);
 
   const value = useMemo<Ctx>(() => {
