@@ -9,6 +9,7 @@
     "userInterfaceStyle": "light",
     "ios": {},
     "android": {
+      "package": "com.israa.macrozone",
       "adaptiveIcon": {
         "backgroundColor": "#14B8A6",
         "foregroundImage": "./assets/images/android-icon-foreground.png",

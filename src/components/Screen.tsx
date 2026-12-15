@@ -7,17 +7,21 @@ import {
   type ScrollViewInstance,
   StyleSheet,
   TextInput,
+  View,
 } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import AddMealFab, { FAB_CLEARANCE } from '@/components/AddMealFab';
+import { useScanLang } from '@/components/scan/ScanLang';
 import { colors, motion, spacing } from '@/styles/global';
 import { notifyScroll } from '@/utils/fabAvoid';
 
 // How far below the top of the visible area the focused field is placed, so the buttons under it stay in view.
 const FOCUS_TOP_OFFSET = 140;
 
-/** Pass `bottomInset` for screens that sit above the floating tab bar. `enter={false}` skips the slide-in (tab screens already fade). */
-export default function Screen({ children, bottomInset = 0, enter = true }: { children: ReactNode; bottomInset?: number; enter?: boolean }) {
+/** `enter={false}` skips the slide-in. `fab` floats the round "add meal" button above the native tab bar. The bottom safe-area edge also covers the tab bar. */
+export default function Screen({ children, enter = true, fab = false }: { children: ReactNode; enter?: boolean; fab?: boolean }) {
+  const { rtl } = useScanLang();
   const scroll = useRef<ScrollViewInstance>(null);
   const [keyboard, setKeyboard] = useState(0);
 
@@ -47,13 +51,13 @@ export default function Screen({ children, bottomInset = 0, enter = true }: { ch
     };
   }, []);
 
-  return (
-    <SafeAreaView style={styles.safe} edges={['top']}>
+  const page = (
+    <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
       <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <ScrollView
           ref={scroll}
           style={styles.flex}
-          contentContainerStyle={[styles.content, { paddingBottom: spacing.xxl + bottomInset }, keyboard > 0 && { paddingBottom: keyboard + spacing.xl }]}
+          contentContainerStyle={[styles.content, { paddingBottom: spacing.xxl + (fab ? FAB_CLEARANCE : 0) }, keyboard > 0 && { paddingBottom: keyboard + spacing.xl }]}
           keyboardShouldPersistTaps='handled'
           showsVerticalScrollIndicator={false}
           onScroll={notifyScroll}
@@ -66,6 +70,15 @@ export default function Screen({ children, bottomInset = 0, enter = true }: { ch
       </KeyboardAvoidingView>
     </SafeAreaView>
   );
+  if (!fab) return page;
+  return (
+    <View style={styles.flex}>
+      {page}
+      <SafeAreaView edges={['bottom']} pointerEvents='box-none' style={[StyleSheet.absoluteFill, styles.fabLayer, { alignItems: rtl ? 'flex-start' : 'flex-end' }]}>
+        <AddMealFab />
+      </SafeAreaView>
+    </View>
+  );
 }
 
 const styles = StyleSheet.create({
@@ -76,4 +89,5 @@ const styles = StyleSheet.create({
     paddingTop: spacing.lg,
   },
   inner: { gap: spacing.xl },
+  fabLayer: { justifyContent: 'flex-end', paddingHorizontal: spacing.xl, paddingBottom: spacing.lg },
 });

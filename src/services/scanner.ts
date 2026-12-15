@@ -1,5 +1,6 @@
 import { getApiBaseUrl } from '@/config/api';
 import { AnalyzeResponse, ServerError, ServerErrorCode } from '@/nutrition/analysis';
+import { MealEstimate } from '@/nutrition/suggest';
 import { UsdaCandidate } from '@/nutrition/types';
 
 export type ClientErrorCode = ServerErrorCode | 'NO_SERVER' | 'CANCELED';
@@ -62,6 +63,17 @@ export function analyzePhoto(image: { base64: string; mimeType: string }, signal
     100_000, // a sleeping free Render instance needs ~1 min to wake, plus the AI call itself
     signal,
   );
+}
+
+/** AI estimate of one typical serving of a typed meal name (calories and macros). */
+export async function estimateMeal(name: string, signal?: AbortSignal): Promise<MealEstimate> {
+  const r = await request<{ estimate: MealEstimate }>(
+    '/api/estimate',
+    { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ name }) },
+    70_000, // a sleeping free Render instance needs ~1 min to wake
+    signal,
+  );
+  return r.estimate;
 }
 
 export async function searchUsda(query: string): Promise<UsdaCandidate[]> {

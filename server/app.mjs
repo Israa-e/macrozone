@@ -162,6 +162,34 @@ export function createHandler({ usda, vision, corsOrigins = [], trustProxy = fal
       }
     }
 
+    if (req.method === 'POST' && url.pathname === '/api/estimate') {
+      if (analyzeLimited(ip)) return fail(res, 429, 'LOCAL_RATE_LIMIT', 'Too many requests, slow down.');
+      if (globalAnalyzeLimited('all')) {
+        return fail(res, 429, 'RATE_LIMITED', 'The scanner is busy. Please wait a minute.', { retryAfterSec: 60, manualEntry: true });
+      }
+      let body;
+      try {
+        body = await readJson(req);
+      } catch (e) {
+        if (e.code === 'TOO_LARGE') return fail(res, 413, 'IMAGE_TOO_LARGE', 'The request is too large.');
+        return fail(res, 400, 'BAD_JSON', 'Request body must be JSON.');
+      }
+      const name = typeof body?.name === 'string' ? body.name.trim() : '';
+      if (name.length < 2 || name.length > 80) return fail(res, 400, 'BAD_NAME', 'name must be 2 to 80 characters.');
+      if (typeof vision.estimateMeal !== 'function') return fail(res, 501, 'NOT_SUPPORTED', 'This AI provider cannot estimate from a name.', { manualEntry: true });
+      try {
+        const t0 = Date.now();
+        const estimate = await vision.estimateMeal({ name });
+        log(`estimate: done in ${Date.now() - t0}ms`);
+        return send(res, 200, { provider: vision.name, estimate });
+      } catch (e) {
+        if (e instanceof VisionError) {
+          return fail(res, e.status, e.code, e.message, { retryAfterSec: e.retryAfterSec, manualEntry: e.manualEntry });
+        }
+        return fail(res, 500, 'INTERNAL', 'Unexpected server error.', { manualEntry: true });
+      }
+    }
+
     return fail(res, 404, 'NOT_FOUND', 'Unknown route.');
   };
 }

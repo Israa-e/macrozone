@@ -5,7 +5,6 @@ import Card from '@/components/Card';
 import Field, { FieldInput } from '@/components/Field';
 import LoadingView from '@/components/LoadingView';
 import ReminderToggle from '@/components/ReminderToggle';
-import { TAB_BAR_SPACE } from '@/components/AppTabBar';
 import Screen from '@/components/Screen';
 import ScreenHeader from '@/components/ScreenHeader';
 import SuccessBanner from '@/components/SuccessBanner';
@@ -250,7 +249,7 @@ export default function SettingsScreen() {
   const version = Constants.expoConfig?.version ?? '';
 
   return (
-    <Screen bottomInset={TAB_BAR_SPACE}>
+    <Screen>
       <ScreenHeader
         title={ta('set.title')}
         subtitle={ta('set.prefs')}

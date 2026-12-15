@@ -1,7 +1,6 @@
 import EmptyState from '@/components/EmptyState';
 import LoadingView from '@/components/LoadingView';
 import MealItem from '@/components/MealItem';
-import { TAB_BAR_FAB_SPACE } from '@/components/AppTabBar';
 import Screen from '@/components/Screen';
 import ScreenHeader from '@/components/ScreenHeader';
 import ConfirmDialog from '@/components/ConfirmDialog';
@@ -30,7 +29,7 @@ export default function AllMealsScreen() {
   };
 
   return (
-    <Screen bottomInset={TAB_BAR_FAB_SPACE}>
+    <Screen fab>
       <ScreenHeader
         title={ta('meals.diary')}
         subtitle={ta('meals.diarySub')}

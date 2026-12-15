@@ -1,10 +1,12 @@
 import Button from '@/components/Button';
 import Card from '@/components/Card';
 import Field, { FieldInput } from '@/components/Field';
+import FoodSuggestions from '@/components/FoodSuggestions';
 import SuccessBanner from '@/components/SuccessBanner';
-import { TAB_BAR_SPACE } from '@/components/AppTabBar';
 import Screen from '@/components/Screen';
 import ScreenHeader from '@/components/ScreenHeader';
+import { useFoodSuggestions } from '@/hooks/useFoodSuggestions';
+import { FoodSuggestion, macrosFor } from '@/nutrition/suggest';
 import { addMeal } from '@/storage/meals';
 import ScanPromo from '@/components/ScanPromo';
 import { useScanLang } from '@/components/scan/ScanLang';
@@ -30,6 +32,8 @@ export default function AddMealScreen() {
   const [protein, setProtein] = useState('');
   const [carbs, setCarbs] = useState('');
   const [fat, setFat] = useState('');
+  const [grams, setGrams] = useState('');
+  const [picked, setPicked] = useState<FoodSuggestion | null>(null);
   const [errors, setErrors] = useState<Errors>({});
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
@@ -37,6 +41,64 @@ export default function AddMealScreen() {
   const redirectTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
 
   useEffect(() => () => clearTimeout(redirectTimer.current), []);
+  const leave = () => (router.canGoBack() ? router.back() : router.replace('/'));
+
+  const { suggestions, auto, loading } = useFoodSuggestions(name);
+  /**
+   * Who last filled the numbers: nobody, the app on its own ('auto'), the user tapping a suggestion ('pick'),
+   * or the user typing a number ('manual'). The app only ever overwrites numbers it filled itself.
+   */
+  const fill = useRef<'none' | 'auto' | 'pick' | 'manual'>('none');
+  const autoKey = useRef<string | null>(null);
+
+  const setNutrients = (n: { calories: number; protein: number; carbs: number; fat: number }) => {
+    setCalories(String(n.calories));
+    setProtein(String(n.protein));
+    setCarbs(String(n.carbs));
+    setFat(String(n.fat));
+    setErrors((p) => ({ ...p, calories: undefined, protein: undefined, carbs: undefined, fat: undefined }));
+  };
+
+  const applySuggestion = (s: FoodSuggestion, mode: 'auto' | 'pick') => {
+    fill.current = mode;
+    setPicked(s);
+    setGrams(String(s.grams));
+    setNutrients(macrosFor(s.per100g, s.grams));
+  };
+
+  const clearAuto = () => {
+    fill.current = 'none';
+    autoKey.current = null;
+    setPicked(null);
+    setGrams('');
+    setCalories('');
+    setProtein('');
+    setCarbs('');
+    setFat('');
+  };
+
+  useEffect(() => {
+    if (fill.current === 'pick' || fill.current === 'manual') return;
+    if (auto) {
+      if (autoKey.current !== auto.key || fill.current !== 'auto') {
+        autoKey.current = auto.key;
+        applySuggestion(auto, 'auto');
+      }
+    } else if (fill.current === 'auto' && !loading) clearAuto();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [auto, loading]);
+
+  const onGramsChange = (t: string) => {
+    setGrams(t);
+    const g = parseNumber(t);
+    if (picked && Number.isFinite(g) && g > 0 && g <= 5000) setNutrients(macrosFor(picked.per100g, g));
+  };
+
+  /** Typing a number yourself ends automatic filling: the numbers are yours from now on. */
+  const onNutrientEdit = () => {
+    fill.current = 'manual';
+    setPicked(null);
+  };
 
   const caloriesRef = useRef<FieldInput>(null);
   const proteinRef = useRef<FieldInput>(null);
@@ -75,13 +137,10 @@ export default function AddMealScreen() {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       setSaved(true);
       setName('');
-      setCalories('');
-      setProtein('');
-      setCarbs('');
-      setFat('');
+      clearAuto();
       redirectTimer.current = setTimeout(() => {
         setSaved(false);
-        router.push('/');
+        leave();
       }, 800);
     } finally {
       setSaving(false);
@@ -91,8 +150,8 @@ export default function AddMealScreen() {
   const clearError = (k: keyof Errors) => setErrors((p) => ({ ...p, [k]: undefined }));
 
   return (
-    <Screen bottomInset={TAB_BAR_SPACE} enter={false}>
-      <ScreenHeader title={ta('add.title')} subtitle={ta('add.subtitle')} />
+    <Screen>
+      <ScreenHeader title={ta('add.title')} subtitle={ta('add.subtitle')} onBack={leave} />
 
       <ScanPromo avoidFab={false} />
       <Text style={[typography.caption, text, styles.hint]}>{ta('add.scanBody')}</Text>
@@ -113,6 +172,20 @@ export default function AddMealScreen() {
           autoCapitalize='sentences'
           maxLength={60}
         />
+        <FoodSuggestions items={suggestions} loading={loading} selectedKey={picked?.key} onPick={(s) => applySuggestion(s, 'pick')} />
+        {picked && (
+          <>
+            <Field
+              label={ta('add.grams')}
+              placeholder='0'
+              suffix={ta('common.g')}
+              keyboardType='decimal-pad'
+              value={grams}
+              onChangeText={onGramsChange}
+            />
+            <Text style={[typography.caption, text]}>{ta('add.autoNote')}</Text>
+          </>
+        )}
         <Field
           ref={caloriesRef}
           label={ta('add.calories')}
@@ -122,6 +195,7 @@ export default function AddMealScreen() {
           value={calories}
           onChangeText={(t) => {
             setCalories(t);
+            onNutrientEdit();
             clearError('calories');
           }}
           error={errors.calories}
@@ -139,6 +213,7 @@ export default function AddMealScreen() {
               value={protein}
               onChangeText={(t) => {
                 setProtein(t);
+                onNutrientEdit();
                 clearError('protein');
               }}
               error={errors.protein}
@@ -156,6 +231,7 @@ export default function AddMealScreen() {
               value={carbs}
               onChangeText={(t) => {
                 setCarbs(t);
+                onNutrientEdit();
                 clearError('carbs');
               }}
               error={errors.carbs}
@@ -173,6 +249,7 @@ export default function AddMealScreen() {
               value={fat}
               onChangeText={(t) => {
                 setFat(t);
+                onNutrientEdit();
                 clearError('fat');
               }}
               error={errors.fat}

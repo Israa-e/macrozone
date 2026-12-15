@@ -27,6 +27,7 @@ export default function RootLayout() {
       >
         <Stack.Screen name='(tabs)' options={{ animation: 'fade' }} />
         <Stack.Screen name='scan' options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
+        <Stack.Screen name='add-meal' />
         <Stack.Screen name='profile' />
         <Stack.Screen name='weight' />
       </Stack>

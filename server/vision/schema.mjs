@@ -87,3 +87,57 @@ export function validateAnalysis(raw) {
 
   return { imageQuality, items: imageQuality === 'not_food' ? [] : items, uncertainties };
 }
+
+// --- Estimate from a typed meal name -------------------------------------------------------------
+// Unlike photo analysis, here the user explicitly asked for numbers from a name, so the model may
+// return them. They are validated hard and always shown to the user as an editable AI estimate.
+
+export const ESTIMATE_SCHEMA = {
+  type: 'object',
+  properties: {
+    is_food: { type: 'boolean' },
+    name_en: { type: 'string' },
+    name_ar: { type: 'string' },
+    serving_grams: { type: 'number' },
+    calories: { type: 'number' },
+    protein: { type: 'number' },
+    carbs: { type: 'number' },
+    fat: { type: 'number' },
+    confidence: { type: 'string', enum: CONFIDENCE },
+  },
+  required: ['is_food', 'name_en', 'serving_grams', 'calories', 'protein', 'carbs', 'fat', 'confidence'],
+};
+
+const num = (v, min, max) => {
+  const n = typeof v === 'number' ? v : Number.NaN;
+  if (!Number.isFinite(n) || n < min || n > max) throw new ModelOutputError('number out of range');
+  return Math.round(n * 10) / 10;
+};
+
+export function validateEstimate(raw) {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) throw new ModelOutputError('not an object');
+  if (raw.is_food === false) return { isFood: false };
+  const nameEn = str(raw.name_en);
+  if (!nameEn) throw new ModelOutputError('missing name');
+  const grams = num(raw.serving_grams, 1, 3000);
+  const calories = Math.round(num(raw.calories, 0, 5000));
+  const protein = num(raw.protein, 0, 500);
+  const carbs = num(raw.carbs, 0, 800);
+  const fat = num(raw.fat, 0, 400);
+  // Physical sanity: macros cannot weigh more than the serving, and the 4/4/9 energy of the macros
+  // must be in the same ballpark as the stated calories (alcohol and fibre leave room for error).
+  if (protein + carbs + fat > grams * 1.05) throw new ModelOutputError('macros exceed serving weight');
+  const macroKcal = protein * 4 + carbs * 4 + fat * 9;
+  if (calories > 30 && (macroKcal < calories * 0.5 || macroKcal > calories * 1.5)) throw new ModelOutputError('calories do not match macros');
+  return {
+    isFood: true,
+    nameEn,
+    nameAr: str(raw.name_ar),
+    servingGrams: grams,
+    calories,
+    protein,
+    carbs,
+    fat,
+    confidence: oneOf(raw.confidence, CONFIDENCE, 'low'),
+  };
+}

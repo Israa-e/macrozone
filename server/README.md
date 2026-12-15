@@ -72,6 +72,12 @@ Results are cached for 24 h.
   Returns `{ provider, analysis: { imageQuality, items, uncertainties } }`. The model only names foods
   and flags uncertainties; it never returns calories or grams. Errors that include `manualEntry: true`
   mean the app should offer manual meal entry instead of retrying.
+- `POST /api/estimate` — body `{ "name": "مجدرة" }` (2–80 characters, English or Arabic). Used by the
+  manual "Add meal" screen. Returns `{ provider, estimate }` where `estimate` is `{ isFood: false }` or
+  `{ isFood: true, nameEn, nameAr?, servingGrams, calories, protein, carbs, fat, confidence }` for one
+  typical serving. Unlike photo analysis these numbers come from the AI, so the server rejects
+  implausible ones (macros heavier than the serving, calories far from 4/4/9 of the macros) and the app
+  always labels them "AI estimate" and keeps them editable. Only the typed name is sent, no photo.
 
 ## Photo privacy
 
