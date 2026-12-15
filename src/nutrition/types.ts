@@ -2,10 +2,11 @@
 export type Per100g = { calories: number; protein: number; carbs: number; fat: number };
 
 /**
- * Where a nutrition value came from. Never "ai": the AI only proposes foods and
- * questions, every number comes from USDA, the local table, or the user.
+ * Where a nutrition value came from. In the photo scan the AI only proposes foods and questions: the numbers come
+ * from USDA, the local table, or the user. Only when none of those has the food is an "ai" estimate used (the
+ * same estimate as for a typed meal name). It is always labelled as an estimate, and the user can edit it.
  */
-export type FoodSource = 'usda' | 'local' | 'user';
+export type FoodSource = 'usda' | 'local' | 'user' | 'ai';
 
 export type FoodRef = {
   source: FoodSource;
@@ -34,7 +35,7 @@ export type Ingredient = {
   confidence: Confidence;
   /** visible = seen in the photo; inferred = probably present but not visible. Only set for AI-detected items. */
   evidence?: 'visible' | 'inferred';
-  /** No database record matched: the user must enter the values before saving. */
+  /** No database record matched and no estimate was possible: the user must enter the values before saving. */
   needsValues?: boolean;
 };
 

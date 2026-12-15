@@ -14,6 +14,8 @@ export const UNCERTAINTY = {
   gramsConfirmed: 0.1,
   localValue: 0.1,
   userValue: 0.05,
+  /** an AI estimate of a food no database knows: honest about how rough it is */
+  aiValue: 0.35,
 } as const;
 
 export function ingredientNutrients(ing: Ingredient): Nutrients {
@@ -51,7 +53,7 @@ export function totalNutrients(ings: Ingredient[], fraction = 1): Nutrients {
 function relativeUncertainty(ing: Ingredient): number {
   const g = ing.gramsConfirmed ? UNCERTAINTY.gramsConfirmed : UNCERTAINTY.gramsUnconfirmed;
   const v =
-    ing.food.source === 'usda' ? 0 : ing.food.source === 'user' ? UNCERTAINTY.userValue : UNCERTAINTY.localValue;
+    ing.food.source === 'usda' ? 0 : ing.food.source === 'user' ? UNCERTAINTY.userValue : ing.food.source === 'ai' ? UNCERTAINTY.aiValue : UNCERTAINTY.localValue;
   return g + v;
 }
 

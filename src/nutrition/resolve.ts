@@ -3,12 +3,18 @@ import { expandDish, ingredientFromLocal, ingredientFromUsda } from './calc';
 import { defaultGrams, HINT_SCALE } from './servings';
 import { searchDishes, searchLocalFoods } from './lookup';
 import { tokenize } from './text';
+import { MealEstimate, aiSuggestion } from './suggest';
 import { Ingredient, UsdaCandidate } from './types';
 
 export type ResolveDeps = {
   /** Searches USDA via the MacroZone server. May throw (offline, quota). */
   searchUsda: (query: string) => Promise<UsdaCandidate[]>;
+  /** AI estimate of one typical serving of a food, for foods no database knows. Optional; may throw. */
+  estimate?: (name: string) => Promise<MealEstimate>;
 };
+
+/** At most this many foods are estimated per photo (each one is an AI request). */
+export const MAX_ESTIMATES = 4;
 
 export type ResolveResult = {
   ingredients: Ingredient[];
@@ -57,10 +63,12 @@ const markFromAi = (ing: Ingredient, item: DetectedItem): Ingredient => ({
  *  1. dish template (regional composite dishes, all estimated),
  *  2. a real USDA record,
  *  3. the local approximate table,
- *  4. nothing: the user must enter values (never an AI-invented value).
+ *  4. an AI estimate of a typical serving (clearly labelled, editable),
+ *  5. nothing: the user must enter values.
  */
 export async function resolveAnalysis(analysis: MealAnalysis, deps: ResolveDeps): Promise<ResolveResult> {
   const out: Ingredient[] = [];
+  const unresolved: number[] = [];
   let usdaAvailable = true;
 
   for (let i = 0; i < analysis.items.length; i++) {
@@ -104,7 +112,8 @@ export async function resolveAnalysis(analysis: MealAnalysis, deps: ResolveDeps)
       continue;
     }
 
-    // 4. unresolved: user must supply values
+    // 4/5. unresolved: estimated below when possible, otherwise the user must supply values
+    unresolved.push(out.length);
     out.push({
       id,
       name: item.nameEn,
@@ -118,6 +127,30 @@ export async function resolveAnalysis(analysis: MealAnalysis, deps: ResolveDeps)
       evidence: item.evidence,
       needsValues: true,
     });
+  }
+
+  // 4. foods nothing else knew: ask for an estimate (a few at a time, in parallel, so the wait stays short)
+  if (deps.estimate && unresolved.length > 0) {
+    const estimate = deps.estimate;
+    const batch = unresolved.slice(0, MAX_ESTIMATES);
+    await Promise.all(
+      batch.map(async (at) => {
+        const ing = out[at];
+        try {
+          const s = aiSuggestion(await estimate(ing.name), ing.id);
+          if (!s) return; // not a food, or an unusable answer: the user enters the values
+          out[at] = {
+            ...ing,
+            name: ing.name,
+            per100g: s.per100g,
+            food: { source: 'ai', id: `ai-${ing.id}`, name: s.name },
+            needsValues: false,
+          };
+        } catch {
+          // the estimate service is offline or out of quota: the item keeps asking for values
+        }
+      }),
+    );
   }
 
   return { ingredients: out, usdaAvailable };

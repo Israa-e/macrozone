@@ -22,7 +22,7 @@ import { Answer, applyAnswer, buildQuestionQueue, Question } from '@/nutrition/q
 import { resolveAnalysis } from '@/nutrition/resolve';
 import { Ingredient } from '@/nutrition/types';
 import { compressForUpload, pickPhoto } from '@/services/photo';
-import { analyzePhoto, ScannerError, searchUsda, warmUpServer } from '@/services/scanner';
+import { analyzePhoto, estimateMeal, ScannerError, searchUsda, warmUpServer } from '@/services/scanner';
 import { addMeal } from '@/storage/meals';
 import { colors, radius, spacing, typography } from '@/styles/global';
 
@@ -85,7 +85,7 @@ function ScanFlow() {
       // A blurry/dark photo may come back with no items at all: that is "unclear" (retake), not "no food".
       if (a.imageQuality === 'unclear' && a.items.length === 0) return setStep({ name: 'quality', kind: 'unclear' });
       if (a.imageQuality === 'not_food' || a.items.length === 0) return setStep({ name: 'quality', kind: 'not_food' });
-      const resolved = await resolveAnalysis(a, { searchUsda });
+      const resolved = await resolveAnalysis(a, { searchUsda, estimate: (name) => estimateMeal(name, ctrl.signal) });
       if (ctrl.signal.aborted) return;
       setIngredients(resolved.ingredients);
       setUsdaOffline(!resolved.usdaAvailable);

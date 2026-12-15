@@ -7,8 +7,8 @@ export type StoredIngredient = {
   grams: number;
   gramsConfirmed: boolean;
   per100g: { calories: number; protein: number; carbs: number; fat: number };
-  /** Where the per-100 g values came from: a USDA record, the local table, or the user. */
-  food: { source: 'usda' | 'local' | 'user'; id: string; name: string; dataType?: string };
+  /** Where the per-100 g values came from: a USDA record, the local table, an AI estimate, or the user. */
+  food: { source: 'usda' | 'local' | 'user' | 'ai'; id: string; name: string; dataType?: string };
   origin: 'detected' | 'confirmed' | 'user';
 };
 

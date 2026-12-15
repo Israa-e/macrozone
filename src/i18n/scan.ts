@@ -107,6 +107,8 @@ const S = {
   'src.usda': { en: 'USDA', ar: 'USDA' },
   'src.local': { en: 'Approximate', ar: 'تقريبي' },
   'src.user': { en: 'Your values', ar: 'قيمك' },
+  'src.ai': { en: 'AI estimate', ar: 'تقدير ذكي' },
+  'ing.aiNote': { en: 'No database has this food, so the values are an AI estimate for a typical portion. Check them and edit if you know better.', ar: 'لا توجد قاعدة بيانات لهذا الطعام، فالقيم تقدير من الذكاء الاصطناعي لحصة اعتيادية. راجعها وعدّلها إذا كنت تعرف الأدق.' },
   'search.title': { en: 'Add ingredient', ar: 'إضافة مكوّن' },
   'search.replace': { en: 'Change food', ar: 'تغيير الطعام' },
   'search.placeholder': { en: 'Search foods (English or Arabic)', ar: 'ابحث عن طعام (بالعربية أو الإنجليزية)' },

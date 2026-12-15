@@ -81,7 +81,7 @@ export default function IngredientRow({ ing, onChange, onRemove, onChangeFood }:
 
       <View style={[styles.badges, row]}>
         <Badge label={provenance} tone={provenanceTone} />
-        <Badge label={ing.needsValues ? t('ing.needsValues') : t(`src.${ing.food.source}` as 'src.usda')} tone={ing.needsValues ? 'warn' : ing.food.source === 'usda' ? 'good' : 'neutral'} />
+        <Badge label={ing.needsValues ? t('ing.needsValues') : t(`src.${ing.food.source}` as 'src.usda')} tone={ing.needsValues || ing.food.source === 'ai' ? 'warn' : ing.food.source === 'usda' ? 'good' : 'neutral'} />
         <Badge label={ing.gramsConfirmed ? t('ing.confWeight') : t('ing.estWeight')} tone={ing.gramsConfirmed ? 'good' : 'warn'} />
       </View>
 
@@ -105,7 +105,7 @@ export default function IngredientRow({ ing, onChange, onRemove, onChangeFood }:
               <Field label={t('review.fat')} keyboardType='decimal-pad' value={vals.fat} onChangeText={setVal('fat')} />
             </View>
           </View>
-          <Text style={[typography.caption, text]}>{ing.food.name}</Text>
+          <Text style={[typography.caption, text]}>{ing.food.source === 'ai' ? t('ing.aiNote') : ing.food.name}</Text>
           <View style={[styles.actions, row]}>
             <Pressable onPress={onChangeFood} accessibilityRole='button' style={styles.action}>
               <Ionicons name='swap-horizontal' size={16} color={colors.primary} />
