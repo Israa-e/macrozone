@@ -26,6 +26,8 @@ import { ScanLangProvider, useScanLang } from '@/components/scan/ScanLang';
 import Screen from '@/components/Screen';
 import ScreenHeader from '@/components/ScreenHeader';
 import { useBody } from '@/hooks/useBody';
+import { useUnits } from '@/hooks/useUnits';
+import { fromCm, lenText } from '@/body/units';
 import { measureName } from '@/i18n/body';
 import { deleteBodyRecord } from '@/storage/body';
 import { colors, spacing, typography } from '@/styles/global';
@@ -35,6 +37,7 @@ const LRM = '‎';
 function Body() {
   const { lang, tb, rtl, row, text } = useScanLang();
   const { records, status, reload, retry } = useBody();
+  const { length } = useUnits();
   const [range, setRange] = useState<RangeKey>('30');
   const [from, setFrom] = useState<string | null>(null);
   const [to, setTo] = useState<string | null>(null);
@@ -114,15 +117,15 @@ function Body() {
             <View key={k} style={styles.change}>
               <View style={[styles.line, row]}>
                 <Text style={[typography.body, styles.flex, text, { fontWeight: '600' }]}>{measureName(lang, k)}</Text>
-                <Text style={[typography.heading, styles.num]}>{LRM}{c.latest?.value.toFixed(1)} {tb('cm')}</Text>
+                <Text style={[typography.heading, styles.num]}>{LRM}{c.latest ? lenText(c.latest.value, length) : ''} {tb(length)}</Text>
               </View>
               <Text style={[typography.caption, text]}>
-                {tb('hist.valueOn', { v: c.latest?.value.toFixed(1) ?? '', d: dayLabel(c.latest?.date ?? '', lang) })}
+                {tb('hist.valueOn', { v: c.latest ? `${lenText(c.latest.value, length)} ${tb(length)}` : '', d: dayLabel(c.latest?.date ?? '', lang) })}
               </Text>
               {c.previous ? (
                 <Text style={[typography.caption, text]}>
-                  {tb('hist.previous')}: {LRM}{c.previous.value.toFixed(1)} {tb('cm')} · {describeChange(tb, c.diffCm)}
-                  {c.diffCm ? ` (${LRM}${formatCmDelta(c.diffCm)} ${tb('cm')}${c.pct !== null ? `, ${LRM}${c.pct > 0 ? '+' : ''}${c.pct}%` : ''})` : ''}
+                  {tb('hist.previous')}: {LRM}{lenText(c.previous.value, length)} {tb(length)} · {describeChange(tb, c.diffCm, length)}
+                  {c.diffCm ? ` (${LRM}${formatCmDelta(fromCm(c.diffCm, length))} ${tb(length)}${c.pct !== null ? `, ${LRM}${c.pct > 0 ? '+' : ''}${c.pct}%` : ''})` : ''}
                 </Text>
               ) : (
                 <Text style={[typography.caption, text]}>{tb('hist.noPrevious')}</Text>
@@ -184,7 +187,7 @@ function Body() {
               {keys.map((k) => (
                 <View key={k} style={[styles.line, row]}>
                   <Text style={[typography.body, styles.flex, text]}>{measureName(lang, k)}</Text>
-                  <Text style={[typography.body, styles.num]}>{LRM}{(r.values[k] as number).toFixed(1)} {tb('cm')}</Text>
+                  <Text style={[typography.body, styles.num]}>{LRM}{lenText(r.values[k] as number, length)} {tb(length)}</Text>
                 </View>
               ))}
               {r.thighLocation && (r.values.thighL !== undefined || r.values.thighR !== undefined) ? (
@@ -200,17 +203,18 @@ function Body() {
 
 function AreaChart({ area, points }: { area: MeasureKey; points: ReturnType<typeof seriesOf> }) {
   const { lang, tb, text } = useScanLang();
+  const { length } = useUnits();
   const name = measureName(lang, area);
   if (points.length === 0) return null;
-  const entries = points.map((p) => ({ id: p.id, kg: p.value, at: parseAt(p.date) }));
+  const entries = points.map((p) => ({ id: p.id, kg: fromCm(p.value, length), at: parseAt(p.date) }));
   const fmt = (iso: string) => dayLabel(iso.slice(0, 10), lang).replace(/ \d{4}$/, '');
   return (
     <View style={{ gap: spacing.xs }}>
-      <Text style={[typography.label, text]}>{name} ({tb('cm')})</Text>
+      <Text style={[typography.label, text]}>{name} ({tb(length)})</Text>
       {points.length >= 2 ? (
-        <WeightChart entries={entries} summary={`${tb('hist.chartSummary', { name })}: ${points.map((p) => tb('hist.valueOn', { v: p.value.toFixed(1), d: dayLabel(p.date, lang) })).join(', ')}`} formatDay={fmt} height={130} />
+        <WeightChart entries={entries} summary={`${tb('hist.chartSummary', { name })}: ${points.map((p) => tb('hist.valueOn', { v: `${lenText(p.value, length)} ${tb(length)}`, d: dayLabel(p.date, lang) })).join(', ')}`} formatDay={fmt} height={130} />
       ) : (
-        <Text style={[typography.caption, text]}>{tb('hist.valueOn', { v: points[0].value.toFixed(1), d: dayLabel(points[0].date, lang) })} · {tb('hist.noChart')}</Text>
+        <Text style={[typography.caption, text]}>{tb('hist.valueOn', { v: `${lenText(points[0].value, length)} ${tb(length)}`, d: dayLabel(points[0].date, lang) })} · {tb('hist.noChart')}</Text>
       )}
     </View>
   );

@@ -8,7 +8,7 @@ import { MeasureKey } from './measurements';
 
 export type L = { en: string; ar: string };
 
-export const GUIDE_IDS = ['waist', 'hips', 'chest', 'shoulders', 'arm', 'thigh', 'neck', 'calf', 'height', 'weight'] as const;
+export const GUIDE_IDS = ['waist', 'hips', 'chest', 'shoulders', 'arm', 'thigh', 'neck', 'calf', 'inseam', 'height', 'weight'] as const;
 export type GuideId = (typeof GUIDE_IDS)[number];
 
 export type Breathing = 'exhale' | 'normal' | 'na';
@@ -313,6 +313,39 @@ export const GUIDES: Guide[] = [
       views: ['front', 'side'],
       tape: { part: 'legR', level: LEVEL.calf, label: l('Tape', 'الشريط') },
       markers: [{ n: 1, part: 'legR', level: LEVEL.calf, label: l('Widest part of the calf', 'أعرض جزء من الساق') }],
+    },
+  },
+  {
+    id: 'inseam',
+    keys: ['inseam'],
+    name: l('Inseam (inside leg)', 'طول الساق الداخلي (Inseam)'),
+    breathing: 'normal',
+    breathingNote: l('Breathe normally.', 'تنفّس بشكل طبيعي.'),
+    posture: [
+      l('Stand barefoot with your feet about 20 cm apart and your weight even.', 'قف حافي القدمين وقدماك متباعدتان نحو 20 سم ووزنك موزّع بالتساوي.'),
+      l('Keep your legs straight, not tensed.', 'أبقِ ساقيك مستقيمتين دون شدّ.'),
+    ],
+    steps: [
+      l('Ask someone to help, or hold the tape yourself against the floor.', 'اطلب مساعدة شخص، أو ثبّت الشريط بنفسك على الأرض.'),
+      l('Place the end of the tape on the floor, against the inside of your ankle.', 'ضع طرف الشريط على الأرض عند الجهة الداخلية من الكاحل.'),
+      l('Run the tape straight up the inside of the leg until it reaches the crotch (the top of the inner thigh).', 'مرّر الشريط عموديًا على الجهة الداخلية للساق حتى يصل إلى أعلى الفخذ الداخلي.'),
+      l('Read the number where the tape meets the crotch. A book held level against the crotch makes this easier.', 'اقرأ الرقم عند التقاء الشريط بأعلى الفخذ. يساعدك كتاب مستوٍ تسنده إلى الأعلى.'),
+    ],
+    placement: l('From the floor, along the inside of the leg, up to the crotch.', 'من الأرض على الجهة الداخلية للساق حتى أعلى الفخذ.'),
+    mistakes: [
+      l('Measuring along the outside of the leg (that is the outseam, not the inseam).', 'القياس على الجهة الخارجية للساق (هذا الـ outseam وليس الـ inseam).'),
+      l('Wearing shoes.', 'ارتداء حذاء.'),
+      l('Leaning to one side, or a tape that is not vertical.', 'الميل إلى جانب واحد أو شريط غير عمودي.'),
+    ],
+    tip: l('A pair of trousers that fit you well can be measured instead: lay them flat and measure the inside seam from the crotch to the hem.', 'يمكنك قياس بنطال مناسب لك: افرده على سطح مستوٍ وقِس الدرزة الداخلية من الفخذ إلى الحاشية.'),
+    illustration: {
+      kind: 'tape',
+      views: ['front'],
+      tape: { part: 'legR', level: LEVEL.crotch, label: l('Top end of the tape', 'الطرف العلوي للشريط') },
+      markers: [
+        { n: 1, part: 'legR', level: LEVEL.crotch, label: l('Crotch (top of the inner thigh)', 'أعلى الفخذ الداخلي') },
+        { n: 2, part: 'legR', level: LEVEL.ankle, label: l('Floor, at the inside of the ankle', 'الأرض عند الجهة الداخلية للكاحل') },
+      ],
     },
   },
   {

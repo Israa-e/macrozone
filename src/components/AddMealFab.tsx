@@ -27,6 +27,8 @@ export default function AddMealFab() {
   // Tab screens stay mounted when you switch tabs, so only the focused one reports the button's position.
   useEffect(() => {
     if (!focused) return;
+    // Build the Add meal screen in the background now, so tapping the button opens it at once.
+    router.prefetch('/add-meal');
     return () => setFabRect(null);
   }, [focused]);
 

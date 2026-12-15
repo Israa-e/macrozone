@@ -140,7 +140,8 @@ test('weight never changes the shape; unsupported fields are reported honestly',
   assert.ok(E.PROCEDURAL_CAPABILITIES.unsupported.includes('inseam'));
   assert.ok(E.PROCEDURAL_CAPABILITIES.unsupported.includes('bodyFat'));
   for (const k of ['chest', 'shoulders', 'waist', 'hips']) assert.ok(E.PROCEDURAL_CAPABILITIES.shapes.includes(k));
-  assert.equal(P.activeEngine.capabilities.id, 'procedural-loft');
+  assert.equal(P.activeEngine.capabilities.id, 'makehuman-morph');
+  assert.equal(P.proceduralEngine.capabilities.id, 'procedural-loft', 'the dependency-free mannequin stays available');
 });
 
 test('missing measurements stay default and are never invented', () => {
@@ -268,7 +269,7 @@ test('viewer protocol: indices only sent for an unknown topology; positions are 
   const second = VP.buildSceneMessage(bodies, 'side', 'high', first.topology);
   assert.equal(JSON.parse(second.message).indices, undefined);
   assert.ok(second.message.length < first.message.length);
-  assert.notEqual(VP.buildSceneMessage(bodies, 'side', 'low', first.topology).topology, first.topology);
+  assert.notEqual(VP.buildSceneMessage([{ shape: A.shapeFrom('male', FULL, 178) }], 'single', 'high', first.topology).topology, first.topology, 'another model has its own topology');
 });
 
 test('viewer protocol: events are parsed defensively', () => {

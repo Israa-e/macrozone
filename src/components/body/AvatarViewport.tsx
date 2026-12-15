@@ -19,7 +19,7 @@ import {
 } from '@/body/avatar';
 import { useScanLang } from '@/components/scan/ScanLang';
 import { colors, radius, spacing, typography } from '@/styles/global';
-import BodyFigure from './BodyFigure';
+import BodyFigure, { FigureTone } from './BodyFigure';
 
 const ease = (t: number) => 1 - (1 - t) ** 3;
 
@@ -86,7 +86,7 @@ export function useCamera() {
 type CamApi = ReturnType<typeof useCamera>;
 
 type Props = {
-  shapes: { shape: Shape; label?: string }[];
+  shapes: { shape: Shape; label?: string; tone?: FigureTone }[];
   cam: CamApi;
   height?: number;
   detail?: 'high' | 'low';
@@ -164,7 +164,7 @@ export default function AvatarViewport({ shapes, cam, height = 360, detail = 'hi
         <View style={styles.row} pointerEvents='none'>
           {shapes.map((s, i) => (
             <View key={i} style={{ width: each }}>
-              <BodyFigure shape={s.shape} yaw={cam.camera.yaw} zoom={cam.camera.zoom} width={each} height={height - (s.label ? 26 : 0)} detail={detail} />
+              <BodyFigure shape={s.shape} yaw={cam.camera.yaw} zoom={cam.camera.zoom} width={each} height={height - (s.label ? 26 : 0)} detail={detail} tone={s.tone} />
               {s.label ? <Text style={[typography.label, styles.label]}>{s.label}</Text> : null}
             </View>
           ))}

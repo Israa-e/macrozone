@@ -6,6 +6,7 @@
  */
 import { BodyEngine, BodyMesh, PROCEDURAL_CAPABILITIES } from './engine';
 import { Detail, PartId, Shape, buildSlices } from './avatar';
+import { makeHumanEngine } from './makehuman/engine';
 
 const RING_POINTS: Record<Detail, number> = { high: 28, low: 18 };
 const PART_ORDER: PartId[] = ['torso', 'neck', 'head', 'legL', 'legR', 'footL', 'footR', 'armL', 'armR', 'handL', 'handR'];
@@ -66,5 +67,8 @@ export const proceduralEngine: BodyEngine = {
   generate: generateProceduralMesh,
 };
 
-/** The engine the app uses. Swap this one line to plug in another `BodyEngine`. */
-export const activeEngine: BodyEngine = proceduralEngine;
+/**
+ * The engine the app uses. Swap this one line to plug in another `BodyEngine`.
+ * The realistic MakeHuman body is the default; the procedural mannequin above stays as the dependency-free fallback.
+ */
+export const activeEngine: BodyEngine = makeHumanEngine;

@@ -13,7 +13,10 @@ import {
   toDay,
   validateMeasureText,
 } from '@/body/measurements';
+import { LengthUnit, convertTyped, lenText, limitText } from '@/body/units';
 import { ViewerBody } from '@/body/viewerProtocol';
+import { LengthUnitPicker } from '@/components/body/UnitPicker';
+import { useUnits } from '@/hooks/useUnits';
 import AvatarViewport, { AvatarControls, useCamera, useSmoothShape } from '@/components/body/AvatarViewport';
 import AvatarStage from '@/components/body/AvatarStage';
 import { useViewerCamera } from '@/components/body/useViewerCamera';
@@ -41,6 +44,7 @@ function Body() {
   const { lang, tb, rtl, row, text } = useScanLang();
   const { records, profile, status, retry } = useBody();
   const { goal, damaged, loaded, reload } = useGoal();
+  const { length } = useUnits();
   const cam3 = useViewerCamera();
   const cam2 = useCamera();
   const [failed, setFailed] = useState(false);
@@ -55,9 +59,17 @@ function Body() {
 
   // the form shows the saved goal until the user edits it
   const goalTexts = useMemo<Partial<Record<MeasureKey, string>>>(
-    () => (goal ? Object.fromEntries(MEASURE_KEYS.filter((k) => goal.values[k] !== undefined).map((k) => [k, String(goal.values[k])])) : {}),
-    [goal],
+    () => (goal ? Object.fromEntries(MEASURE_KEYS.filter((k) => goal.values[k] !== undefined).map((k) => [k, length === 'cm' ? String(goal.values[k]) : lenText(goal.values[k] as number, length)])) : {}),
+    [goal, length],
   );
+  // switching cm <-> in keeps what the user already typed (converted), instead of reading it in the wrong unit
+  const typedUnit = useRef<LengthUnit>(length);
+  useEffect(() => {
+    if (typedUnit.current === length) return;
+    const from = typedUnit.current;
+    typedUnit.current = length;
+    setEdits((p) => (p ? Object.fromEntries(Object.entries(p).map(([k, v]) => [k, convertTyped(v ?? '', from, length)])) : p));
+  }, [length]);
   const texts = edits ?? goalTexts;
 
   const model: BodyModel = modelPick ?? (profile?.sex === 'male' ? 'male' : 'female');
@@ -89,8 +101,8 @@ function Body() {
   const smoothCur = useSmoothShape(currentShape);
   const smoothGoal = useSmoothShape(goalShape ?? currentShape);
   const flat = bodies.length > 1
-    ? [{ shape: smoothCur, label: tb('goal.current') }, { shape: smoothGoal, label: tb('goal.goal') }]
-    : [{ shape: effective === 'goal' ? smoothGoal : smoothCur, label: effective === 'goal' ? tb('goal.goal') : tb('goal.current') }];
+    ? [{ shape: smoothCur, label: tb('goal.current'), tone: 'fixed' as const }, { shape: smoothGoal, label: tb('goal.goal'), tone: 'measured' as const }]
+    : [{ shape: effective === 'goal' ? smoothGoal : smoothCur, label: effective === 'goal' ? tb('goal.goal') : tb('goal.current'), tone: effective === 'goal' ? ('measured' as const) : ('fixed' as const) }];
 
   const animate = () => {
     if (!hasGoal) return;
@@ -107,9 +119,9 @@ function Body() {
     for (const k of MEASURE_KEYS) {
       const t = texts[k]?.trim();
       if (!t) continue;
-      const r = validateMeasureText(k, t);
+      const r = validateMeasureText(k, t, length);
       if (r.ok) values[k] = r.value;
-      else errs[k] = tb(ERR[r.error], { min: MEASURE_LIMITS[k].min, max: MEASURE_LIMITS[k].max });
+      else errs[k] = tb(ERR[r.error], { min: limitText(MEASURE_LIMITS[k].min, length), max: limitText(MEASURE_LIMITS[k].max, length), unit: tb(length) });
     }
     setErrors(errs);
     setSaved(false);
@@ -198,16 +210,17 @@ function Body() {
       <Card style={styles.card}>
         <Text style={[typography.heading, text]}>{tb('goal.editTitle')}</Text>
         <Text style={[typography.caption, text]}>{tb('goal.editHelp')}</Text>
+        <LengthUnitPicker />
         {damaged && <Text style={[typography.caption, text, { color: colors.alert }]}>{tb('goal.damaged')}</Text>}
         {!hasGoal && !damaged && <Text style={[typography.caption, text]}>{tb('goal.none')}</Text>}
         {MEASURE_KEYS.map((k) => (
           <Field
             key={k}
-            label={`${measureName(lang, k)} (${tb('cm')})`}
+            label={`${measureName(lang, k)} (${tb(length)})`}
             value={texts[k] ?? ''}
             onChangeText={(v) => { setEdits((p) => ({ ...(p ?? goalTexts), [k]: v })); setSaved(false); }}
             keyboardType='decimal-pad'
-            placeholder={currentValues[k] !== undefined ? tb('goal.currentHint', { v: currentValues[k]!.toFixed(1) }) : tb('goal.currentNone')}
+            placeholder={currentValues[k] !== undefined ? tb('goal.currentHint', { v: `${lenText(currentValues[k]!, length)} ${tb(length)}` }) : tb('goal.currentNone')}
             error={errors[k]}
           />
         ))}
@@ -227,7 +240,7 @@ function Body() {
               <View key={k} style={[styles.line, row]}>
                 <Text style={[typography.body, styles.flex, text]}>{measureName(lang, k)}</Text>
                 <Text style={typography.body}>
-                  {cur === undefined ? tb('goal.noCurrent') : `${LRM}${cur.toFixed(1)}`} → {LRM}{g.toFixed(1)} {tb('cm')}
+                  {cur === undefined ? tb('goal.noCurrent') : `${LRM}${lenText(cur, length)}`} → {LRM}{lenText(g, length)} {tb(length)}
                 </Text>
               </View>
             );

@@ -1,5 +1,5 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Text from '@/components/Text';
 import { BodyModel, shapeFrom } from '@/body/avatar';
@@ -12,7 +12,10 @@ import {
   snapshotAt,
   toDay,
 } from '@/body/measurements';
+import { ViewerBody } from '@/body/viewerProtocol';
+import AvatarStage from '@/components/body/AvatarStage';
 import AvatarViewport, { AvatarControls, useCamera, useSmoothShape } from '@/components/body/AvatarViewport';
+import { useViewerCamera } from '@/components/body/useViewerCamera';
 import CompareTable from '@/components/body/CompareTable';
 import ErrorBoundary from '@/components/body/ErrorBoundary';
 import { Chips, LangChip, dayLabel, goBack } from '@/components/body/shared';
@@ -25,8 +28,10 @@ import { ScanLangProvider, useScanLang } from '@/components/scan/ScanLang';
 import Screen from '@/components/Screen';
 import ScreenHeader from '@/components/ScreenHeader';
 import { useBody } from '@/hooks/useBody';
+import { useUnits } from '@/hooks/useUnits';
+import { lenText } from '@/body/units';
 import { measureName } from '@/i18n/body';
-import { colors, figure, radius, spacing, typography } from '@/styles/global';
+import { colors, radius, spacing, typography } from '@/styles/global';
 
 const valuesOf = (s: Snapshot): MeasureValues => {
   const v: MeasureValues = {};
@@ -38,7 +43,11 @@ function Body() {
   const params = useLocalSearchParams<{ from?: string; to?: string }>();
   const { lang, tb, rtl, row, text } = useScanLang();
   const { records, profile, status, retry } = useBody();
-  const cam = useCamera();
+  const { length } = useUnits();
+  const cam3 = useViewerCamera();
+  const cam2 = useCamera();
+  const [failed, setFailed] = useState(false);
+  const onFail = useCallback(() => setFailed(true), []);
   const [modelPick, setModelPick] = useState<BodyModel | null>(null);
   const [compare, setCompare] = useState<boolean | null>(null);
   const [day, setDay] = useState<string | null>(null);
@@ -82,13 +91,20 @@ function Body() {
   const shown = comparing ? targetAfter : targetSingle;
   const rows = comparing ? compareSnapshots(before, after) : null;
 
-  const shapes = !comparing
-    ? [{ shape: sSingle }]
+  const beforeLabel = `${tb('av.before')} · ${dayLabel(fromDay, lang)}`;
+  const afterLabel = `${tb('av.after')} · ${dayLabel(toDayPick, lang)}`;
+  // the 3D viewer morphs between shapes itself, so it gets the target shapes; the flat fallback gets the smoothed ones
+  const items = !comparing
+    ? [{ target: targetSingle, smooth: sSingle, label: undefined, tone: 'fixed' as const }]
     : layout === 'side'
-      ? [{ shape: sBefore, label: `${tb('av.before')} · ${dayLabel(fromDay, lang)}` }, { shape: sAfter, label: `${tb('av.after')} · ${dayLabel(toDayPick, lang)}` }]
+      ? [{ target: targetBefore, smooth: sBefore, label: beforeLabel, tone: 'fixed' as const }, { target: targetAfter, smooth: sAfter, label: afterLabel, tone: 'measured' as const }]
       : which === 'before'
-        ? [{ shape: sBefore, label: `${tb('av.before')} · ${dayLabel(fromDay, lang)}` }]
-        : [{ shape: sAfter, label: `${tb('av.after')} · ${dayLabel(toDayPick, lang)}` }];
+        ? [{ target: targetBefore, smooth: sBefore, label: beforeLabel, tone: 'fixed' as const }]
+        : [{ target: targetAfter, smooth: sAfter, label: afterLabel, tone: 'measured' as const }];
+  const shapes = items.map((i) => ({ shape: i.smooth, label: i.label, tone: i.tone }));
+  const bodies: ViewerBody[] = items.map((i) => ({ shape: i.target, tone: i.tone === 'measured' ? 'goal' : 'neutral' }));
+  const cam = failed ? cam2 : cam3;
+  const stageHeight = items.length > 1 ? 380 : 420;
 
   const fallback = (
     <Card style={styles.card}>
@@ -97,7 +113,7 @@ function Body() {
       {MEASURE_KEYS.map((k) => (
         <View key={k} style={[styles.line, row]}>
           <Text style={[typography.body, styles.flex, text]}>{measureName(lang, k)}</Text>
-          <Text style={typography.body}>{shown.source[k] === 'measured' ? `${shown.c[k].toFixed(1)} ${tb('cm')}` : tb('body.notRecorded')}</Text>
+          <Text style={typography.body}>{shown.source[k] === 'measured' ? `${lenText(shown.c[k], length)} ${tb(length)}` : tb('body.notRecorded')}</Text>
         </View>
       ))}
     </Card>
@@ -161,18 +177,34 @@ function Body() {
       )}
 
       <ErrorBoundary fallback={fallback}>
-        <AvatarViewport shapes={shapes} cam={cam} detail={shapes.length > 1 ? 'low' : 'high'} height={shapes.length > 1 ? 340 : 400} />
+        <AvatarStage
+          bodies={bodies}
+          layout={bodies.length > 1 ? 'side' : 'single'}
+          cam={cam3}
+          height={stageHeight}
+          detail={bodies.length > 1 ? 'low' : 'high'}
+          onFail={onFail}
+          failed={failed}
+          fallback={<AvatarViewport shapes={shapes} cam={cam2} detail={shapes.length > 1 ? 'low' : 'high'} height={stageHeight} />}
+        />
       </ErrorBoundary>
+      {!failed && items.length > 1 && (
+        <View style={[styles.labels, row]}>
+          {items.map((i, n) => (
+            <Text key={n} style={[typography.label, styles.flex, styles.center]}>{i.label}</Text>
+          ))}
+        </View>
+      )}
       <Text style={[typography.caption, text]}>{tb('av.hint')}</Text>
       <AvatarControls cam={cam} />
 
       <Card style={styles.card}>
         <View style={[styles.legend, row]}>
-          <View style={[styles.swatch, { backgroundColor: figure.measured.base }]} />
+          <View style={[styles.swatch, { backgroundColor: colors.primary }]} />
           <Text style={[typography.caption, styles.flex, text]}>{tb('av.measured')}</Text>
         </View>
         <View style={[styles.legend, row]}>
-          <View style={[styles.swatch, { backgroundColor: figure.estimated.base }]} />
+          <View style={[styles.swatch, { backgroundColor: colors.surfaceMuted }]} />
           <Text style={[typography.caption, styles.flex, text]}>{tb('av.estimated')}</Text>
         </View>
         <View style={[styles.wrap, row]}>
@@ -211,6 +243,8 @@ const styles = StyleSheet.create({
   card: { gap: spacing.sm },
   flex: { flex: 1, minWidth: 0 },
   line: { alignItems: 'center', gap: spacing.md },
+  labels: { gap: spacing.sm },
+  center: { textAlign: 'center' },
   legend: { alignItems: 'center', gap: spacing.sm },
   swatch: { width: 18, height: 18, borderRadius: 9 },
   wrap: { flexWrap: 'wrap', gap: 6 },

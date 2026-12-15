@@ -1,6 +1,7 @@
 import { StyleSheet, View } from 'react-native';
 import Text from '@/components/Text';
 import IngredientRow from './IngredientRow';
+import MacroPills from './MacroPills';
 import { useScanLang } from './ScanLang';
 import Button from '@/components/Button';
 import { Ionicons } from '@expo/vector-icons';
@@ -55,10 +56,8 @@ export default function ReviewStep(p: Props) {
           </View>
           <Mascot size={72} mood='wink' float />
         </View>
-        <View style={[styles.macros, row]}>
-          <MacroPill label={t('review.protein')} value={Math.round(totals.protein)} bg={colors.secondarySoft} fg={colors.secondaryText} />
-          <MacroPill label={t('review.carbs')} value={Math.round(totals.carbs)} bg={colors.accentSoft} fg={colors.accentText} />
-          <MacroPill label={t('review.fat')} value={Math.round(totals.fat)} bg={colors.lavenderSoft} fg={colors.lavenderText} />
+        <View style={styles.macros}>
+          <MacroPills totals={totals} />
         </View>
         {p.fraction !== 1 && <Text style={[styles.onDark, text]}>{t('review.ate', { pct: Math.round(p.fraction * 100) })}</Text>}
       </View>
@@ -87,21 +86,9 @@ export default function ReviewStep(p: Props) {
   );
 }
 
-function MacroPill({ label, value, bg, fg }: { label: string; value: number; bg: string; fg: string }) {
-  return (
-    <View style={[styles.pill, { backgroundColor: bg }]}>
-      <Text style={[styles.pillLabel, { color: fg }]} numberOfLines={1}>{label}</Text>
-      <Text style={[styles.pillValue, { color: fg }]}>{value} g</Text>
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
   flex: { flex: 1, minWidth: 0 },
   totalTop: { alignItems: 'center', gap: spacing.md },
-  pill: { flex: 1, minWidth: 0, borderRadius: 16, paddingVertical: spacing.sm, paddingHorizontal: spacing.sm, alignItems: 'center' },
-  pillLabel: { fontSize: 12, lineHeight: 18, fontWeight: '700' },
-  pillValue: { fontSize: 16, lineHeight: 22, fontWeight: '800', fontVariant: ['tabular-nums'] },
   wrap: { gap: spacing.lg },
   totals: { gap: spacing.sm, borderRadius: radius.xl, padding: spacing.xl, overflow: 'hidden', backgroundColor: colors.primary, ...shadow },
   aiPill: { alignItems: 'center', gap: 5, backgroundColor: colors.lavenderSoft, borderRadius: radius.pill, paddingHorizontal: 10, paddingVertical: 3 },
@@ -109,5 +96,5 @@ const styles = StyleSheet.create({
   estLabel: { color: colors.primarySoft, fontSize: 14, lineHeight: 20, fontWeight: '600' },
   onDark: { color: colors.primarySoft, fontSize: 13, lineHeight: 20 },
   kcal: { fontSize: 34, lineHeight: 42, fontWeight: '800', color: colors.onPrimary, fontVariant: ['tabular-nums'] },
-  macros: { gap: spacing.sm, marginTop: spacing.sm },
+  macros: { marginTop: spacing.sm },
 });

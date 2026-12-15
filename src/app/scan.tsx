@@ -12,6 +12,7 @@ import { ScanScene } from '@/components/art/Scenes';
 import ScanFrame from '@/components/scan/ScanFrame';
 import FoodSearch, { FoodPick } from '@/components/scan/FoodSearch';
 import QuestionCard from '@/components/scan/QuestionCard';
+import MacroPills from '@/components/scan/MacroPills';
 import ReviewStep from '@/components/scan/ReviewStep';
 import { ScanLangProvider, useScanLang } from '@/components/scan/ScanLang';
 import Screen from '@/components/Screen';
@@ -298,9 +299,13 @@ function ScanFlow() {
           onAnswer={answer}
           onSkip={() => advance(qIndex + 1)}
         />
-        <Text style={[typography.caption, text]}>
-          {t('review.estimate')}: ≈ {Math.round(totals.calories)} {t('review.kcal')}
-        </Text>
+        <Card style={styles.gap}>
+          <Text style={[typography.caption, text]}>{t('review.estimate')}</Text>
+          <Text style={[typography.heading, text]}>
+            ≈ {Math.round(totals.calories)} {t('review.kcal')}
+          </Text>
+          <MacroPills totals={totals} />
+        </Card>
       </>
     );
   } else if (step.name === 'review') {

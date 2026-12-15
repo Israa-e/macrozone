@@ -98,7 +98,7 @@ function FigureView({ guide, shape, view }: { guide: Guide; shape: Shape; view: 
   );
   return (
     <View style={styles.flex} onLayout={(e) => setBox(Math.floor(e.nativeEvent.layout.width))}>
-      <BodyFigure shape={shape} yaw={yaw} width={w} height={FIG_H} fill={il.kind === 'tape' ? 0.9 : 0.8} neutral overlay={overlay} />
+      <BodyFigure shape={shape} yaw={yaw} width={w} height={FIG_H} fill={il.kind === 'tape' ? 0.9 : 0.8} overlay={overlay} />
     </View>
   );
 }

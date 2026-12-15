@@ -1,6 +1,6 @@
 import * as Haptics from 'expo-haptics';
 import { router } from 'expo-router';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Ionicons } from '@expo/vector-icons';
 import { Alert, Pressable, StyleSheet, View } from 'react-native';
 import Text from '@/components/Text';
@@ -25,6 +25,17 @@ import { formatDay, formatDelta, formatWhen } from '@/i18n/health';
 import { addWeightEntry, editWeightEntry, removeWeightEntry } from '@/storage/health';
 import { colors, radius, spacing, typography } from '@/styles/global';
 import { parseNumber } from '@/utils/macros';
+import { WeightUnit, convertTypedWeight, fromKg, toKg, weightText } from '@/body/units';
+import { WeightUnitPicker } from '@/components/body/UnitPicker';
+import { useUnits } from '@/hooks/useUnits';
+
+const limitsIn = (u: WeightUnit) => ({ min: Math.round(fromKg(WEIGHT_LIMITS.min, u)), max: Math.round(fromKg(WEIGHT_LIMITS.max, u)) });
+
+/** Weight is typed in kg or lb and always saved in kg (one decimal). */
+const typedKg = (text: string, unit: WeightUnit) => {
+  const n = parseNumber(text);
+  return unit === 'kg' ? n : Math.round(toKg(n, unit) * 10) / 10;
+};
 
 // Left-to-right mark: keeps a leading minus/plus sign on the left of the number inside Arabic (right-to-left) text.
 const LRM = '\u200E';
@@ -40,6 +51,14 @@ function WeightScreenBody() {
   const [adding, setAdding] = useState(false);
   const [added, setAdded] = useState(false);
   const [range, setRange] = useState<RangeKey>('30');
+  const { weight: wu } = useUnits();
+  const typedUnit = useRef<WeightUnit>('kg');
+  useEffect(() => {
+    if (typedUnit.current === wu) return;
+    const from = typedUnit.current;
+    typedUnit.current = wu;
+    setValue((v) => convertTypedWeight(v, from, wu));
+  }, [wu]);
   const busy = useRef(false);
   const flash = useRef<ReturnType<typeof setTimeout>>(undefined);
 
@@ -68,10 +87,10 @@ function WeightScreenBody() {
 
   const submit = async () => {
     if (busy.current) return;
-    const n = parseNumber(value);
+    const n = typedKg(value, wu);
     const invalid = validateKg(n);
     if (invalid) {
-      setError(invalid === 'required' ? th('err.required') : th('err.range', { min: WEIGHT_LIMITS.min, max: WEIGHT_LIMITS.max }));
+      setError(invalid === 'required' ? th('err.required') : th('err.range', limitsIn(wu)));
       return;
     }
     busy.current = true;
@@ -80,7 +99,7 @@ function WeightScreenBody() {
     busy.current = false;
     setAdding(false);
     if (!r || !r.ok) {
-      setError(!r ? th('weight.failed') : r.error === 'duplicate' ? th('weight.duplicate') : r.error === 'range' ? th('err.range', { min: WEIGHT_LIMITS.min, max: WEIGHT_LIMITS.max }) : th('err.required'));
+      setError(!r ? th('weight.failed') : r.error === 'duplicate' ? th('weight.duplicate') : r.error === 'range' ? th('err.range', limitsIn(wu)) : th('err.required'));
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error).catch(() => {});
       return;
     }
@@ -124,7 +143,7 @@ function WeightScreenBody() {
         <Text style={[typography.heading, text]}>{th('weight.addTitle')}</Text>
         <Field
           label={th('weight.addField')}
-          suffix={th('common.kg')}
+          suffix={tb(wu)}
           keyboardType='decimal-pad'
           value={value}
           onChangeText={(v) => {
@@ -135,6 +154,8 @@ function WeightScreenBody() {
           returnKeyType='done'
           error={error}
         />
+        {wu === 'lb' && value.trim() !== '' && Number.isFinite(typedKg(value, wu)) ? <Text style={[typography.caption, text]}>= {weightText(typedKg(value, wu), 'kg')} {tb('kg')}</Text> : null}
+        <WeightUnitPicker />
         <Text style={[typography.caption, text]}>{th('weight.addNote')}</Text>
         {added ? <SuccessBanner message={th('weight.added')} /> : <Button title={th('weight.add')} icon='add' variant='accent' onPress={submit} loading={adding} />}
       </Card>
@@ -252,22 +273,29 @@ function ProgressCard({ profile, currentKg }: { profile: Profile; currentKg?: nu
 }
 
 function HistoryRow({ entry, older, onChanged }: { entry: WeightEntry; older?: WeightEntry; onChanged: () => void }) {
-  const { th, lang, row, text } = useScanLang();
+  const { th, tb, lang, row, text } = useScanLang();
+  const { weight: wu } = useUnits();
   const [editing, setEditing] = useState(false);
-  const [value, setValue] = useState(kg(entry.kg));
+  const [value, setValue] = useState(weightText(entry.kg, wu));
+  const typedUnit = useRef<WeightUnit>(wu);
+  useEffect(() => {
+    if (typedUnit.current === wu) return;
+    typedUnit.current = wu;
+    setValue(weightText(entry.kg, wu)); // re-read the saved value in the new unit
+  }, [wu, entry.kg]);
   const [error, setError] = useState<string>();
   const busy = useRef(false);
   const diff = older ? Math.round((entry.kg - older.kg) * 10) / 10 : null;
 
   const save = async () => {
     if (busy.current) return;
-    const n = parseNumber(value);
+    const n = typedKg(value, wu);
     const invalid = validateKg(n);
-    if (invalid) return setError(invalid === 'required' ? th('err.required') : th('err.range', { min: WEIGHT_LIMITS.min, max: WEIGHT_LIMITS.max }));
+    if (invalid) return setError(invalid === 'required' ? th('err.required') : th('err.range', limitsIn(wu)));
     busy.current = true;
     const r = await editWeightEntry(entry.id, n).catch(() => null);
     busy.current = false;
-    if (!r || !r.ok) return setError(!r ? th('weight.failed') : r.error === 'duplicate' ? th('weight.duplicate') : th('err.range', { min: WEIGHT_LIMITS.min, max: WEIGHT_LIMITS.max }));
+    if (!r || !r.ok) return setError(!r ? th('weight.failed') : r.error === 'duplicate' ? th('weight.duplicate') : th('err.range', limitsIn(wu)));
     setEditing(false);
     setError(undefined);
     onChanged();
@@ -290,10 +318,10 @@ function HistoryRow({ entry, older, onChanged }: { entry: WeightEntry; older?: W
     <Card style={styles.historyCard}>
       {editing ? (
         <>
-          <Field label={th('weight.addField')} suffix={th('common.kg')} keyboardType='decimal-pad' value={value} onChangeText={(v) => { setValue(v); setError(undefined); }} error={error} />
+          <Field label={th('weight.addField')} suffix={tb(wu)} keyboardType='decimal-pad' value={value} onChangeText={(v) => { setValue(v); setError(undefined); }} error={error} />
           <View style={[styles.two, row]}>
             <View style={styles.flex}><Button title={th('weight.save')} icon='checkmark' onPress={save} /></View>
-            <View style={styles.flex}><Button title={th('weight.cancel')} variant='secondary' onPress={() => { setEditing(false); setValue(kg(entry.kg)); setError(undefined); }} /></View>
+            <View style={styles.flex}><Button title={th('weight.cancel')} variant='secondary' onPress={() => { setEditing(false); setValue(weightText(entry.kg, wu)); setError(undefined); }} /></View>
           </View>
         </>
       ) : (

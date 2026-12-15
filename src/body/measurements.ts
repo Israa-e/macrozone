@@ -1,4 +1,5 @@
 /** Body measurement data model and maths. Pure functions (no storage, no React). All lengths are centimetres. */
+import { LengthUnit, toCm } from './units';
 
 export const MEASURE_KEYS = [
   'waist',
@@ -12,10 +13,11 @@ export const MEASURE_KEYS = [
   'neck',
   'calfL',
   'calfR',
+  'inseam',
 ] as const;
 export type MeasureKey = (typeof MEASURE_KEYS)[number];
 
-/** Plausible circumference range per area (cm). Anything outside is refused as a typing mistake. */
+/** Plausible range per area (cm): a circumference, except shoulders (width) and inseam (length). Anything outside is refused as a typing mistake. */
 export const MEASURE_LIMITS: Record<MeasureKey, { min: number; max: number }> = {
   waist: { min: 40, max: 250 },
   hips: { min: 50, max: 250 },
@@ -29,6 +31,8 @@ export const MEASURE_LIMITS: Record<MeasureKey, { min: number; max: number }> = 
   neck: { min: 20, max: 70 },
   calfL: { min: 17, max: 70 },
   calfR: { min: 17, max: 70 },
+  /** floor to crotch along the inside of the leg: a length, not a circumference */
+  inseam: { min: 40, max: 120 },
 };
 
 export const THIGH_LOCATION_MAX = 80;
@@ -52,14 +56,15 @@ export const roundCm = (n: number): number => Math.round(n * 10) / 10;
 
 export type MeasureError = 'required' | 'number' | 'positive' | 'range';
 
-/** Validates the text typed for one area. Accepts "74.5" and "74,5". */
-export function validateMeasureText(key: MeasureKey, text: string): { ok: true; value: number } | { ok: false; error: MeasureError } {
+/** Validates the text typed for one area, in cm or inches. Accepts "74.5" and "74,5". The value returned is in cm. */
+export function validateMeasureText(key: MeasureKey, text: string, unit: LengthUnit = 'cm'): { ok: true; value: number } | { ok: false; error: MeasureError } {
   const t = text.trim().replace(',', '.');
   if (t === '') return { ok: false, error: 'required' };
   if (!/^-?\d+(\.\d+)?$/.test(t)) return { ok: false, error: 'number' };
-  const n = Number(t);
-  if (!Number.isFinite(n)) return { ok: false, error: 'number' };
-  if (n <= 0) return { ok: false, error: 'positive' };
+  const typed = Number(t);
+  if (!Number.isFinite(typed)) return { ok: false, error: 'number' };
+  if (typed <= 0) return { ok: false, error: 'positive' };
+  const n = toCm(typed, unit); // always stored in cm
   const { min, max } = MEASURE_LIMITS[key];
   if (n < min || n > max) return { ok: false, error: 'range' };
   return { ok: true, value: roundCm(n) };

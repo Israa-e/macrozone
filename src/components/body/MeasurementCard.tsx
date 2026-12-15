@@ -2,7 +2,9 @@ import { Ionicons } from '@expo/vector-icons';
 import { StyleSheet, View } from 'react-native';
 import Text from '@/components/Text';
 import Card, { Tone } from '@/components/Card';
+import { lenText } from '@/body/units';
 import { useScanLang } from '@/components/scan/ScanLang';
+import { useUnits } from '@/hooks/useUnits';
 import { colors, radius, spacing, typography } from '@/styles/global';
 
 const FG: Record<Tone, string> = {
@@ -20,7 +22,7 @@ type Props = {
   /** Already formatted, e.g. "82.5 cm". */
   value: string;
   note?: string;
-  /** Change since the previous measurement in cm (null/undefined when there is none). Shown as a neutral chip. */
+  /** Change since the previous measurement in cm (null/undefined when there is none). Shown as a neutral chip in the chosen unit. */
   diff?: number | null;
   diffLabel?: string;
   tone?: Tone;
@@ -30,8 +32,8 @@ type Props = {
 /** One body measurement: a tinted icon bubble, the area's name and the latest value. */
 export default function MeasurementCard({ label, value, note, diff, diffLabel, tone = 'teal', icon = 'resize' }: Props) {
   const { row, text, tb } = useScanLang();
+  const { length } = useUnits();
   const fg = FG[tone];
-  const unit = tb('cm');
   return (
     <Card style={[styles.card, row]}>
       <Card tone={tone} style={styles.bubble}>
@@ -46,7 +48,7 @@ export default function MeasurementCard({ label, value, note, diff, diffLabel, t
         {diff != null && diff !== 0 && (
           <View style={[styles.chip, row]} accessible accessibilityLabel={diffLabel}>
             <Ionicons name={diff < 0 ? 'arrow-down' : 'arrow-up'} size={12} color={colors.primary} />
-            <Text style={styles.chipText}>{Math.abs(diff).toFixed(1)} {unit}</Text>
+            <Text style={styles.chipText}>{lenText(Math.abs(diff), length)} {tb(length)}</Text>
           </View>
         )}
       </View>

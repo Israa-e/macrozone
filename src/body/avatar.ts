@@ -13,10 +13,10 @@ export type Source = 'measured' | 'default';
 
 export const HEIGHT_LIMITS = { min: 100, max: 250 } as const;
 
-/** Reference body for each model (circumferences in cm). Used only where the user gave no value. */
+/** Reference body for each model (circumferences, shoulder width and inseam in cm). Used only where the user gave no value. */
 export const DEFAULTS: Record<BodyModel, { heightCm: number; c: Record<MeasureKey, number> }> = {
-  female: { heightCm: 165, c: { neck: 32, chest: 90, shoulders: 38, waist: 74, hips: 98, armL: 28, armR: 28, thighL: 56, thighR: 56, calfL: 36, calfR: 36 } },
-  male: { heightCm: 178, c: { neck: 38, chest: 100, shoulders: 45, waist: 86, hips: 99, armL: 32, armR: 32, thighL: 58, thighR: 58, calfL: 38, calfR: 38 } },
+  female: { heightCm: 165, c: { neck: 32, chest: 90, shoulders: 38, waist: 74, hips: 98, armL: 28, armR: 28, thighL: 56, thighR: 56, calfL: 36, calfR: 36, inseam: 76 } },
+  male: { heightCm: 178, c: { neck: 38, chest: 100, shoulders: 45, waist: 86, hips: 99, armL: 32, armR: 32, thighL: 58, thighR: 58, calfL: 38, calfR: 38, inseam: 82 } },
 };
 
 export type Shape = {
@@ -158,16 +158,19 @@ export function buildSlices(shape: Shape, detail: Detail = 'high'): Slice[] {
   // torso: crotch -> base of neck. Hip, waist and chest cross-sections sit exactly at their landmark heights.
   slices.push(
     ...sample('torso', [
-      { y: y(0.43), a: hips.a * 0.55, b: hips.b * 0.55, key: 'hips' },
-      { y: y(LEVEL.crotch), a: hips.a * 0.9, b: hips.b * 0.88, key: 'hips' },
-      { y: y(LEVEL.hips), a: hips.a, b: hips.b, key: 'hips' },
+      { y: y(0.4), a: hips.a * 0.5, b: hips.b * 0.35, cz: -1.2, key: 'hips' },
+      { y: y(0.435), a: hips.a * 0.76, b: hips.b * 0.62, cz: -1.2, key: 'hips' },
+      { y: y(LEVEL.crotch), a: hips.a * 0.9, b: hips.b * 0.88, cz: -1.2, key: 'hips' },
+      { y: y(LEVEL.hips), a: hips.a, b: hips.b, cz: -1.2, key: 'hips' },
       { y: y(LEVEL.waist), a: waist.a, b: waist.b, key: 'waist' },
-      { y: y(LEVEL.chest), a: chest.a, b: chest.b, key: 'chest' },
-      { y: y(0.795), a: shoulderHalf * 0.98, b: chest.b * 0.82, key: 'shoulders' },
-      { y: y(0.835), a: neck * 1.9, b: neck * 1.45, key: 'neck' },
+      { y: y(LEVEL.chest), a: chest.a, b: chest.b, cz: 0.8, key: 'chest' },
+      { y: y(0.795), a: shoulderHalf * 0.98, b: chest.b * 0.82, cz: 0.2, key: 'shoulders' },
+      { y: y(0.82), a: shoulderHalf * 0.7, b: chest.b * 0.62, cz: 0.4, key: 'shoulders' },
+      { y: y(0.835), a: neck * 1.9, b: neck * 1.45, cz: 0.6, key: 'neck' },
+      { y: y(0.855), a: neck * 1.05, b: neck * 1.05, cz: 0.8, key: 'neck' },
     ], step),
   );
-  slices.push(...sample('neck', [{ y: y(0.83), a: neck * 1.1, b: neck * 1.1, key: 'neck' }, { y: y(0.835 + 0.04), a: neck, b: neck, key: 'neck' }, { y: y(0.885), a: neck * 0.98, b: neck * 0.98, key: 'neck' }], step));
+  slices.push(...sample('neck', [{ y: y(0.83), a: neck * 1.1, b: neck * 1.1, cz: 0.6, key: 'neck' }, { y: y(0.835 + 0.04), a: neck, b: neck, cz: 0.8, key: 'neck' }, { y: y(0.885), a: neck * 0.98, b: neck * 0.98, cz: 1, key: 'neck' }], step));
 
   // head: ellipsoid
   const headC = y(0.935);
@@ -192,7 +195,7 @@ export function buildSlices(shape: Shape, detail: Detail = 'high'): Slice[] {
     const arm = circleR(shape.c[armK]);
 
     // leg
-    const lx = sign * Math.max(hips.a * 0.5, thigh * 0.98);
+    const lx = sign * Math.max(hips.a * 0.5, thigh * 0.98, hips.a - thigh * 1.04); // outer leg edge meets the hip line
     slices.push(
       ...sample(`leg${side}`, [
         { y: y(LEVEL.ankle), a: calf * 0.5, b: calf * 0.5, cx: lx, key: calfK },
@@ -203,18 +206,20 @@ export function buildSlices(shape: Shape, detail: Detail = 'high'): Slice[] {
         { y: y(0.455), a: thigh, b: thigh, cx: lx, key: thighK },
         { y: y(LEVEL.crotch), a: thigh * 1.02, b: thigh * 1.0, cx: lx, key: thighK },
         { y: y(0.5), a: thigh * 0.98, b: thigh * 1.02, cx: lx, key: thighK },
+        { y: y(0.535), a: thigh * 0.8, b: thigh * 0.85, cx: lx, key: thighK }, // tucked inside the hip: no corner at the top of the leg
       ], step),
     );
     // foot
     slices.push(
       ...sample(`foot${side}`, [
-        { y: y(0.003), a: calf * 0.42, b: 11, cx: lx, cz: 6, key: null },
-        { y: y(0.034), a: calf * 0.42, b: 8, cx: lx, cz: 4.5, key: null },
+        { y: y(0.003), a: calf * 0.62, b: 11.5, cx: lx, cz: 6, key: null },
+        { y: y(0.02), a: calf * 0.6, b: 9.5, cx: lx, cz: 5, key: null },
+        { y: y(0.044), a: calf * 0.5, b: 6, cx: lx, cz: 2.5, key: null },
       ], step),
     );
     // arm: hangs slightly away from the body
-    const sx = sign * (shoulderHalf - arm * 0.55);
-    const ax = (f: number) => sx + sign * (y(LEVEL.shoulder) - y(f)) * 0.12;
+    const sx = sign * (shoulderHalf - arm * 0.85);
+    const ax = (f: number) => sx + sign * (y(LEVEL.shoulder) - y(f)) * 0.2;
     slices.push(
       ...sample(`arm${side}`, [
         { y: y(LEVEL.wrist), a: arm * 0.5, b: arm * 0.5, cx: ax(LEVEL.wrist), key: armK },
@@ -222,12 +227,13 @@ export function buildSlices(shape: Shape, detail: Detail = 'high'): Slice[] {
         { y: y(LEVEL.elbow), a: arm * 0.82, b: arm * 0.82, cx: ax(LEVEL.elbow), key: armK },
         { y: y(LEVEL.armMid), a: arm, b: arm, cx: ax(LEVEL.armMid), key: armK },
         { y: y(0.8), a: arm * 0.96, b: arm * 0.96, cx: ax(0.8), key: armK },
-        { y: y(0.822), a: arm * 0.62, b: arm * 0.62, cx: ax(0.822), key: armK },
+        { y: y(0.826), a: arm * 0.78, b: arm * 0.78, cx: ax(0.826), key: armK },
       ], step),
     );
     slices.push(
       ...sample(`hand${side}`, [
-        { y: y(0.425), a: arm * 0.36, b: arm * 0.22, cx: ax(LEVEL.wrist) + sign * 1.2, key: null },
+        { y: y(0.4), a: arm * 0.3, b: arm * 0.2, cx: ax(0.4) + sign * 0.6, key: null },
+        { y: y(0.43), a: arm * 0.5, b: arm * 0.26, cx: ax(0.43) + sign * 0.4, key: null },
         { y: y(LEVEL.wrist), a: arm * 0.5, b: arm * 0.3, cx: ax(LEVEL.wrist), key: null },
       ], step),
     );

@@ -1,10 +1,13 @@
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import Text from '@/components/Text';
 import { GUIDES, PREP, guideForKey } from '@/body/guide';
+import { LengthUnit, convertTyped, lenText, limitText } from '@/body/units';
+import { LengthUnitPicker } from '@/components/body/UnitPicker';
+import { useUnits } from '@/hooks/useUnits';
 import {
   BodyRecord,
   MEASURE_KEYS,
@@ -65,6 +68,7 @@ function Body() {
 
 function SessionForm({ records, editId: edit, editRecord, focus }: { records: BodyRecord[]; editId?: string; editRecord?: BodyRecord; focus?: string }) {
   const { lang, tb, rtl, row, text } = useScanLang();
+  const { length } = useUnits();
   const [stage, setStage] = useState<Stage>(editRecord ? 'review' : 'prepare');
   const [date, setDate] = useState(editRecord?.date ?? toDay(new Date()));
   const [texts, setTexts] = useState<Partial<Record<MeasureKey, string>>>(() =>
@@ -79,10 +83,20 @@ function SessionForm({ records, editId: edit, editRecord, focus }: { records: Bo
   const [saveError, setSaveError] = useState<string>();
   const busy = useRef(false);
 
+  // the typed numbers are in the unit shown (cm or in); switching the unit converts them instead of misreading them
+  const typedUnit = useRef<LengthUnit>('cm');
+  useEffect(() => {
+    if (typedUnit.current === length) return;
+    const from = typedUnit.current;
+    typedUnit.current = length;
+    setTexts((t) => Object.fromEntries(Object.entries(t).map(([k, v]) => [k, convertTyped(v ?? '', from, length)])));
+    setErrors({});
+  }, [length]);
+
   const keyAt = MEASURE_KEYS[idx];
   const statusOf = (k: MeasureKey): Status => (texts[k]?.trim() ? 'done' : skipped[k] ? 'skipped' : 'todo');
   const errText = (k: MeasureKey, e: MeasureError) =>
-    tb(ERR_KEY[e], { min: MEASURE_LIMITS[k].min, max: MEASURE_LIMITS[k].max });
+    tb(ERR_KEY[e], { min: limitText(MEASURE_LIMITS[k].min, length), max: limitText(MEASURE_LIMITS[k].max, length), unit: tb(length) });
 
   /** Parses every entered text. Returns the values, or null when something is invalid (errors are shown). */
   const collect = (): MeasureValues | null => {
@@ -91,7 +105,7 @@ function SessionForm({ records, editId: edit, editRecord, focus }: { records: Bo
     for (const k of MEASURE_KEYS) {
       const t = texts[k];
       if (!t?.trim()) continue;
-      const r = validateMeasureText(k, t);
+      const r = validateMeasureText(k, t, length);
       if (r.ok) values[k] = r.value;
       else errs[k] = errText(k, r.error);
     }
@@ -120,7 +134,7 @@ function SessionForm({ records, editId: edit, editRecord, focus }: { records: Bo
   const goReview = () => {
     if (!collect()) {
       // jump to the first invalid area
-      const bad = MEASURE_KEYS.findIndex((k) => texts[k]?.trim() && !validateMeasureText(k, texts[k] as string).ok);
+      const bad = MEASURE_KEYS.findIndex((k) => texts[k]?.trim() && !validateMeasureText(k, texts[k] as string, length).ok);
       if (bad >= 0) setIdx(bad);
       return setStage('measure');
     }
@@ -132,7 +146,7 @@ function SessionForm({ records, editId: edit, editRecord, focus }: { records: Bo
   const next = () => {
     const t = texts[keyAt]?.trim();
     if (!t) return setErrors((e) => ({ ...e, [keyAt]: tb('session.enterValue') }));
-    const r = validateMeasureText(keyAt, t);
+    const r = validateMeasureText(keyAt, t, length);
     if (!r.ok) return setErrors((e) => ({ ...e, [keyAt]: errText(keyAt, r.error) }));
     advance();
   };
@@ -172,7 +186,7 @@ function SessionForm({ records, editId: edit, editRecord, focus }: { records: Bo
   const lastValue = (k: MeasureKey) => {
     const s = seriesOf(records.filter((r) => r.id !== edit), k);
     const l = s[s.length - 1];
-    return l ? tb('session.lastValue', { v: l.value, d: dayLabel(l.date, lang) }) : tb('session.firstTime');
+    return l ? tb('session.lastValue', { v: `${lenText(l.value, length)} ${tb(length)}`, d: dayLabel(l.date, lang) }) : tb('session.firstTime');
   };
 
   const header = (
@@ -197,6 +211,7 @@ function SessionForm({ records, editId: edit, editRecord, focus }: { records: Bo
       <Screen>
         {header}
         <Card style={styles.card}>
+          <LengthUnitPicker />
           <DateField value={date} onChange={(v) => { setDate(v); setDateError(undefined); }} error={dateError} />
         </Card>
         <Card tone='yellow' style={styles.card}>
@@ -257,7 +272,7 @@ function SessionForm({ records, editId: edit, editRecord, focus }: { records: Bo
                   {bad ? <Text style={[styles.error, text]}>{bad}</Text> : null}
                 </View>
                 <Text style={[typography.body, styles.num, st !== 'done' && { color: colors.textSecondary }]}>
-                  {st === 'done' ? `${texts[k]?.trim().replace(',', '.')} ${tb('cm')}` : tb(st === 'skipped' ? 'session.status.skipped' : 'session.status.todo')}
+                  {st === 'done' ? `${texts[k]?.trim().replace(',', '.')} ${tb(length)}` : tb(st === 'skipped' ? 'session.status.skipped' : 'session.status.todo')}
                 </Text>
                 <Pressable onPress={() => { setIdx(MEASURE_KEYS.indexOf(k)); setStage('measure'); }} accessibilityRole='button' accessibilityLabel={`${tb('session.change')} ${measureName(lang, k)}`} style={styles.change}>
                   <Text style={styles.changeText}>{tb('session.change')}</Text>
@@ -307,10 +322,11 @@ function SessionForm({ records, editId: edit, editRecord, focus }: { records: Bo
           <HelpButton guideId={g.id} name={measureName(lang, keyAt)} />
         </View>
         <Text style={[typography.caption, text]}>{lastValue(keyAt)}</Text>
+        <LengthUnitPicker />
         <Field
           key={keyAt}
-          label={tb('session.field', { name: measureName(lang, keyAt), unit: tb('cm') })}
-          suffix={tb('cm')}
+          label={tb('session.field', { name: measureName(lang, keyAt), unit: tb(length) })}
+          suffix={tb(length)}
           keyboardType='decimal-pad'
           value={texts[keyAt] ?? ''}
           onChangeText={(v) => setText(keyAt, v)}

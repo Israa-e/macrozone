@@ -1,10 +1,12 @@
-import { ReactNode, memo, useMemo } from 'react';
+import { ReactNode, memo, useId, useMemo } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { Detail, Shape, Slice, buildSlices, projectAll } from '@/body/avatar';
+import Svg, { Defs, LinearGradient, Path, Stop } from 'react-native-svg';
+import { Detail, Shape, Slice, buildSlices } from '@/body/avatar';
+import { shade, silhouettePaths } from '@/body/silhouette';
 import { figure } from '@/styles/global';
 
-/** Colours by where the proportion comes from: measured areas are teal, default (estimated) areas are yellow. */
 const TONES = { measured: figure.measured, estimated: figure.estimated, fixed: figure.fixed } as const;
+export type FigureTone = keyof typeof TONES;
 
 export type FigureContext = {
   slices: Slice[];
@@ -26,42 +28,44 @@ type Props = {
   detail?: Detail;
   /** fraction of the box height the body fills at zoom 1 */
   fill?: number;
-  /** colour every area as measured/estimated (default) or as neutral (illustrations) */
-  neutral?: boolean;
+  /** body colour: one smooth tone for the whole figure */
+  tone?: FigureTone;
   overlay?: (ctx: FigureContext) => ReactNode;
   behind?: (ctx: FigureContext) => ReactNode;
 };
 
 /**
- * Draws the body model as a stack of rounded slices, far to near. Each slice is as wide as the body is at that height
- * when seen from `yaw`, so turning the figure really shows its front, side and back. Plain Views only.
+ * Draws the body model as one smooth, single-colour mannequin, like a clothing-size avatar: every body part is a curved
+ * outline as wide as the body is at that height when seen from `yaw`, so turning the figure really shows its front,
+ * side and back. One soft gradient runs across the whole figure, so parts blend into a single body.
  */
-function BodyFigure({ shape, yaw, zoom = 1, width, height, detail = 'high', fill = 0.92, neutral, overlay, behind }: Props) {
+function BodyFigure({ shape, yaw, zoom = 1, width, height, detail = 'high', fill = 0.92, tone = 'fixed', overlay, behind }: Props) {
+  const gid = useId().replace(/[^a-zA-Z0-9]/g, '');
   const slices = useMemo(() => buildSlices(shape, detail), [shape, detail]);
   const scale = ((height * fill) / shape.heightCm) * zoom;
   const mapX = (cm: number) => width / 2 + cm * scale;
   const mapY = (cm: number) => height / 2 + (shape.heightCm / 2 - cm) * scale;
   const ctx: FigureContext = { slices, yaw, scale, mapX, mapY, width, height };
-  const projected = projectAll(slices, yaw);
-  const thick = Math.max(2, (shape.heightCm / (detail === 'high' ? 62 : 36)) * scale * 2.4);
-  const round = Math.min(3, thick * 0.3); // small corners: smooth silhouette, no scalloped edge
+  const paths = silhouettePaths(slices, yaw, mapX, mapY, scale);
+  const base = TONES[tone].base;
+  const half = 28; // cm: the shading spans the widest the body gets (arms out), so it is the same on every part
 
   return (
     <View style={{ width, height, overflow: 'hidden' }} pointerEvents='none'>
       <View style={[styles.shadow, { left: mapX(0) - 24 * scale, width: 48 * scale, top: mapY(0) - 4, height: 8 }]} />
       {behind?.(ctx)}
-      {projected.map((p, i) => {
-        const tone = TONES[neutral ? 'fixed' : p.slice.key === null ? 'fixed' : shape.source[p.slice.key] === 'measured' ? 'measured' : 'estimated'];
-        const w = Math.max(2, p.w * scale);
-        const x = mapX(p.x) - w / 2;
-        const y = mapY(p.y) - thick / 2;
-        return (
-          <View key={i} style={{ position: 'absolute', left: x, top: y, width: w, height: thick, borderRadius: round, backgroundColor: tone.base }}>
-            <View style={{ position: 'absolute', left: w * 0.14, top: 0, width: w * 0.58, height: thick, borderRadius: round, backgroundColor: tone.light }} />
-            <View style={{ position: 'absolute', left: w * 0.24, top: 0, width: w * 0.2, height: thick, borderRadius: round, backgroundColor: tone.shine }} />
-          </View>
-        );
-      })}
+      <Svg width={width} height={height} style={StyleSheet.absoluteFill}>
+        <Defs>
+          <LinearGradient id={gid} gradientUnits='userSpaceOnUse' x1={mapX(-half)} y1={0} x2={mapX(half)} y2={0}>
+            <Stop offset='0' stopColor={shade(base, 0.22)} />
+            <Stop offset='0.42' stopColor={shade(base, 0.06)} />
+            <Stop offset='1' stopColor={shade(base, -0.22)} />
+          </LinearGradient>
+        </Defs>
+        {paths.map((p) => (
+          <Path key={p.part} d={p.d} fill={`url(#${gid})`} />
+        ))}
+      </Svg>
       {overlay?.(ctx)}
     </View>
   );

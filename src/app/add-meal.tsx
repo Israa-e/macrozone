@@ -150,7 +150,7 @@ export default function AddMealScreen() {
   const clearError = (k: keyof Errors) => setErrors((p) => ({ ...p, [k]: undefined }));
 
   return (
-    <Screen>
+    <Screen enter={false}>
       <ScreenHeader title={ta('add.title')} subtitle={ta('add.subtitle')} onBack={leave} />
 
       <ScanPromo avoidFab={false} />

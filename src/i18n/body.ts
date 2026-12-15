@@ -6,6 +6,13 @@ type Entry = { en: string; ar: string };
 /** Body measurement screens (dashboard, guide, session, history, avatar). Placeholders look like {name}. */
 const B = {
   cm: { en: 'cm', ar: 'سم' },
+  in: { en: 'in', ar: 'إنش' },
+  'unit.length': { en: 'Units', ar: 'الوحدة' },
+  'unit.cm': { en: 'Centimetres (cm)', ar: 'سنتيمتر (سم)' },
+  'unit.in': { en: 'Inches (in)', ar: 'إنش (in)' },
+  'unit.kg': { en: 'Kilograms (kg)', ar: 'كيلوغرام (كغ)' },
+  'unit.lb': { en: 'Pounds (lb)', ar: 'باوند (lb)' },
+  lb: { en: 'lb', ar: 'باوند' },
   kg: { en: 'kg', ar: 'كغ' },
   back: { en: 'Back', ar: 'رجوع' },
   none: { en: '—', ar: '—' },
@@ -22,6 +29,7 @@ const B = {
   'm.neck': { en: 'Neck', ar: 'الرقبة' },
   'm.calfL': { en: 'Left calf', ar: 'الساق اليسرى' },
   'm.calfR': { en: 'Right calf', ar: 'الساق اليمنى' },
+  'm.inseam': { en: 'Inseam (inside leg)', ar: 'طول الساق الداخلي (Inseam)' },
 
   // dashboard
   'body.title': { en: 'Body progress', ar: 'تقدّم الجسم' },
@@ -107,7 +115,7 @@ const B = {
   'session.finish': { en: 'Go to body progress', ar: 'العودة إلى تقدّم الجسم' },
   'session.missingRecord': { en: 'This record no longer exists.', ar: 'هذا السجل لم يعد موجودًا.' },
   'session.field': { en: '{name} ({unit})', ar: '{name} ({unit})' },
-  'session.lastValue': { en: 'Last recorded: {v} cm on {d}', ar: 'آخر قيمة مسجّلة: {v} سم بتاريخ {d}' },
+  'session.lastValue': { en: 'Last recorded: {v} on {d}', ar: 'آخر قيمة مسجّلة: {v} بتاريخ {d}' },
   'session.firstTime': { en: 'Not recorded before', ar: 'لم تُسجَّل من قبل' },
   'session.heightWeight': { en: 'Height is kept in your profile and weight in your weight history.', ar: 'الطول محفوظ في ملفك الشخصي والوزن في سجل الوزن.' },
 
@@ -115,7 +123,7 @@ const B = {
   'err.required': { en: 'Enter a value.', ar: 'أدخل قيمة.' },
   'err.number': { en: 'Enter a number, for example 74.5.', ar: 'أدخل رقمًا، مثل 74.5.' },
   'err.positive': { en: 'The value must be more than 0.', ar: 'يجب أن تكون القيمة أكبر من 0.' },
-  'err.range': { en: 'Enter a value between {min} and {max} cm.', ar: 'أدخل قيمة بين {min} و{max} سم.' },
+  'err.range': { en: 'Enter a value between {min} and {max} {unit}.', ar: 'أدخل قيمة بين {min} و{max} {unit}.' },
   'err.dateInvalid': { en: 'Enter a real date as year-month-day.', ar: 'أدخل تاريخًا صحيحًا بصيغة سنة-شهر-يوم.' },
   'err.dateFuture': { en: 'The date cannot be in the future.', ar: 'لا يمكن أن يكون التاريخ في المستقبل.' },
   'err.dateOld': { en: 'The date is too old.', ar: 'التاريخ قديم جدًا.' },
@@ -135,8 +143,8 @@ const B = {
   'hist.changes': { en: 'Latest vs previous', ar: 'الأحدث مقابل السابق' },
   'hist.latest': { en: 'Latest', ar: 'الأحدث' },
   'hist.previous': { en: 'Previous', ar: 'السابق' },
-  'hist.up': { en: 'Increased by {n} cm', ar: 'زاد بمقدار {n} سم' },
-  'hist.down': { en: 'Decreased by {n} cm', ar: 'نقص بمقدار {n} سم' },
+  'hist.up': { en: 'Increased by {n}', ar: 'زاد بمقدار {n}' },
+  'hist.down': { en: 'Decreased by {n}', ar: 'نقص بمقدار {n}' },
   'hist.same': { en: 'No change', ar: 'لا تغيير' },
   'hist.noPrevious': { en: 'Only one measurement so far', ar: 'يوجد قياس واحد فقط حتى الآن' },
   'hist.noData': { en: 'Not recorded', ar: 'غير مسجّل' },
@@ -163,7 +171,7 @@ const B = {
   'hist.asOfNote': { en: 'Each area shows its newest value on or before the date.', ar: 'تُعرض لكل منطقة أحدث قيمة في ذلك التاريخ أو قبله.' },
   'hist.openAvatar': { en: 'See both on the 3D avatar', ar: 'اعرض الاثنين على المجسّم' },
   'hist.chartSummary': { en: '{name} chart', ar: 'مخطط {name}' },
-  'hist.valueOn': { en: '{v} cm on {d}', ar: '{v} سم بتاريخ {d}' },
+  'hist.valueOn': { en: '{v} on {d}', ar: '{v} بتاريخ {d}' },
   'hist.thighAt': { en: 'Thigh measured at: {where}', ar: 'موضع قياس الفخذ: {where}' },
 
   // avatar
@@ -178,7 +186,7 @@ const B = {
   'goal.animate': { en: 'Animate current to goal', ar: 'حرّك من الحالي إلى الهدف' },
   'goal.editTitle': { en: 'Goal measurements', ar: 'قياسات الهدف' },
   'goal.editHelp': { en: 'Fill in only the areas you want to change. Empty areas stay as your current measurement. Your saved history is never changed.', ar: 'املأ المناطق التي تريد تغييرها فقط. تبقى المناطق الفارغة كقياسك الحالي. لا يتغيّر سجلك المحفوظ أبدًا.' },
-  'goal.currentHint': { en: 'Now: {v} cm', ar: 'الآن: {v} سم' },
+  'goal.currentHint': { en: 'Now: {v}', ar: 'الآن: {v}' },
   'goal.currentNone': { en: 'Not recorded', ar: 'غير مسجّل' },
   'goal.save': { en: 'Save goal', ar: 'حفظ الهدف' },
   'goal.saved': { en: 'Goal saved', ar: 'تم حفظ الهدف' },

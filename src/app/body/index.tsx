@@ -3,7 +3,9 @@ import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Text from '@/components/Text';
 import { MEASURE_KEYS, MeasureKey, changeOf, completion, latestDate, seriesOf } from '@/body/measurements';
+import { lenText, weightText } from '@/body/units';
 import { describeChange } from '@/components/body/CompareTable';
+import { LengthUnitPicker } from '@/components/body/UnitPicker';
 import { Chips, LangChip, dayLabel, goBack } from '@/components/body/shared';
 import Button from '@/components/Button';
 import MeasurementCard from '@/components/body/MeasurementCard';
@@ -18,6 +20,7 @@ import Screen from '@/components/Screen';
 import ScreenHeader from '@/components/ScreenHeader';
 import { currentAndPrevious } from '@/health/weight';
 import { useBody } from '@/hooks/useBody';
+import { useUnits } from '@/hooks/useUnits';
 import { measureName } from '@/i18n/body';
 import { colors, radius, spacing, typography } from '@/styles/global';
 
@@ -27,6 +30,7 @@ const HEADLINE: MeasureKey[] = ['waist', 'hips', 'chest'];
 function Body() {
   const { lang, tb, rtl, row, text } = useScanLang();
   const { records, weights, data, status, retry } = useBody();
+  const { length, weight: weightUnit } = useUnits();
   const [pick, setPick] = useState<MeasureKey | null>(null);
 
   if (status === 'loading') return <Screen><LoadingView /></Screen>;
@@ -53,14 +57,15 @@ function Body() {
         <TapeScene size={104} />
         <Text style={[typography.caption, text, styles.flex, { color: colors.text }]}>{tb('body.privacy')}</Text>
       </Card>
+      <LengthUnitPicker />
       {data === 'damaged' && <Text style={[styles.warn, text]}>{tb('body.corrupt')}</Text>}
       {data === 'future' && <Text style={[styles.warn, text]}>{tb('body.future')}</Text>}
 
       <View style={[styles.two, row]}>
         <View style={[styles.tile, styles.tileStrong]}>
           <Text style={[typography.caption, text, { color: colors.primarySoft, fontWeight: '700' }]}>{tb('body.weight')}</Text>
-          <Text style={[styles.big, { color: colors.onPrimary }]} numberOfLines={1} adjustsFontSizeToFit>{weight ? weight.kg.toFixed(1) : tb('none')}</Text>
-          <Text style={[typography.caption, text, { color: colors.primarySoft, fontWeight: '700' }]}>{weight ? tb('kg') : ' '}</Text>
+          <Text style={[styles.big, { color: colors.onPrimary }]} numberOfLines={1} adjustsFontSizeToFit>{weight ? weightText(weight.kg, weightUnit) : tb('none')}</Text>
+          <Text style={[typography.caption, text, { color: colors.primarySoft, fontWeight: '700' }]}>{weight ? tb(weightUnit) : ' '}</Text>
         </View>
         <View style={[styles.tile, { backgroundColor: colors.lavenderSoft }]}>
           <Text style={[typography.caption, text, { color: colors.lavenderText, fontWeight: '700' }]}>{tb('body.lastDate')}</Text>
@@ -83,10 +88,10 @@ function Body() {
               key={k}
               tone={(['teal', 'coral', 'lavender'] as const)[i]}
               label={measureName(lang, k)}
-              note={c.latest ? (c.previous && c.diffCm !== 0 ? undefined : c.previous ? describeChange(tb, c.diffCm) : tb('hist.noPrevious')) : tb('body.notRecorded')}
+              note={c.latest ? (c.previous && c.diffCm !== 0 ? undefined : c.previous ? describeChange(tb, c.diffCm, length) : tb('hist.noPrevious')) : tb('body.notRecorded')}
               diff={c.diffCm}
-              diffLabel={describeChange(tb, c.diffCm)}
-              value={c.latest ? `${LRM}${c.latest.value.toFixed(1)} ${tb('cm')}` : tb('none')}
+              diffLabel={describeChange(tb, c.diffCm, length)}
+              value={c.latest ? `${LRM}${lenText(c.latest.value, length)} ${tb(length)}` : tb('none')}
             />
           );
         })}
@@ -105,7 +110,7 @@ function Body() {
           {points.length >= 2 ? (
             <WeightChart
               entries={points.map((p) => ({ id: p.id, kg: p.value, at: `${p.date}T12:00:00.000Z` }))}
-              summary={`${tb('hist.chartSummary', { name })}: ${points.map((p) => tb('hist.valueOn', { v: p.value.toFixed(1), d: dayLabel(p.date, lang) })).join(', ')}`}
+              summary={`${tb('hist.chartSummary', { name })}: ${points.map((p) => tb('hist.valueOn', { v: `${lenText(p.value, length)} ${tb(length)}`, d: dayLabel(p.date, lang) })).join(', ')}`}
               formatDay={(iso) => dayLabel(iso.slice(0, 10), lang).replace(/ \d{4}$/, '')}
             />
           ) : (
