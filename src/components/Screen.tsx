@@ -19,8 +19,8 @@ import { notifyScroll } from '@/utils/fabAvoid';
 // How far below the top of the visible area the focused field is placed, so the buttons under it stay in view.
 const FOCUS_TOP_OFFSET = 140;
 
-/** `enter={false}` skips the slide-in. `fab` floats the round "add meal" button above the native tab bar. The bottom safe-area edge also covers the tab bar. */
-export default function Screen({ children, enter = true, fab = false }: { children: ReactNode; enter?: boolean; fab?: boolean }) {
+/** `bottomInset` is extra bottom room for a tab bar that floats over the content (see TAB_BAR_SPACE). `enter={false}` skips the slide-in. `fab` floats the round "add meal" button above the native tab bar. The bottom safe-area edge also covers the tab bar. */
+export default function Screen({ children, enter = true, fab = false, bottomInset = 0 }: { children: ReactNode; enter?: boolean; fab?: boolean; bottomInset?: number }) {
   const { rtl } = useScanLang();
   const scroll = useRef<ScrollViewInstance>(null);
   const [keyboard, setKeyboard] = useState(0);
@@ -57,7 +57,7 @@ export default function Screen({ children, enter = true, fab = false }: { childr
         <ScrollView
           ref={scroll}
           style={styles.flex}
-          contentContainerStyle={[styles.content, { paddingBottom: spacing.xxl + (fab ? FAB_CLEARANCE : 0) }, keyboard > 0 && { paddingBottom: keyboard + spacing.xl }]}
+          contentContainerStyle={[styles.content, { paddingBottom: spacing.xxl + bottomInset + (fab ? FAB_CLEARANCE : 0) }, keyboard > 0 && { paddingBottom: keyboard + spacing.xl }]}
           keyboardShouldPersistTaps='handled'
           showsVerticalScrollIndicator={false}
           onScroll={notifyScroll}
@@ -74,7 +74,7 @@ export default function Screen({ children, enter = true, fab = false }: { childr
   return (
     <View style={styles.flex}>
       {page}
-      <SafeAreaView edges={['bottom']} pointerEvents='box-none' style={[StyleSheet.absoluteFill, styles.fabLayer, { alignItems: rtl ? 'flex-start' : 'flex-end' }]}>
+      <SafeAreaView edges={['bottom']} pointerEvents='box-none' style={[StyleSheet.absoluteFill, styles.fabLayer, { alignItems: rtl ? 'flex-start' : 'flex-end', paddingBottom: spacing.lg + bottomInset }]}>
         <AddMealFab />
       </SafeAreaView>
     </View>

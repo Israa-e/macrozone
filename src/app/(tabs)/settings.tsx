@@ -1,4 +1,5 @@
 import Constants from 'expo-constants';
+import { TAB_BAR_SPACE } from '@/components/AppTabBar';
 import { Ionicons } from '@expo/vector-icons';
 import Button from '@/components/Button';
 import Card from '@/components/Card';
@@ -249,7 +250,7 @@ export default function SettingsScreen() {
   const version = Constants.expoConfig?.version ?? '';
 
   return (
-    <Screen>
+    <Screen bottomInset={TAB_BAR_SPACE}>
       <ScreenHeader
         title={ta('set.title')}
         subtitle={ta('set.prefs')}

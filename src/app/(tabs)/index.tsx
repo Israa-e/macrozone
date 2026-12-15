@@ -1,4 +1,5 @@
 import CalorieHero from '@/components/CalorieHero';
+import { TAB_BAR_SPACE } from '@/components/AppTabBar';
 import CopyButton from '@/components/CopyButton';
 import EmptyState from '@/components/EmptyState';
 import LoadingView from '@/components/LoadingView';
@@ -35,7 +36,7 @@ export default function HomeScreen() {
   const greeting = h < 12 ? ta('greet.morning') : h < 18 ? ta('greet.afternoon') : ta('greet.evening');
 
   return (
-    <Screen fab>
+    <Screen fab bottomInset={TAB_BAR_SPACE}>
       <View style={[styles.bar, row]}>
         <View style={styles.greet}>
           <Text style={[typography.title, styles.hello, text]} accessibilityRole='header' numberOfLines={1} adjustsFontSizeToFit>{greeting}</Text>
