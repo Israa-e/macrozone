@@ -1,4 +1,4 @@
-import { ReactNode, memo, useId, useMemo } from 'react';
+import { ReactNode, memo, useCallback, useId, useMemo } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Svg, { Defs, LinearGradient, Path, Stop } from 'react-native-svg';
 import { Detail, Shape, Slice, buildSlices } from '@/body/avatar';
@@ -43,10 +43,12 @@ function BodyFigure({ shape, yaw, zoom = 1, width, height, detail = 'high', fill
   const gid = useId().replace(/[^a-zA-Z0-9]/g, '');
   const slices = useMemo(() => buildSlices(shape, detail), [shape, detail]);
   const scale = ((height * fill) / shape.heightCm) * zoom;
-  const mapX = (cm: number) => width / 2 + cm * scale;
-  const mapY = (cm: number) => height / 2 + (shape.heightCm / 2 - cm) * scale;
+  const heightCm = shape.heightCm;
+  const mapX = useCallback((cm: number) => width / 2 + cm * scale, [width, scale]);
+  const mapY = useCallback((cm: number) => height / 2 + (heightCm / 2 - cm) * scale, [height, heightCm, scale]);
   const ctx: FigureContext = { slices, yaw, scale, mapX, mapY, width, height };
-  const paths = silhouettePaths(slices, yaw, mapX, mapY, scale);
+  // the outlines only change with the body, the angle or the size: not on every unrelated render
+  const paths = useMemo(() => silhouettePaths(slices, yaw, mapX, mapY, scale), [slices, yaw, mapX, mapY, scale]);
   const base = TONES[tone].base;
   const half = 28; // cm: the shading spans the widest the body gets (arms out), so it is the same on every part
 
