@@ -11,7 +11,8 @@
     "lint": "expo lint",
     "server": "node server/index.mjs",
     "test": "node scripts/run-tests.mjs",
-    "build:viewer": "node scripts/build-viewer.mjs"
+    "build:viewer": "node scripts/build-viewer.mjs",
+    "guide:render": "node scripts/body/render-guide.mjs"
   },
   "dependencies": {
     "@expo-google-fonts/cairo": "^0.4.2",

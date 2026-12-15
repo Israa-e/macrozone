@@ -1,6 +1,6 @@
 import { ReactNode, useEffect, useState } from 'react';
 import { LayoutChangeEvent, StyleSheet, View } from 'react-native';
-import Animated, { Easing, cancelAnimation, useAnimatedStyle, useSharedValue, withRepeat, withSequence, withTiming } from 'react-native-reanimated';
+import Animated, { Easing, ReduceMotion, cancelAnimation, useAnimatedStyle, useSharedValue, withRepeat, withSequence, withTiming } from 'react-native-reanimated';
 import { colors, radius } from '@/styles/global';
 
 type Props = {
@@ -27,7 +27,10 @@ export default function ScanFrame({ children, scanning = false, aspectRatio = 4 
     // the line sits 10 px below the top edge and is 8 px tall, so it travels down to 10 px above the bottom edge
     const travel = Math.max(0, h - 28);
     const ease = Easing.inOut(Easing.quad);
-    y.value = withRepeat(withSequence(withTiming(travel, { duration: 1400, easing: ease }), withTiming(0, { duration: 1400, easing: ease })), -1);
+    // ReduceMotion.Never: with the system "remove animations" setting on, Reanimated would jump straight to the end value
+    // and the line would sit still at the top. This is a progress indicator, so it keeps moving.
+    const sweep = (to: number) => withTiming(to, { duration: 1400, easing: ease, reduceMotion: ReduceMotion.Never });
+    y.value = withRepeat(withSequence(sweep(travel), sweep(0)), -1, false, undefined, ReduceMotion.Never);
     return () => cancelAnimation(y);
   }, [scanning, h, y]);
 

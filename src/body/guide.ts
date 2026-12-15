@@ -25,8 +25,8 @@ export type Illustration = {
   kind: 'tape' | 'height' | 'scale';
   /** one figure per view (front, side or back) */
   views: ViewName[];
-  /** where the tape goes (kind 'tape') */
-  tape?: { part: PartId; level: number; label: L };
+  /** where the tape goes (kind 'tape'); with `to` the tape runs lengthwise from `level` down to `to` instead of around the body */
+  tape?: { part: PartId; level: number; to?: number; label: L };
   markers: Marker[];
   /** shows the feminine/masculine model switch, for areas where the body profile changes what the tape touches */
   profileSwitch?: boolean;
@@ -341,7 +341,7 @@ export const GUIDES: Guide[] = [
     illustration: {
       kind: 'tape',
       views: ['front'],
-      tape: { part: 'legR', level: LEVEL.crotch, label: l('Top end of the tape', 'الطرف العلوي للشريط') },
+      tape: { part: 'legR', level: LEVEL.crotch, to: LEVEL.ankle, label: l('Measuring tape', 'شريط القياس') },
       markers: [
         { n: 1, part: 'legR', level: LEVEL.crotch, label: l('Crotch (top of the inner thigh)', 'أعلى الفخذ الداخلي') },
         { n: 2, part: 'legR', level: LEVEL.ankle, label: l('Floor, at the inside of the ankle', 'الأرض عند الجهة الداخلية للكاحل') },

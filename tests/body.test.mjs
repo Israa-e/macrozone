@@ -514,3 +514,20 @@ test('validation error messages exist in both languages for every error code', (
     assert.match(i18n.translateBody('ar', k), /[؀-ۿ]/);
   }
 });
+
+test('guide geometry finds an outline for every tape and marker of every guide, model and view', async () => {
+  const geo = await load('body/guideGeometry');
+  for (const model of ['female', 'male']) {
+    for (const g of G.GUIDES) {
+      const il = g.illustration;
+      for (const view of il.views) {
+        const spots = [il.tape, ...il.markers].filter(Boolean);
+        for (const s of spots) {
+          const y = geo.levelCm(model, s.part, s.level);
+          assert.ok(Number.isFinite(y), `${g.id} ${model} ${view}: level`);
+          assert.doesNotThrow(() => geo.outlineAt(model, view, s.part, y), `${g.id} ${model} ${view} ${s.part}`);
+        }
+      }
+    }
+  }
+});
