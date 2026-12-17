@@ -1,3 +1,5 @@
+import { useClerk, useUser } from '@clerk/expo';
+import { useGuest } from '@/hooks/useGuest';
 import Constants from 'expo-constants';
 import { TAB_BAR_SPACE } from '@/components/AppTabBar';
 import { Ionicons } from '@expo/vector-icons';
@@ -242,6 +244,16 @@ function MenuRow({ icon, tint, fg, label, value, onPress, last, danger }: { icon
 
 export default function SettingsScreen() {
   const { ta, row, lang, setLang } = useScanLang();
+  const { user } = useUser();
+  const { signOut } = useClerk();
+  const { isGuest, leave: leaveGuest } = useGuest();
+  const email = user?.primaryEmailAddress?.emailAddress;
+  const confirmSignOut = () =>
+    Alert.alert(ta('auth.signOutConfirm'), undefined, [
+      { text: ta('common.cancel'), style: 'cancel' },
+      // The root layout sees the signed-out state and swaps to the sign-in screen by itself.
+      { text: ta('auth.signOut'), style: 'destructive', onPress: () => signOut().catch(() => Alert.alert(ta('set.wrong'), ta('auth.errGeneric'))) },
+    ]);
   const { goals, loaded } = useGoals();
   const health = useHealth();
   // With a profile, the daily goals are produced from it (automatic or manual), so the plain goals form would be a
@@ -292,6 +304,17 @@ export default function SettingsScreen() {
         <MenuRow icon='body-outline' tint={colors.mintSoft} fg={colors.mintText} label={ta('set.bodyTracking')} onPress={() => router.push('/body')} />
         <MenuRow icon='information-circle-outline' tint={colors.primarySoft} fg={colors.primary} label={ta('set.about')} value={version ? `v${version}` : undefined} last />
       </Card>
+
+      <Card style={styles.menu}>
+        {isGuest ? (
+          // Leaving guest mode drops back to the sign-in screen; the data on the phone is kept.
+          <MenuRow icon='log-in-outline' tint={colors.primarySoft} fg={colors.primary} label={ta('auth.signInCta')} onPress={leaveGuest} last />
+        ) : (
+          <MenuRow icon='log-out-outline' tint={colors.secondarySoft} fg={colors.secondaryText} label={ta('auth.signOut')} onPress={confirmSignOut} danger last />
+        )}
+      </Card>
+      {isGuest ? <Text style={[typography.caption, { textAlign: 'center' }]}>{ta('auth.guestNote')}</Text> : null}
+      {email ? <Text style={[typography.caption, { textAlign: 'center' }]}>{ta('auth.account')}: {email}</Text> : null}
 
       {hasProfile ? null : <ProfileSection health={health} />}
 

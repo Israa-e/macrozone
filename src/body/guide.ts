@@ -28,8 +28,6 @@ export type Illustration = {
   /** where the tape goes (kind 'tape'); with `to` the tape runs lengthwise from `level` down to `to` instead of around the body */
   tape?: { part: PartId; level: number; to?: number; label: L };
   markers: Marker[];
-  /** shows the feminine/masculine model switch, for areas where the body profile changes what the tape touches */
-  profileSwitch?: boolean;
 };
 
 export type Guide = {
@@ -155,7 +153,6 @@ export const GUIDES: Guide[] = [
       views: ['front', 'back'],
       tape: { part: 'torso', level: LEVEL.chest, label: l('Tape', 'الشريط') },
       markers: [{ n: 1, part: 'torso', level: LEVEL.chest, label: l('Fullest part of the chest / bust', 'أعرض جزء من الصدر') }],
-      profileSwitch: true,
     },
   },
   {
@@ -341,10 +338,10 @@ export const GUIDES: Guide[] = [
     illustration: {
       kind: 'tape',
       views: ['front'],
-      tape: { part: 'legR', level: LEVEL.crotch, to: LEVEL.ankle, label: l('Measuring tape', 'شريط القياس') },
+      tape: { part: 'legR', level: LEVEL.crotch, to: LEVEL.floor, label: l('Measuring tape', 'شريط القياس') },
       markers: [
         { n: 1, part: 'legR', level: LEVEL.crotch, label: l('Crotch (top of the inner thigh)', 'أعلى الفخذ الداخلي') },
-        { n: 2, part: 'legR', level: LEVEL.ankle, label: l('Floor, at the inside of the ankle', 'الأرض عند الجهة الداخلية للكاحل') },
+        { n: 2, part: 'legR', level: LEVEL.floor, label: l('Floor, at the inside of the ankle', 'الأرض عند الجهة الداخلية للكاحل') },
       ],
     },
   },

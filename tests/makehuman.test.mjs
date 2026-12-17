@@ -179,3 +179,19 @@ test('makehuman: it is the engine the app uses, and the procedural mannequin rem
   const f = P.proceduralEngine.generate(A.shapeFrom('female', {}, 165));
   assert.ok(f.positions.length > 1000);
 });
+
+test('makehuman: the male model is a different body from the female one', () => {
+  const f = mesh('female');
+  const m = mesh('male');
+  assert.notEqual(f.topology, m.topology);
+  const front = (b) => {
+    // how far the chest sticks out at the front (+z) at 72% of the height, over the trunk only (|x| < 12 cm)
+    const p = b.positions;
+    let top = -Infinity;
+    for (let i = 1; i < p.length; i += 3) top = Math.max(top, p[i]);
+    let z = -Infinity;
+    for (let i = 0; i < p.length; i += 3) if (Math.abs(p[i + 1] - top * 0.72) < 1.5 && Math.abs(p[i]) < 12) z = Math.max(z, p[i + 2]);
+    return z;
+  };
+  assert.ok(Math.abs(front(f) - front(m)) > 0.3, 'the two bodies differ');
+});

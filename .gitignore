@@ -45,3 +45,4 @@ app-example
 # Server secrets
 server/.env
 .env
+screenshots/

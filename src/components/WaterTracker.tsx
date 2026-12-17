@@ -1,10 +1,11 @@
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
+import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Text from '@/components/Text';
 import Card from './Card';
 import PressableScale from './PressableScale';
-import { WaterBottle } from '@/components/art/Scenes';
+import AnimatedWaterBottle from '@/components/art/AnimatedWaterBottle';
 import { useScanLang } from '@/components/scan/ScanLang';
 import { WATER_GOAL_GLASSES } from '@/storage/water';
 import { colors, radius, spacing, typography } from '@/styles/global';
@@ -15,9 +16,10 @@ type Props = { glasses: number; onAdd: () => void; onRemove: () => void };
 export default function WaterTracker({ glasses, onAdd, onRemove }: Props) {
   const { ta, row, text } = useScanLang();
   const done = glasses >= WATER_GOAL_GLASSES;
+  const [pulse, setPulse] = useState(0); // bumped on each add to replay the bottle's celebration
   return (
     <Card tone='water' style={[styles.card, row]}>
-      <WaterBottle size={104} level={glasses / WATER_GOAL_GLASSES} />
+      <AnimatedWaterBottle size={104} level={glasses / WATER_GOAL_GLASSES} pulse={pulse} />
       <View style={styles.body}>
         <Text style={[styles.title, text]}>{ta('water.title')}</Text>
         <Text style={[styles.count, text]} accessibilityLiveRegion='polite'>
@@ -41,6 +43,7 @@ export default function WaterTracker({ glasses, onAdd, onRemove }: Props) {
           <PressableScale
             onPress={() => {
               Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+              setPulse((p) => p + 1);
               onAdd();
             }}
             accessibilityRole='button'

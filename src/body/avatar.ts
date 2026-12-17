@@ -131,6 +131,8 @@ export const LEVEL = {
   knee: 0.285,
   calf: 0.19,
   ankle: 0.04,
+  /** just above the sole: row 0 of the guide outline is a single point, 2 cm up is the foot */
+  floor: 0.012,
   elbow: 0.63,
   armMid: 0.715,
   wrist: 0.485,

@@ -43,7 +43,9 @@ const VIEW_LABEL: Record<ViewName, 'guide.viewFront' | 'guide.viewSide' | 'guide
  */
 export default function BodyIllustration({ guide, defaultModel }: { guide: Guide; defaultModel: BodyModel }) {
   const { lang, tb, row, text } = useScanLang();
-  const [model, setModel] = useState<BodyModel>(defaultModel);
+  // the profile loads after the first render: follow it until the person picks a model themselves
+  const [pick, setModel] = useState<BodyModel | null>(null);
+  const model = pick ?? defaultModel;
   const il = guide.illustration;
   const name = guide.name[lang];
   const legend = [
@@ -55,17 +57,15 @@ export default function BodyIllustration({ guide, defaultModel }: { guide: Guide
 
   return (
     <View style={styles.wrap}>
-      {il.profileSwitch && (
-        <Choice
-          options={[
-            { value: 'female', label: tb('guide.modelFemale') },
-            { value: 'male', label: tb('guide.modelMale') },
-          ]}
-          value={model}
-          onChange={setModel}
-          label={tb('guide.modelLabel')}
-        />
-      )}
+      <Choice
+        options={[
+          { value: 'female', label: tb('guide.modelFemale') },
+          { value: 'male', label: tb('guide.modelMale') },
+        ]}
+        value={model}
+        onChange={setModel}
+        label={tb('guide.modelLabel')}
+      />
       <View
         accessible
         accessibilityRole='image'

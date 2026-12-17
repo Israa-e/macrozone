@@ -242,7 +242,6 @@ test('illustrations place the tape where the guide says (checked against the bod
   // views: chest is also shown from the back; waist and hips from the side
   assert.ok(G.guideById('chest').illustration.views.includes('back'));
   assert.ok(G.guideById('waist').illustration.views.includes('side'));
-  assert.equal(G.guideById('chest').illustration.profileSwitch, true);
 });
 
 // ================================================================ 3D avatar
@@ -520,12 +519,13 @@ test('guide geometry finds an outline for every tape and marker of every guide, 
   for (const model of ['female', 'male']) {
     for (const g of G.GUIDES) {
       const il = g.illustration;
+      if (il.kind !== 'tape') continue;
       for (const view of il.views) {
         const spots = [il.tape, ...il.markers].filter(Boolean);
         for (const s of spots) {
           const y = geo.levelCm(model, s.part, s.level);
           assert.ok(Number.isFinite(y), `${g.id} ${model} ${view}: level`);
-          assert.doesNotThrow(() => geo.outlineAt(model, view, s.part, y), `${g.id} ${model} ${view} ${s.part}`);
+          assert.ok(geo.outlineAt(model, view, s.part, y), `${g.id} ${model} ${view} ${s.part} level ${s.level} (${y.toFixed(1)} cm): no outline`);
         }
       }
     }

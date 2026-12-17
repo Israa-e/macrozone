@@ -98,7 +98,10 @@ export function PlateScene({ size = 180 }: P) {
 }
 
 /** A smiling water bottle. `level` (0..1) fills it. */
-export function WaterBottle({ size = 120, level = 0.6 }: P & { level?: number }) {
+export const BOTTLE_PATH = 'M46 36 H94 C108 50 118 62 118 84 V176 C118 188 110 194 98 194 H42 C30 194 22 188 22 176 V84 C22 62 32 50 46 36 Z';
+
+/** `water` replaces the static water fill (used by the animated bottle); it must paint with the `wbWater` gradient. */
+export function WaterBottle({ size = 120, level = 0.6, water }: P & { level?: number; water?: ReactNode }) {
   const l = Math.max(0, Math.min(1, level));
   const top = 78 + (1 - l) * 100; // inner height 78..178
   return (
@@ -111,8 +114,9 @@ export function WaterBottle({ size = 120, level = 0.6 }: P & { level?: number })
       </Defs>
       <Rect x='52' y='6' width='36' height='20' rx='7' fill={art.coral} />
       <Rect x='46' y='22' width='48' height='14' rx='5' fill='#FF8A7A' />
-      <Path d='M46 36 H94 C108 50 118 62 118 84 V176 C118 188 110 194 98 194 H42 C30 194 22 188 22 176 V84 C22 62 32 50 46 36 Z' fill='#E6F5FF' />
-      {l > 0 && (
+      <Path d={BOTTLE_PATH} fill='#E6F5FF' />
+      {water}
+      {!water && l > 0 && (
         <Path
           d={`M22 ${top} Q46 ${top - 8} 70 ${top} T118 ${top} V176 C118 188 110 194 98 194 H42 C30 194 22 188 22 176 Z`}
           fill='url(#wbWater)'
