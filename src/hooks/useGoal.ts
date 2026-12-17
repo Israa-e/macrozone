@@ -1,4 +1,4 @@
-import { useFocusEffect } from 'expo-router';
+import { useFocusLoad } from './useFocusLoad';
 import { useCallback, useState } from 'react';
 import { BodyGoal } from '@/body/goal';
 import { loadGoal } from '@/storage/goal';
@@ -19,7 +19,7 @@ export function useGoal() {
     }
   }, []);
 
-  useFocusEffect(
+  useFocusLoad(
     useCallback(() => {
       reload();
     }, [reload]),

@@ -16,7 +16,7 @@ const PRIVACY_URL = process.env.EXPO_PUBLIC_PRIVACY_URL;
 
 /** One screen for signing in and signing up: Google or Apple creates the account the first time. */
 export default function SignInScreen() {
-  const { ta, lang, rtl, setLang, row, text } = useScanLang();
+  const { ta, lang, rtl, setLang, row } = useScanLang();
   const onboarding = useOnboarding();
   const guest = useGuest();
   const [error, setError] = useState('');
@@ -50,7 +50,8 @@ export default function SignInScreen() {
           <Pressable accessibilityRole='button' accessibilityLabel={ta('auth.guest')} onPress={guest.enter} hitSlop={8} style={styles.guest}>
             <Text style={styles.guestText}>{ta('auth.guest')}</Text>
           </Pressable>
-          {!!error && <Text style={[styles.error, text]}>{error}</Text>}
+          {/* Always rendered so showing an error does not push the layout; centred like the rest of the column. */}
+          <Text accessibilityLiveRegion='polite' style={styles.error}>{error}</Text>
           <Text style={styles.legal}>
             {ta('auth.legalPre')}{' '}
             <Text style={styles.legalLink} onPress={open(TERMS_URL)}>
@@ -86,7 +87,7 @@ const styles = StyleSheet.create({
   title: { fontSize: 32, lineHeight: 42, fontWeight: '800', letterSpacing: -0.5, color: colors.text, textAlign: 'center' },
   body: { fontSize: 16, lineHeight: 24, fontWeight: '600', color: colors.textSecondary, textAlign: 'center', maxWidth: 320 },
   footer: { gap: spacing.lg },
-  error: { color: colors.alert, fontSize: 13, lineHeight: 20, fontWeight: '600' },
+  error: { color: colors.alert, fontSize: 13, lineHeight: 20, fontWeight: '600', textAlign: 'center', minHeight: 20 },
   legal: { fontSize: 12, lineHeight: 20, fontWeight: '600', color: colors.textSecondary, textAlign: 'center', paddingHorizontal: spacing.sm },
   legalLink: { color: colors.primary, textDecorationLine: 'underline' },
   guest: { alignSelf: 'center', paddingVertical: spacing.sm, paddingHorizontal: spacing.lg },

@@ -30,9 +30,23 @@ export const formatTime = (iso: string, lang: 'en' | 'ar' = 'en'): string =>
   new Date(iso).toLocaleTimeString(lang === 'ar' ? 'ar-EG-u-nu-latn' : 'en-US', { hour: 'numeric', minute: '2-digit' });
 
 /** Summary of the meals passed in (callers pass today's meals) against the daily goals. */
-export const buildSummary = (meals: Meal[], goals: Totals): string => {
+export type SummaryLabels = { title: string; calories: string; protein: string; carbs: string; fat: string; meals: (n: number) => string; g: string };
+
+const ENGLISH_SUMMARY: SummaryLabels = {
+  title: 'Nomi Daily Summary',
+  calories: 'Calories',
+  protein: 'Protein',
+  carbs: 'Carbs',
+  fat: 'Fat',
+  meals: (n) => `Meals: ${n} logged today`,
+  g: 'g',
+};
+
+/** Plain-text daily summary for copy/share. Pass translated `labels` to match the app language. */
+export const buildSummary = (meals: Meal[], goals: Totals, labels: SummaryLabels = ENGLISH_SUMMARY): string => {
   const t = getTotals(meals);
-  return `Nomi Daily Summary\n\nCalories: ${t.calories} / ${goals.calories}\nProtein: ${t.protein}g / ${goals.protein}g\nCarbs: ${t.carbs}g / ${goals.carbs}g\nFat: ${t.fat}g / ${goals.fat}g\n\nMeals: ${meals.length} logged today`;
+  const l = labels;
+  return `${l.title}\n\n${l.calories}: ${t.calories} / ${goals.calories}\n${l.protein}: ${t.protein}${l.g} / ${goals.protein}${l.g}\n${l.carbs}: ${t.carbs}${l.g} / ${goals.carbs}${l.g}\n${l.fat}: ${t.fat}${l.g} / ${goals.fat}${l.g}\n\n${l.meals(meals.length)}`;
 };
 
 export const getGreeting = (date = new Date()): string => {

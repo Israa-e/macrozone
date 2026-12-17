@@ -9,18 +9,17 @@ import {
   TextInput,
   View,
 } from 'react-native';
-import Animated, { FadeInDown } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import AddMealFab, { FAB_CLEARANCE } from '@/components/AddMealFab';
 import { useScanLang } from '@/components/scan/ScanLang';
-import { colors, motion, spacing } from '@/styles/global';
+import { colors, spacing } from '@/styles/global';
 import { notifyScroll } from '@/utils/fabAvoid';
 
 // How far below the top of the visible area the focused field is placed, so the buttons under it stay in view.
 const FOCUS_TOP_OFFSET = 140;
 
-/** `bottomInset` is extra bottom room for a tab bar that floats over the content (see TAB_BAR_SPACE). `enter={false}` skips the slide-in. `fab` floats the round "add meal" button above the native tab bar. The bottom safe-area edge also covers the tab bar. */
-export default function Screen({ children, enter = true, fab = false, bottomInset = 0 }: { children: ReactNode; enter?: boolean; fab?: boolean; bottomInset?: number }) {
+/** `bottomInset` is extra bottom room for a tab bar that floats over the content (see TAB_BAR_SPACE). `enter` is kept for call-site compatibility but no longer animates: a Reanimated entering animation on a freshly mounted tab scene could stay at opacity 0 and leave the screen blank on real devices. `fab` floats the round "add meal" button above the native tab bar. The bottom safe-area edge also covers the tab bar. */
+export default function Screen({ children, enter: _enter = true, fab = false, bottomInset = 0 }: { children: ReactNode; enter?: boolean; fab?: boolean; bottomInset?: number }) {
   const { rtl } = useScanLang();
   const scroll = useRef<ScrollViewInstance>(null);
   const [keyboard, setKeyboard] = useState(0);
@@ -63,9 +62,7 @@ export default function Screen({ children, enter = true, fab = false, bottomInse
           onScroll={notifyScroll}
           scrollEventThrottle={16}
         >
-          <Animated.View entering={enter ? FadeInDown.duration(motion.base) : undefined} style={styles.inner}>
-            {children}
-          </Animated.View>
+          <View style={styles.inner}>{children}</View>
         </ScrollView>
       </KeyboardAvoidingView>
     </SafeAreaView>

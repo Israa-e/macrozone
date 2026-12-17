@@ -1,12 +1,12 @@
 import { getWaterToday, setWaterToday } from '@/storage/water';
-import { useFocusEffect } from 'expo-router';
+import { useFocusLoad } from './useFocusLoad';
 import { useCallback, useState } from 'react';
 
 /** Today's water glasses, reloaded whenever the screen gains focus (so it rolls over at midnight). */
 export function useWater() {
   const [glasses, setGlasses] = useState(0);
 
-  useFocusEffect(
+  useFocusLoad(
     useCallback(() => {
       getWaterToday().then(setGlasses);
     }, []),

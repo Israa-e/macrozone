@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { Alert, Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import Text from '@/components/Text';
 import {
   MEASURE_KEYS,
@@ -18,6 +18,7 @@ import CompareTable, { describeChange } from '@/components/body/CompareTable';
 import { Chips, LangChip, dayLabel, goBack } from '@/components/body/shared';
 import Button from '@/components/Button';
 import Card from '@/components/Card';
+import ConfirmDialog from '@/components/ConfirmDialog';
 import EmptyState from '@/components/EmptyState';
 import Choice from '@/components/health/Choice';
 import WeightChart from '@/components/health/WeightChart';
@@ -41,6 +42,7 @@ function Body() {
   const [range, setRange] = useState<RangeKey>('30');
   const [from, setFrom] = useState<string | null>(null);
   const [to, setTo] = useState<string | null>(null);
+  const [pendingDelete, setPendingDelete] = useState<{ id: string; date: string } | null>(null);
 
   const days = useMemo(() => recordDays(records), [records]);
   const inRange = useMemo(() => filterRange(records, range), [records, range]);
@@ -58,18 +60,14 @@ function Body() {
   const toDayPick = to && days.includes(to) ? to : days[0] ?? null;
   const dayOpts = days.map((d) => ({ value: d, label: dayLabel(d, lang) }));
 
-  const confirmDelete = (id: string, date: string) =>
-    Alert.alert(tb('hist.deleteTitle'), tb('hist.deleteBody', { date: dayLabel(date, lang) }), [
-      { text: tb('hist.cancel'), style: 'cancel' },
-      {
-        text: tb('hist.delete'),
-        style: 'destructive',
-        onPress: async () => {
-          await deleteBodyRecord(id).catch(() => {});
-          reload();
-        },
-      },
-    ]);
+  const confirmDelete = (id: string, date: string) => setPendingDelete({ id, date });
+  const removePending = async () => {
+    const target = pendingDelete;
+    setPendingDelete(null);
+    if (!target) return;
+    await deleteBodyRecord(target.id).catch(() => {});
+    reload();
+  };
 
   const header = <ScreenHeader title={tb('hist.title')} subtitle={tb('body.title')} rtl={rtl} onBack={goBack} backLabel={tb('back')} right={<LangChip />} />;
 
@@ -197,6 +195,16 @@ function Body() {
           );
         })}
       </View>
+      <ConfirmDialog
+        visible={pendingDelete !== null}
+        destructive
+        title={tb('hist.deleteTitle')}
+        message={pendingDelete ? tb('hist.deleteBody', { date: dayLabel(pendingDelete.date, lang) }) : ''}
+        confirmLabel={tb('hist.delete')}
+        cancelLabel={tb('hist.cancel')}
+        onConfirm={removePending}
+        onCancel={() => setPendingDelete(null)}
+      />
     </Screen>
   );
 }

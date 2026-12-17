@@ -2,21 +2,25 @@ import * as Clipboard from 'expo-clipboard';
 import * as Haptics from 'expo-haptics';
 import { Alert } from 'react-native';
 import IconButton from './IconButton';
+import { useScanLang } from '@/components/scan/ScanLang';
 import { Goals } from '@/storage/goals';
 import { Meal } from '@/storage/meals';
+import { useSummaryLabels } from '@/components/useSummaryLabels';
 import { buildSummary } from '@/utils/macros';
 
 /** `meals` are today's meals. */
 export default function CopyButton({ meals, goals }: { meals: Meal[]; goals: Goals }) {
+  const { ta } = useScanLang();
+  const labels = useSummaryLabels();
   const handleCopy = async () => {
     if (meals.length === 0) {
-      Alert.alert('Nothing to copy yet', 'Log a meal today, then copy your daily summary.');
+      Alert.alert(ta('copy.emptyTitle'), ta('copy.emptyBody'));
       return;
     }
-    await Clipboard.setStringAsync(buildSummary(meals, goals));
+    await Clipboard.setStringAsync(buildSummary(meals, goals, labels));
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-    Alert.alert('Copied!', 'Macro summary copied to clipboard.');
+    Alert.alert(ta('copy.doneTitle'), ta('copy.doneBody'));
   };
 
-  return <IconButton icon='copy-outline' label='Copy daily summary' onPress={handleCopy} />;
+  return <IconButton icon='copy-outline' label={ta('copy.label')} onPress={handleCopy} />;
 }

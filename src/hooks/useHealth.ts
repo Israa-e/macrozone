@@ -1,6 +1,6 @@
 import { HealthSnapshot, loadHealth } from '@/storage/health';
 import { getGoals, Goals } from '@/storage/goals';
-import { useFocusEffect } from 'expo-router';
+import { useFocusLoad } from './useFocusLoad';
 import { useCallback, useState } from 'react';
 import type { LoadStatus } from './useMeals';
 
@@ -26,7 +26,7 @@ export function useHealth() {
     reload();
   }, [reload]);
 
-  useFocusEffect(
+  useFocusLoad(
     useCallback(() => {
       reload();
     }, [reload]),

@@ -2,12 +2,13 @@ import * as Haptics from 'expo-haptics';
 import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { Ionicons } from '@expo/vector-icons';
-import { Alert, Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import Text from '@/components/Text';
 import Button from '@/components/Button';
 import Mascot from '@/components/art/Mascot';
 import { ProgressScene, ScaleScene } from '@/components/art/Scenes';
 import Card from '@/components/Card';
+import ConfirmDialog from '@/components/ConfirmDialog';
 import EmptyState from '@/components/EmptyState';
 import Field from '@/components/Field';
 import Choice from '@/components/health/Choice';
@@ -301,18 +302,13 @@ function HistoryRow({ entry, older, onChanged }: { entry: WeightEntry; older?: W
     onChanged();
   };
 
-  const confirmDelete = () =>
-    Alert.alert(th('weight.deleteTitle'), th('weight.deleteBody', { kg: kg(entry.kg), when: formatWhen(entry.at, lang) }), [
-      { text: th('weight.cancel'), style: 'cancel' },
-      {
-        text: th('weight.delete'),
-        style: 'destructive',
-        onPress: async () => {
-          await removeWeightEntry(entry.id).catch(() => {});
-          onChanged();
-        },
-      },
-    ]);
+  const [confirming, setConfirming] = useState(false);
+  const confirmDelete = () => setConfirming(true);
+  const remove = async () => {
+    setConfirming(false);
+    await removeWeightEntry(entry.id).catch(() => {});
+    onChanged();
+  };
 
   return (
     <Card style={styles.historyCard}>
@@ -348,6 +344,16 @@ function HistoryRow({ entry, older, onChanged }: { entry: WeightEntry; older?: W
           </View>
         </>
       )}
+      <ConfirmDialog
+        visible={confirming}
+        destructive
+        title={th('weight.deleteTitle')}
+        message={th('weight.deleteBody', { kg: kg(entry.kg), when: formatWhen(entry.at, lang) })}
+        confirmLabel={th('weight.delete')}
+        cancelLabel={th('weight.cancel')}
+        onConfirm={remove}
+        onCancel={() => setConfirming(false)}
+      />
     </Card>
   );
 }

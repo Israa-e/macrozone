@@ -253,6 +253,19 @@ const A = {
   'setup.privacy': { en: 'Your data stays on your phone.', ar: 'تبقى بياناتك على هاتفك.' },
 
   'summary.title': { en: 'Nomi Daily Summary', ar: 'ملخص نومي اليومي' },
+  'summary.calories': { en: 'Calories', ar: 'السعرات' },
+  'summary.protein': { en: 'Protein', ar: 'البروتين' },
+  'summary.carbs': { en: 'Carbs', ar: 'الكربوهيدرات' },
+  'summary.fat': { en: 'Fat', ar: 'الدهون' },
+  'summary.meals': { en: 'Meals: {n} logged today', ar: 'الوجبات: {n} مسجّلة اليوم' },
+  'copy.label': { en: 'Copy daily summary', ar: 'نسخ الملخص اليومي' },
+  'copy.emptyTitle': { en: 'Nothing to copy yet', ar: 'لا يوجد ما يُنسخ بعد' },
+  'copy.emptyBody': { en: 'Log a meal today, then copy your daily summary.', ar: 'سجّل وجبة اليوم ثم انسخ ملخصك اليومي.' },
+  'copy.doneTitle': { en: 'Copied!', ar: 'تم النسخ!' },
+  'copy.doneBody': { en: 'Macro summary copied to clipboard.', ar: 'تم نسخ ملخص العناصر الغذائية إلى الحافظة.' },
+  'share.label': { en: 'Share daily summary', ar: 'مشاركة الملخص اليومي' },
+  'share.emptyTitle': { en: 'Nothing to share yet', ar: 'لا يوجد ما يُشارَك بعد' },
+  'share.emptyBody': { en: 'Log a meal today, then share your daily summary.', ar: 'سجّل وجبة اليوم ثم شارك ملخصك اليومي.' },
 } satisfies Record<string, Entry>;
 
 export type AppKey = keyof typeof A;

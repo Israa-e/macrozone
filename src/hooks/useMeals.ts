@@ -1,5 +1,5 @@
 import { getMeals, Meal } from '@/storage/meals';
-import { useFocusEffect } from 'expo-router';
+import { useFocusLoad } from './useFocusLoad';
 import { useCallback, useState } from 'react';
 
 export type LoadStatus = 'loading' | 'ready' | 'error';
@@ -27,7 +27,7 @@ export function useMeals() {
     reload();
   }, [reload]);
 
-  useFocusEffect(
+  useFocusLoad(
     useCallback(() => {
       reload();
     }, [reload]),

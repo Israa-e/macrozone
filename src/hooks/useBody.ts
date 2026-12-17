@@ -1,4 +1,4 @@
-import { useFocusEffect } from 'expo-router';
+import { useFocusLoad } from './useFocusLoad';
 import { useCallback, useState } from 'react';
 import { BodyRecord } from '@/body/measurements';
 import { bodyDataStatus, getBodyRecords } from '@/storage/body';
@@ -29,7 +29,7 @@ export function useBody() {
     reload();
   }, [reload]);
 
-  useFocusEffect(
+  useFocusLoad(
     useCallback(() => {
       reload();
     }, [reload]),

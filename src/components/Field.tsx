@@ -1,5 +1,5 @@
 import { ComponentRef, Ref, useState } from 'react';
-import { StyleSheet, TextInput, TextInputProps, View } from 'react-native';
+import { Platform, StyleSheet, TextInput, TextInputProps, View } from 'react-native';
 import Text from '@/components/Text';
 import { useScanLang } from '@/components/scan/ScanLang';
 import { fontFamilyFor } from '@/styles/fonts';
@@ -66,6 +66,6 @@ const styles = StyleSheet.create({
   },
   focused: { borderColor: colors.primaryBright, backgroundColor: colors.primaryTint },
   errorBorder: { borderColor: colors.secondary, backgroundColor: colors.secondarySoft },
-  input: { flex: 1, minWidth: 0, fontSize: 16, lineHeight: 22, color: colors.text, paddingVertical: spacing.md, outlineStyle: 'none' } as object,
+  input: { flex: 1, minWidth: 0, fontSize: 16, lineHeight: 22, color: colors.text, paddingVertical: spacing.md, ...(Platform.OS === 'web' ? ({ outlineStyle: 'none' } as object) : null) },
   error: { color: colors.alert, fontSize: 12, lineHeight: 18, fontWeight: '600' },
 });
