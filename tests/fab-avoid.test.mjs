@@ -49,3 +49,41 @@ test('a second screen with the same kind of card cannot hide the button on this 
   assert.equal(m.isFabCovered(), false);
   m.resetFabAvoid();
 });
+
+test('the + button steps aside while the list scrolls and returns once it is still', async () => {
+  m.resetFabAvoid();
+  let changes = 0;
+  const off = m.subscribeFabCovered(() => changes++);
+  m.setFabRect(fab);
+  assert.equal(m.isFabCovered(), false);
+  m.notifyScroll();
+  assert.equal(m.isFabCovered(), true, 'hidden while scrolling, so rows and their buttons are not blocked');
+  m.notifyScroll();
+  m.notifyScroll();
+  assert.equal(changes, 1, 'many scroll events are one change');
+  await new Promise((r) => setTimeout(r, m.SCROLL_REST_MS + 80));
+  assert.equal(m.isFabCovered(), false, 'back when the list stops');
+  assert.equal(changes, 2);
+  off();
+  m.resetFabAvoid();
+});
+
+test('scrolling on a screen without the + button never reports it as covered', () => {
+  m.resetFabAvoid();
+  m.setFabRect(null);
+  m.notifyScroll();
+  assert.equal(m.isFabCovered(), false);
+  m.resetFabAvoid();
+});
+
+test('scrolling and a mascot under the button: it stays hidden until both are over', async () => {
+  m.resetFabAvoid();
+  m.setFabRect(fab);
+  m.setAvoidZone('promo', mascotUnder);
+  m.notifyScroll();
+  await new Promise((r) => setTimeout(r, m.SCROLL_REST_MS + 80));
+  assert.equal(m.isFabCovered(), true, 'the list is still, but the mascot is still under the button');
+  m.setAvoidZone('promo', mascotAbove);
+  assert.equal(m.isFabCovered(), false);
+  m.resetFabAvoid();
+});

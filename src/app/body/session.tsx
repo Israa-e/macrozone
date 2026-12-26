@@ -5,9 +5,8 @@ import { useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import Text from '@/components/Text';
 import { GUIDES, PREP, guideForKey } from '@/body/guide';
-import { LengthUnit, convertTyped, lenText, limitText } from '@/body/units';
-import { LengthUnitPicker } from '@/components/body/UnitPicker';
-import { useUnits } from '@/hooks/useUnits';
+import { LengthUnit, convertTyped, limitText } from '@/body/units';
+import { useMeasure } from '@/hooks/useMeasure';
 import {
   BodyRecord,
   MEASURE_KEYS,
@@ -21,7 +20,7 @@ import {
   validateDay,
   validateMeasureText,
 } from '@/body/measurements';
-import { DateField, HelpButton, LangChip, dayLabel, goBack } from '@/components/body/shared';
+import { DateField, HelpButton, dayLabel, goBack } from '@/components/body/shared';
 import Button from '@/components/Button';
 import Card from '@/components/Card';
 import EmptyState from '@/components/EmptyState';
@@ -67,12 +66,13 @@ function Body() {
 }
 
 function SessionForm({ records, editId: edit, editRecord, focus }: { records: BodyRecord[]; editId?: string; editRecord?: BodyRecord; focus?: string }) {
-  const { lang, tb, rtl, row, text } = useScanLang();
-  const { length } = useUnits();
+  const { lang, tb, tg, rtl, row, text, int } = useScanLang();
+  const m = useMeasure();
+  const { length } = m;
   const [stage, setStage] = useState<Stage>(editRecord ? 'review' : 'prepare');
   const [date, setDate] = useState(editRecord?.date ?? toDay(new Date()));
   const [texts, setTexts] = useState<Partial<Record<MeasureKey, string>>>(() =>
-    editRecord ? Object.fromEntries(Object.entries(editRecord.values).map(([k, v]) => [k, String(v)])) : {},
+    editRecord ? Object.fromEntries(Object.entries(editRecord.values).map(([k, v]) => [k, m.len(v as number)])) : {},
   );
   const [skipped, setSkipped] = useState<Partial<Record<MeasureKey, boolean>>>({});
   const [errors, setErrors] = useState<Partial<Record<MeasureKey, string>>>({});
@@ -84,7 +84,7 @@ function SessionForm({ records, editId: edit, editRecord, focus }: { records: Bo
   const busy = useRef(false);
 
   // the typed numbers are in the unit shown (cm or in); switching the unit converts them instead of misreading them
-  const typedUnit = useRef<LengthUnit>('cm');
+  const typedUnit = useRef<LengthUnit>(length);
   useEffect(() => {
     if (typedUnit.current === length) return;
     const from = typedUnit.current;
@@ -96,7 +96,7 @@ function SessionForm({ records, editId: edit, editRecord, focus }: { records: Bo
   const keyAt = MEASURE_KEYS[idx];
   const statusOf = (k: MeasureKey): Status => (texts[k]?.trim() ? 'done' : skipped[k] ? 'skipped' : 'todo');
   const errText = (k: MeasureKey, e: MeasureError) =>
-    tb(ERR_KEY[e], { min: limitText(MEASURE_LIMITS[k].min, length), max: limitText(MEASURE_LIMITS[k].max, length), unit: tb(length) });
+    tb(ERR_KEY[e], { min: int(Number(limitText(MEASURE_LIMITS[k].min, length))), max: int(Number(limitText(MEASURE_LIMITS[k].max, length))), unit: m.lengthLabel });
 
   /** Parses every entered text. Returns the values, or null when something is invalid (errors are shown). */
   const collect = (): MeasureValues | null => {
@@ -106,7 +106,9 @@ function SessionForm({ records, editId: edit, editRecord, focus }: { records: Bo
       const t = texts[k];
       if (!t?.trim()) continue;
       const r = validateMeasureText(k, t, length);
-      if (r.ok) values[k] = r.value;
+      // An untouched field of a record being edited keeps its exact stored cm: converting the shown inches back would drift it.
+      const original = editRecord?.values[k];
+      if (r.ok) values[k] = original !== undefined && t.trim() === m.len(original) ? original : r.value;
       else errs[k] = errText(k, r.error);
     }
     setErrors(errs);
@@ -186,11 +188,11 @@ function SessionForm({ records, editId: edit, editRecord, focus }: { records: Bo
   const lastValue = (k: MeasureKey) => {
     const s = seriesOf(records.filter((r) => r.id !== edit), k);
     const l = s[s.length - 1];
-    return l ? tb('session.lastValue', { v: `${lenText(l.value, length)} ${tb(length)}`, d: dayLabel(l.date, lang) }) : tb('session.firstTime');
+    return l ? tb('session.lastValue', { v: m.lenU(l.value), d: dayLabel(l.date, lang) }) : tb('session.firstTime');
   };
 
   const header = (
-    <ScreenHeader title={tb(edit ? 'session.editTitle' : 'session.title')} subtitle={tb('body.title')} rtl={rtl} onBack={goBack} backLabel={tb('back')} right={<LangChip />} />
+    <ScreenHeader title={tb(edit ? 'session.editTitle' : 'session.title')} subtitle={tb('body.title')} rtl={rtl} onBack={goBack} backLabel={tb('back')} />
   );
 
   // ---------------------------------------------------------------- saved
@@ -211,18 +213,17 @@ function SessionForm({ records, editId: edit, editRecord, focus }: { records: Bo
       <Screen>
         {header}
         <Card style={styles.card}>
-          <LengthUnitPicker />
           <DateField value={date} onChange={(v) => { setDate(v); setDateError(undefined); }} error={dateError} />
         </Card>
         <Card tone='yellow' style={styles.card}>
           <View style={[styles.bullet, row, { alignItems: 'center' }]}>
             <Mascot size={72} prop='tape' mood='wink' />
-            <Text style={[typography.heading, styles.flex, text]}>{PREP.title[lang]}</Text>
+            <Text style={[typography.heading, styles.flex, text]}>{tg(PREP.title)}</Text>
           </View>
           {PREP.items.map((it, i) => (
             <View key={i} style={[styles.bullet, row]}>
               <Ionicons name='checkmark-circle' size={18} color={colors.sage} style={{ marginTop: 2 }} />
-              <Text style={[typography.body, styles.flex, text]}>{it[lang]}</Text>
+              <Text style={[typography.body, styles.flex, text]}>{tg(it)}</Text>
             </View>
           ))}
         </Card>
@@ -233,11 +234,11 @@ function SessionForm({ records, editId: edit, editRecord, focus }: { records: Bo
               key={g.id}
               onPress={() => router.push(`/body/guide/${g.id}`)}
               accessibilityRole='link'
-              accessibilityLabel={tb('guide.help', { name: g.name[lang] })}
+              accessibilityLabel={tb('guide.help', { name: tg(g.name) })}
               style={[styles.linkRow, row]}
             >
               <Ionicons name='help-circle-outline' size={22} color={colors.primary} />
-              <Text style={[typography.body, styles.flex, text, { color: colors.primary }]}>{g.name[lang]}</Text>
+              <Text style={[typography.body, styles.flex, text, { color: colors.primary }]}>{tg(g.name)}</Text>
               <Ionicons name={rtl ? 'chevron-back' : 'chevron-forward'} size={18} color={colors.textSecondary} />
             </Pressable>
           ))}
@@ -272,7 +273,7 @@ function SessionForm({ records, editId: edit, editRecord, focus }: { records: Bo
                   {bad ? <Text style={[styles.error, text]}>{bad}</Text> : null}
                 </View>
                 <Text style={[typography.body, styles.num, st !== 'done' && { color: colors.textSecondary }]}>
-                  {st === 'done' ? `${texts[k]?.trim().replace(',', '.')} ${tb(length)}` : tb(st === 'skipped' ? 'session.status.skipped' : 'session.status.todo')}
+                  {st === 'done' ? `${texts[k]?.trim()} ${m.lengthLabel}` : tb(st === 'skipped' ? 'session.status.skipped' : 'session.status.todo')}
                 </Text>
                 <Pressable onPress={() => { setIdx(MEASURE_KEYS.indexOf(k)); setStage('measure'); }} accessibilityRole='button' accessibilityLabel={`${tb('session.change')} ${measureName(lang, k)}`} style={styles.change}>
                   <Text style={styles.changeText}>{tb('session.change')}</Text>
@@ -322,11 +323,10 @@ function SessionForm({ records, editId: edit, editRecord, focus }: { records: Bo
           <HelpButton guideId={g.id} name={measureName(lang, keyAt)} />
         </View>
         <Text style={[typography.caption, text]}>{lastValue(keyAt)}</Text>
-        <LengthUnitPicker />
         <Field
           key={keyAt}
-          label={tb('session.field', { name: measureName(lang, keyAt), unit: tb(length) })}
-          suffix={tb(length)}
+          label={tb('session.field', { name: measureName(lang, keyAt), unit: m.lengthLabel })}
+          suffix={m.lengthLabel}
           keyboardType='decimal-pad'
           value={texts[keyAt] ?? ''}
           onChangeText={(v) => setText(keyAt, v)}
@@ -338,13 +338,13 @@ function SessionForm({ records, editId: edit, editRecord, focus }: { records: Bo
         {isThigh && (
           <Field
             label={tb('session.thighLocation')}
-            placeholder={tb('session.thighLocationHint')}
+            placeholder={tb('session.thighLocationHint', { n: int(Math.round(m.lenValue(15))), unit: m.lengthLabel })}
             value={thighLocation}
             onChangeText={setThighLocation}
             maxLength={THIGH_LOCATION_MAX}
           />
         )}
-        <Text style={[typography.caption, text]}>{g.placement[lang]}</Text>
+        <Text style={[typography.caption, text]}>{tg(g.placement)}</Text>
       </Card>
       <Button title={tb(last ? 'session.review' : 'session.next')} icon={last ? 'checkmark' : rtl ? 'arrow-back' : 'arrow-forward'} onPress={next} />
       <View style={[styles.two, row]}>

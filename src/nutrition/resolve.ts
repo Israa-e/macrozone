@@ -96,7 +96,7 @@ export async function resolveAnalysis(analysis: MealAnalysis, deps: ResolveDeps)
       continue;
     }
 
-    const grams = defaultGrams(names, item.portionHint);
+    const grams = item.grams ?? defaultGrams(names, item.portionHint);
 
     // the local table knows whether a food is normally eaten cooked; USDA is steered to match
     const local = names.map((n) => searchLocalFoods(n, 2)).find((m) => m.length > 0 && m[0].score >= 60);

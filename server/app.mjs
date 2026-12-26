@@ -190,6 +190,35 @@ export function createHandler({ usda, vision, corsOrigins = [], trustProxy = fal
       }
     }
 
+    if (req.method === 'POST' && url.pathname === '/api/parse-meal') {
+      if (analyzeLimited(ip)) return fail(res, 429, 'LOCAL_RATE_LIMIT', 'Too many requests, slow down.');
+      if (globalAnalyzeLimited('all')) {
+        return fail(res, 429, 'RATE_LIMITED', 'The scanner is busy. Please wait a minute.', { retryAfterSec: 60, manualEntry: true });
+      }
+      let body;
+      try {
+        body = await readJson(req);
+      } catch (e) {
+        if (e.code === 'TOO_LARGE') return fail(res, 413, 'IMAGE_TOO_LARGE', 'The request is too large.');
+        return fail(res, 400, 'BAD_JSON', 'Request body must be JSON.');
+      }
+      const text = typeof body?.text === 'string' ? body.text.trim() : '';
+      if (text.length < 2 || text.length > 400) return fail(res, 400, 'BAD_NAME', 'text must be 2 to 400 characters.');
+      if (typeof vision.analyzeText !== 'function') return fail(res, 501, 'NOT_SUPPORTED', 'This AI provider cannot read a described meal.', { manualEntry: true });
+      try {
+        const t0 = Date.now();
+        // The sentence is held in memory for this request only: never written to disk, never logged.
+        const analysis = await vision.analyzeText({ text });
+        log(`parse-meal: done in ${Date.now() - t0}ms (${analysis.items.length} items)`);
+        return send(res, 200, { provider: vision.name, analysis });
+      } catch (e) {
+        if (e instanceof VisionError) {
+          return fail(res, e.status, e.code, e.message, { retryAfterSec: e.retryAfterSec, manualEntry: e.manualEntry });
+        }
+        return fail(res, 500, 'INTERNAL', 'Unexpected server error.', { manualEntry: true });
+      }
+    }
+
     return fail(res, 404, 'NOT_FOUND', 'Unknown route.');
   };
 }

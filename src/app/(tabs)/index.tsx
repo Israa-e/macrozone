@@ -10,7 +10,6 @@ import ShareButton from '@/components/ShareButton';
 import TodayMeals from '@/components/TodayMeals';
 import WaterTracker from '@/components/WaterTracker';
 import HomeHealthCard, { BodyProgressCard } from '@/components/health/HomeHealthCard';
-import { LangChip } from '@/components/body/shared';
 import { useScanLang } from '@/components/scan/ScanLang';
 import { useGoals } from '@/hooks/useGoals';
 import { useHealth } from '@/hooks/useHealth';
@@ -43,7 +42,6 @@ export default function HomeScreen() {
           <Text style={[typography.caption, text]}>{formatToday(now, lang)}</Text>
         </View>
         <View style={[styles.tools, row]}>
-          <LangChip />
           <CopyButton meals={todayMeals} goals={goals} />
           <ShareButton meals={todayMeals} goals={goals} />
         </View>

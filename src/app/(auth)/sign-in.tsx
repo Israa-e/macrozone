@@ -16,7 +16,7 @@ const PRIVACY_URL = process.env.EXPO_PUBLIC_PRIVACY_URL;
 
 /** One screen for signing in and signing up: Google or Apple creates the account the first time. */
 export default function SignInScreen() {
-  const { ta, lang, rtl, setLang, row } = useScanLang();
+  const { ta, rtl, row } = useScanLang();
   const onboarding = useOnboarding();
   const guest = useGuest();
   const [error, setError] = useState('');
@@ -33,9 +33,6 @@ export default function SignInScreen() {
             </View>
             <Text style={styles.brandText}>{ta('auth.brand')}</Text>
           </View>
-          <Pressable accessibilityRole='button' onPress={() => setLang(lang === 'ar' ? 'en' : 'ar')} hitSlop={8} style={styles.lang}>
-            <Text style={styles.langText}>{ta('common.lang')}</Text>
-          </Pressable>
         </View>
 
         <View style={styles.hero}>

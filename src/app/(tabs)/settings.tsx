@@ -7,16 +7,19 @@ import Button from '@/components/Button';
 import Card from '@/components/Card';
 import Field, { FieldInput } from '@/components/Field';
 import LoadingView from '@/components/LoadingView';
-import ReminderToggle from '@/components/ReminderToggle';
 import Screen from '@/components/Screen';
 import ScreenHeader from '@/components/ScreenHeader';
 import SuccessBanner from '@/components/SuccessBanner';
+import { languageInfo } from '@/i18n/languages';
+import { useReminderState } from '@/hooks/useReminderState';
+import { formatReminderList } from '@/storage/reminders';
 import { useGoals } from '@/hooks/useGoals';
+import { useUnits } from '@/hooks/useUnits';
 import { useHealth } from '@/hooks/useHealth';
 import { DEFAULT_GOALS, Goals, resetGoals, saveGoals } from '@/storage/goals';
 import { useScanLang } from '@/components/scan/ScanLang';
 import Mascot from '@/components/art/Mascot';
-import { colors, radius, spacing, typography } from '@/styles/global';
+import { colors, spacing, typography } from '@/styles/global';
 import { parseNumber } from '@/utils/macros';
 import * as Haptics from 'expo-haptics';
 import { router } from 'expo-router';
@@ -222,14 +225,17 @@ function ProfileSection({ health }: { health: ReturnType<typeof useHealth> }) {
   return null;
 }
 
-function MenuRow({ icon, tint, fg, label, value, onPress, last, danger }: { icon: keyof typeof Ionicons.glyphMap; tint: string; fg: string; label: string; value?: string; onPress?: () => void; last?: boolean; danger?: boolean }) {
+function MenuRow({ icon, tint, fg, label, sub, value, onPress, last, danger }: { icon: keyof typeof Ionicons.glyphMap; tint: string; fg: string; label: string; sub?: string; value?: string; onPress?: () => void; last?: boolean; danger?: boolean }) {
   const { row, rtl, text } = useScanLang();
   const body = (
     <>
       <View style={[styles.menuIcon, { backgroundColor: tint }]}>
         <Ionicons name={icon} size={20} color={fg} />
       </View>
-      <Text style={[typography.body, text, { flex: 1, fontWeight: '700' }, danger && { color: colors.alert }]}>{label}</Text>
+      <View style={styles.menuText}>
+        <Text style={[typography.body, text, { fontWeight: '700' }, danger && { color: colors.alert }]}>{label}</Text>
+        {sub ? <Text style={[typography.caption, text]}>{sub}</Text> : null}
+      </View>
       {value ? <Text style={styles.menuValue}>{value}</Text> : null}
       {onPress ? <Ionicons name={rtl ? 'chevron-back' : 'chevron-forward'} size={18} color={colors.textSecondary} /> : null}
     </>
@@ -243,7 +249,9 @@ function MenuRow({ icon, tint, fg, label, value, onPress, last, danger }: { icon
 }
 
 export default function SettingsScreen() {
-  const { ta, row, lang, setLang } = useScanLang();
+  const { ta, lang } = useScanLang();
+  const { system } = useUnits();
+  const reminders = useReminderState();
   const { user } = useUser();
   const { signOut } = useClerk();
   const { isGuest, leave: leaveGuest } = useGuest();
@@ -274,24 +282,6 @@ export default function SettingsScreen() {
         }
       />
 
-      <Card style={styles.langCard}>
-        <View style={[styles.langHead, row]}>
-          <View style={[styles.menuIcon, { backgroundColor: colors.primarySoft }]}>
-            <Ionicons name='globe-outline' size={20} color={colors.primary} />
-          </View>
-          <Text style={[typography.heading, { flex: 1 }]}>{ta('set.language')}</Text>
-        </View>
-        <View style={styles.seg}>
-          {(['ar', 'en'] as const).map((l) => (
-            <Pressable key={l} onPress={() => setLang(l)} accessibilityRole='button' accessibilityState={{ selected: lang === l }} style={[styles.segItem, lang === l && styles.segOn]}>
-              <Text style={[styles.segText, lang === l && styles.segTextOn]}>{l === 'ar' ? 'العربية' : 'English'}</Text>
-            </Pressable>
-          ))}
-        </View>
-      </Card>
-
-      <ReminderToggle />
-
       <Card style={styles.menu}>
         <MenuRow
           icon='person-outline'
@@ -299,6 +289,30 @@ export default function SettingsScreen() {
           fg={colors.lavenderText}
           label={hasProfile ? ta('set.profileGoals') : ta('set.setup')}
           onPress={() => router.push('/profile')}
+        />
+        <MenuRow
+          icon='globe-outline'
+          tint={colors.primarySoft}
+          fg={colors.primary}
+          label={ta('set.language')}
+          sub={ta('set.selected', { v: languageInfo(lang).nativeName })}
+          onPress={() => router.push('/language')}
+        />
+        <MenuRow
+          icon='resize-outline'
+          tint={colors.waterSoft}
+          fg={colors.waterText}
+          label={ta('units.title')}
+          sub={ta('set.selected', { v: ta(system === 'imperial' ? 'units.imperial' : 'units.metric') })}
+          onPress={() => router.push('/units')}
+        />
+        <MenuRow
+          icon='notifications-outline'
+          tint={colors.accentSoft}
+          fg={colors.accentText}
+          label={ta('set.remindersTitle')}
+          sub={reminders.loaded ? (reminders.enabled ? formatReminderList(reminders.times, lang) : ta('rem.off')) : undefined}
+          onPress={() => router.push('/reminders')}
         />
         <MenuRow icon='scale-outline' tint={colors.waterSoft} fg={colors.waterText} label={ta('set.weightTracking')} onPress={() => router.push('/weight')} />
         <MenuRow icon='body-outline' tint={colors.mintSoft} fg={colors.mintText} label={ta('set.bodyTracking')} onPress={() => router.push('/body')} />
@@ -329,17 +343,11 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', gap: spacing.md },
   col: { flex: 1 },
   line: { alignItems: 'center', gap: spacing.md },
-  seg: { flexDirection: 'row', backgroundColor: colors.background, borderRadius: radius.pill, padding: 4 },
-  segItem: { flex: 1, alignItems: 'center', paddingVertical: 10, paddingHorizontal: spacing.md, borderRadius: radius.pill },
-  segOn: { backgroundColor: colors.primary },
-  segText: { fontSize: 14, lineHeight: 20, fontWeight: '800', color: colors.textSecondary },
-  segTextOn: { color: colors.onPrimary },
-  langCard: { flexDirection: 'column', gap: spacing.md },
-  langHead: { alignItems: 'center', gap: spacing.md },
   avatar: { width: 56, height: 56, borderRadius: 28, backgroundColor: colors.primarySoft, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
   menu: { paddingVertical: spacing.xs, paddingHorizontal: spacing.lg },
   menuRow: { alignItems: 'center', gap: spacing.md, paddingVertical: spacing.md },
   menuDivider: { borderBottomWidth: 1, borderBottomColor: colors.border },
+  menuText: { flex: 1, minWidth: 0 },
   menuIcon: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
   menuValue: { fontSize: 14, lineHeight: 20, fontWeight: '700', color: colors.textSecondary },
 });

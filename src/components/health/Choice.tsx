@@ -42,7 +42,13 @@ export default function Choice<T extends string>({ options, value, onChange, lay
               ]}
             >
               {layout === 'tiles' && o.icon && <Ionicons name={o.icon} size={22} color={selected ? colors.primary : colors.text} />}
-              <Text style={[typography.body, styles.label, selected && styles.labelSelected, layout === 'stack' ? text : styles.center, layout === 'pills' && styles.pillLabel, layout === 'pills' && selected && { color: colors.onPrimary }]}>{o.label}</Text>
+              <Text
+                // Tiles are narrow: a long word (German "Abnehmen") would otherwise be cut in the middle. One word per line, shrunk to fit.
+                {...(layout === 'tiles' ? { numberOfLines: o.label.trim().split(/\s+/).length, adjustsFontSizeToFit: true, minimumFontScale: 0.7 } : {})}
+                style={[typography.body, styles.label, selected && styles.labelSelected, layout === 'stack' ? text : styles.center, layout === 'pills' && styles.pillLabel, layout === 'pills' && selected && { color: colors.onPrimary }]}
+              >
+                {layout === 'tiles' ? o.label.trim().split(/\s+/).join('\n') : o.label}
+              </Text>
               {o.sub && (layout === 'stack' || layout === 'tiles') && <Text style={[typography.caption, layout === 'stack' ? text : styles.center, selected && { color: colors.primary }]}>{o.sub}</Text>}
             </Pressable>
           );

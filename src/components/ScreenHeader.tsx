@@ -19,13 +19,13 @@ type Props = {
   rtl?: boolean;
 };
 
-export default function ScreenHeader({ title, subtitle, right, onBack, backLabel = 'Back', subtitleBelow, rtl: rtlProp }: Props) {
+export default function ScreenHeader({ title, subtitle, right, onBack, backLabel, subtitleBelow, rtl: rtlProp }: Props) {
   const lang = useScanLang();
   const rtl = rtlProp ?? lang.rtl;
   return (
     <View style={[styles.row, rtl && { flexDirection: 'row-reverse' }]}>
       {onBack && (
-        <PressableScale onPress={onBack} accessibilityRole='button' accessibilityLabel={backLabel} hitSlop={8} to={0.9} style={styles.back}>
+        <PressableScale onPress={onBack} accessibilityRole='button' accessibilityLabel={backLabel ?? lang.th('common.back')} hitSlop={8} to={0.9} style={styles.back}>
           <Ionicons name={rtl ? 'arrow-forward' : 'arrow-back'} size={20} color={colors.primary} />
         </PressableScale>
       )}

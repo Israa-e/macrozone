@@ -4,7 +4,7 @@ import { StyleSheet, View } from 'react-native';
 import Text from '@/components/Text';
 import { BREATHING_LABEL, Guide, L, guideById } from '@/body/guide';
 import BodyIllustration from '@/components/body/BodyIllustration';
-import { LangChip, goBack } from '@/components/body/shared';
+import { goBack } from '@/components/body/shared';
 import Button from '@/components/Button';
 import Card from '@/components/Card';
 import EmptyState from '@/components/EmptyState';
@@ -16,7 +16,7 @@ import { measureName } from '@/i18n/body';
 import { colors, spacing, typography } from '@/styles/global';
 
 function List({ title, items, icon, color, numbered }: { title: string; items: L[]; icon?: keyof typeof Ionicons.glyphMap; color?: string; numbered?: boolean }) {
-  const { lang, row, text } = useScanLang();
+  const { tg, row, text } = useScanLang();
   return (
     <Card style={styles.card}>
       <Text style={[typography.heading, text]}>{title}</Text>
@@ -27,7 +27,7 @@ function List({ title, items, icon, color, numbered }: { title: string; items: L
           ) : (
             <Ionicons name={icon ?? 'ellipse'} size={18} color={color ?? colors.sage} style={{ marginTop: 2 }} />
           )}
-          <Text style={[typography.body, styles.flex, text]}>{it[lang]}</Text>
+          <Text style={[typography.body, styles.flex, text]}>{tg(it)}</Text>
         </View>
       ))}
     </Card>
@@ -36,7 +36,7 @@ function List({ title, items, icon, color, numbered }: { title: string; items: L
 
 function Body() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { lang, tb, rtl, text } = useScanLang();
+  const { lang, tb, tg, rtl, text } = useScanLang();
   const { profile } = useBody();
   const guide: Guide | undefined = guideById(String(id));
 
@@ -50,25 +50,25 @@ function Body() {
   const names = guide.keys.map((k) => measureName(lang, k)).join(' · ');
   return (
     <Screen>
-      <ScreenHeader title={guide.name[lang]} subtitle={tb('guide.title')} rtl={rtl} onBack={goBack} backLabel={tb('back')} right={<LangChip />} />
+      <ScreenHeader title={tg(guide.name)} subtitle={tb('guide.title')} rtl={rtl} onBack={goBack} backLabel={tb('back')} />
       {names ? <Text style={[typography.caption, text]}>{tb('guide.sides', { names })}</Text> : null}
       <BodyIllustration guide={guide} defaultModel={profile?.sex === 'male' ? 'male' : 'female'} />
       <Card style={styles.card}>
         <Text style={[typography.heading, text]}>{tb('guide.breathing')}</Text>
-        <Text style={[typography.body, text, { fontWeight: '700', color: colors.primary }]}>{BREATHING_LABEL[guide.breathing][lang]}</Text>
-        <Text style={[typography.body, text]}>{guide.breathingNote[lang]}</Text>
+        <Text style={[typography.body, text, { fontWeight: '700', color: colors.primary }]}>{tg(BREATHING_LABEL[guide.breathing])}</Text>
+        <Text style={[typography.body, text]}>{tg(guide.breathingNote)}</Text>
       </Card>
       <List title={tb('guide.posture')} items={guide.posture} icon='person-outline' />
       <List title={tb('guide.steps')} items={guide.steps} numbered />
       <Card style={styles.card}>
         <Text style={[typography.heading, text]}>{tb('guide.placement')}</Text>
-        <Text style={[typography.body, text]}>{guide.placement[lang]}</Text>
+        <Text style={[typography.body, text]}>{tg(guide.placement)}</Text>
       </Card>
       <List title={tb('guide.mistakes')} items={guide.mistakes} icon='close-circle' color={colors.alert} />
-      {guide.extra?.map((x, i) => <List key={i} title={x.title[lang]} items={x.items} icon='information-circle-outline' />)}
+      {guide.extra?.map((x, i) => <List key={i} title={tg(x.title)} items={x.items} icon='information-circle-outline' />)}
       <Card style={styles.card}>
         <Text style={[typography.heading, text]}>{tb('guide.tip')}</Text>
-        <Text style={[typography.body, text]}>{guide.tip[lang]}</Text>
+        <Text style={[typography.body, text]}>{tg(guide.tip)}</Text>
       </Card>
       {guide.keys.length > 0 && <Button title={tb('guide.measureNow')} icon='create-outline' onPress={() => router.push({ pathname: '/body/session', params: { focus: guide.keys[0] } })} />}
       {guide.id === 'height' && <Button title={tb('body.profileHint')} variant='secondary' icon='person-outline' onPress={() => router.push('/profile')} />}

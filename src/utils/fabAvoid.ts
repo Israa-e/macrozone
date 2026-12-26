@@ -18,9 +18,13 @@ let covered = false;
 const zones = new Map<string, Rect>();
 const listeners = new Set<() => void>();
 const scrollTicks = new Set<() => void>();
+let scrolling = false;
+let scrollTimer: ReturnType<typeof setTimeout> | null = null;
+/** How long after the last scroll event the list counts as at rest again. */
+export const SCROLL_REST_MS = 200;
 
 function recompute() {
-  const next = fab !== null && [...zones.values()].some((z) => rectsOverlap(fab as Rect, z, 4));
+  const next = fab !== null && (scrolling || [...zones.values()].some((z) => rectsOverlap(fab as Rect, z, 4)));
   if (next === covered) return;
   covered = next;
   listeners.forEach((fn) => fn());
@@ -42,6 +46,18 @@ export function setAvoidZone(id: string, rect: Rect | null) {
 /** Screens call this from their scroll handler; zones re-measure themselves on it. */
 export function notifyScroll() {
   scrollTicks.forEach((fn) => fn());
+  // While the list moves, rows (their delete buttons, their totals) pass under the floating button, which would block touches
+  // and hide text. It steps aside while scrolling and comes back once the list is still.
+  if (!scrolling) {
+    scrolling = true;
+    recompute();
+  }
+  if (scrollTimer) clearTimeout(scrollTimer);
+  scrollTimer = setTimeout(() => {
+    scrolling = false;
+    scrollTimer = null;
+    recompute();
+  }, SCROLL_REST_MS);
 }
 
 export function onScrollTick(fn: () => void): () => void {
@@ -64,6 +80,9 @@ export function resetFabAvoid() {
   fab = null;
   zones.clear();
   scrollTicks.clear();
+  scrolling = false;
+  if (scrollTimer) clearTimeout(scrollTimer);
+  scrollTimer = null;
   recompute();
 }
 

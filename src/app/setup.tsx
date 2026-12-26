@@ -11,23 +11,10 @@ import PressableScale from '@/components/PressableScale';
 import { useScanLang } from '@/components/scan/ScanLang';
 import Text from '@/components/Text';
 import { ACTIVITIES, Activity, GOAL_TYPES, GoalType, LIMITS, SEXES, Sex, planCalories, suggestMacros } from '@/health/calc';
-import {
-  HeightMode,
-  cmToFtIn,
-  ftInToCm,
-  heightLimitsFtIn,
-  kgToLb,
-  lbToKg,
-  parseDecimal,
-  parseWhole,
-  readHeight,
-  readWeight,
-  trimNumber,
-  weightLimitsLb,
-} from '@/health/entry';
+import { HeightMode, heightLimitsFtIn, parseWhole, readHeight, readWeight, weightLimitsLb } from '@/health/entry';
 import { useSetup } from '@/hooks/useSetup';
-import { useUnits } from '@/hooks/useUnits';
-import { WeightUnit } from '@/body/units';
+import { useMeasure } from '@/hooks/useMeasure';
+import { fromKg } from '@/body/units';
 import { saveProfileInput } from '@/storage/health';
 import { fontFamilyFor } from '@/styles/fonts';
 import { art, colors, radius, shadow, spacing, typography } from '@/styles/global';
@@ -45,9 +32,9 @@ const MACRO_TINT = {
 
 /** First-time questions shown once after signing in (or choosing guest): a few steps, then the daily plan. */
 export default function SetupScreen() {
-  const { ta, th, lang, rtl, setLang, row, text } = useScanLang();
+  const { ta, th, rtl, row, text, int, fixed, unit } = useScanLang();
   const { finish } = useSetup();
-  const units = useUnits();
+  const m = useMeasure();
   const insets = useSafeAreaInsets();
   const keyboard = useKeyboardHeight();
 
@@ -61,18 +48,17 @@ export default function SetupScreen() {
   const [activity, setActivity] = useState<Activity>('light');
   const [goal, setGoal] = useState<GoalType>('maintain');
   const [targetText, setTargetText] = useState('');
-  const [flash, setFlash] = useState({ height: 0, weight: 0 });
   const [saving, setSaving] = useState(false);
   const [saveFailed, setSaveFailed] = useState(false);
   const submitting = useRef(false);
 
-  // Height mode follows the saved length unit (inches = ft + in), so the choice is remembered for the whole app.
-  const mode: HeightMode = units.length === 'in' ? 'ftin' : 'cm';
-  const wUnit = units.weight;
+  // The one measurement system chosen in Settings decides how height and weight are typed (imperial = ft + in and lb).
+  const mode: HeightMode = m.length === 'in' ? 'ftin' : 'cm';
+  const wUnit = m.weight;
 
   // ---- what was typed, read in centimetres and kilograms
   const ageN = parseWhole(age);
-  const ageError = age.trim() === '' ? null : Number.isNaN(ageN) ? th('err.required') : ageN < LIMITS.age.min ? th('err.underage') : ageN > LIMITS.age.max ? th('err.age', { min: LIMITS.age.min, max: LIMITS.age.max }) : null;
+  const ageError = age.trim() === '' ? null : Number.isNaN(ageN) ? th('err.required') : ageN < LIMITS.age.min ? th('err.underage') : ageN > LIMITS.age.max ? th('err.age', { min: int(LIMITS.age.min), max: int(LIMITS.age.max) }) : null;
   const ageOk = !Number.isNaN(ageN) && ageN >= LIMITS.age.min && ageN <= LIMITS.age.max;
 
   const height = readHeight(mode, cmText, ftText, inText);
@@ -83,26 +69,17 @@ export default function SetupScreen() {
   const heightOk = 'cm' in height;
   const weightOk = 'kg' in weight;
   const cm = 'cm' in height ? Math.round(height.cm * 10) / 10 : NaN;
-  const kg = 'kg' in weight ? Math.round(weight.kg * 10) / 10 : NaN;
+  const kg = 'kg' in weight ? Math.round(weight.kg * 100) / 100 : NaN; // two decimals, so a weight typed in lb is not nudged
 
   const ftinLimits = heightLimitsFtIn();
   const lbLimits = weightLimitsLb();
-  const heightRange = `${LRM}${LIMITS.heightCm.min}–${LIMITS.heightCm.max} ${ta('setup.cm')} (${ftinLimits.min.ft} ${ta('setup.ft')} ${ftinLimits.min.inch} ${ta('setup.in')} – ${ftinLimits.max.ft} ${ta('setup.ft')} ${ftinLimits.max.inch} ${ta('setup.in')})`;
-  const weightRange = `${LRM}${LIMITS.weightKg.min}–${LIMITS.weightKg.max} ${ta('setup.kg')} (${lbLimits.min}–${lbLimits.max} ${ta('setup.lb')})`;
+  const heightRange =
+    mode === 'cm'
+      ? `${LRM}${int(LIMITS.heightCm.min)}–${int(LIMITS.heightCm.max)} ${unit('cm')}`
+      : `${LRM}${ftinLimits.min.ft} ${unit('ft')} ${ftinLimits.min.inch} ${unit('in')} – ${ftinLimits.max.ft} ${unit('ft')} ${ftinLimits.max.inch} ${unit('in')}`;
+  const weightRange = wUnit === 'kg' ? `${LRM}${int(LIMITS.weightKg.min)}–${int(LIMITS.weightKg.max)} ${unit('kg')}` : `${LRM}${int(lbLimits.min)}–${int(lbLimits.max)} ${unit('lb')}`;
   const heightError = heightErrorKey === 'inches' ? `${ta('setup.errInches')} ${ta('setup.errHeight', { range: heightRange })}` : heightErrorKey ? ta('setup.errHeight', { range: heightRange }) : null;
   const weightError = weightErrorKey ? ta('setup.errWeight', { range: weightRange }) : null;
-
-  const heightHint = heightOk
-    ? mode === 'cm'
-      ? (() => {
-          const f = cmToFtIn(height.cm);
-          return `${LRM}= ${f.ft} ${ta('setup.ft')} ${f.inch} ${ta('setup.in')}`;
-        })()
-      : `${LRM}= ${Math.round(height.cm)} ${ta('setup.cm')}`
-    : ta('setup.convertHint', { unit: mode === 'cm' ? ta('setup.ftin') : ta('setup.cm') });
-  const weightHint = weightOk
-    ? `${LRM}= ${wUnit === 'kg' ? kgToLb(weight.kg).toFixed(1) : weight.kg.toFixed(1)} ${wUnit === 'kg' ? ta('setup.lb') : ta('setup.kg')}`
-    : ta('setup.convertHint', { unit: wUnit === 'kg' ? ta('setup.lb') : ta('setup.kg') });
 
   // ---- target weight (optional, same weight unit)
   const targetTyped = targetText.trim() !== '';
@@ -111,46 +88,13 @@ export default function SetupScreen() {
   if (target && 'error' in target) targetError = ta('setup.errWeight', { range: weightRange });
   else if (target && weightOk && goal === 'lose' && target.kg >= weight.kg) targetError = th('err.targetLose');
   else if (target && weightOk && goal === 'gain' && target.kg <= weight.kg) targetError = th('err.targetGain');
-  const targetHint = target && 'kg' in target && !targetError ? `${LRM}= ${wUnit === 'kg' ? kgToLb(target.kg).toFixed(1) : target.kg.toFixed(1)} ${wUnit === 'kg' ? ta('setup.lb') : ta('setup.kg')}` : ta('setup.targetHint');
+  const targetHint = ta('setup.targetHint');
 
   const bodyReady = sex !== null && ageOk && heightOk && weightOk;
   const plan = bodyReady ? planCalories({ sex: sex as Sex, age: ageN, heightCm: cm, weightKg: kg }, activity, goal) : null;
   const macros = plan ? suggestMacros(plan.target, goal) : null;
 
   const canNext = [true, sex !== null, ageOk, heightOk && weightOk, true, !targetError, !!plan][step];
-
-  // ---- unit switches: convert what was already typed, so nothing has to be typed twice
-  const switchHeight = (to: HeightMode) => {
-    if (to === mode) return;
-    if (to === 'ftin') {
-      const n = parseDecimal(cmText);
-      if (!Number.isNaN(n) && n > 0) {
-        const f = cmToFtIn(n);
-        setFtText(String(f.ft));
-        setInText(String(f.inch));
-        setFlash((x) => ({ ...x, height: x.height + 1 }));
-      }
-    } else if (ftText.trim() !== '' || inText.trim() !== '') {
-      const ft = parseWhole(ftText);
-      const inch = parseDecimal(inText);
-      if (!Number.isNaN(ft)) {
-        setCmText(String(Math.round(ftInToCm(ft, Number.isNaN(inch) ? 0 : inch))));
-        setFlash((x) => ({ ...x, height: x.height + 1 }));
-      }
-    }
-    units.setLength(to === 'ftin' ? 'in' : 'cm');
-  };
-  const switchWeight = (to: WeightUnit) => {
-    if (to === wUnit) return;
-    const convert = (t: string) => {
-      const n = parseDecimal(t);
-      return Number.isNaN(n) ? t : trimNumber(to === 'lb' ? kgToLb(n) : lbToKg(n));
-    };
-    setWeightText(convert(weightText));
-    setTargetText(convert(targetText));
-    setFlash((x) => ({ ...x, weight: x.weight + 1 }));
-    units.setWeight(to);
-  };
 
   const goBack = () => {
     Keyboard.dismiss();
@@ -183,7 +127,7 @@ export default function SetupScreen() {
       goal,
       calorieMode: 'auto',
       macroMode: 'auto',
-      ...(target && 'kg' in target && !targetError && { targetWeightKg: Math.round(target.kg * 10) / 10 }),
+      ...(target && 'kg' in target && !targetError && { targetWeightKg: Math.round(target.kg * 100) / 100 }),
     });
     submitting.current = false;
     setSaving(false);
@@ -227,7 +171,7 @@ export default function SetupScreen() {
     if (g === 'maintain') return th('goal.steady');
     if (!bodyReady) return undefined;
     const alt = planCalories({ sex: sex as Sex, age: ageN, heightCm: cm, weightKg: kg }, activity, g);
-    return alt.status === 'not_recommended' ? undefined : th('goal.perWeek', { n: `${LRM}${g === 'gain' ? '+' : '-'}${Math.abs(alt.weeklyKg).toFixed(1)}` });
+    return alt.status === 'not_recommended' ? undefined : th('goal.perWeek', { n: `${LRM}${g === 'gain' ? '+' : '-'}${fixed(Math.abs(fromKg(alt.weeklyKg, m.weight)), 1)}`, unit: m.weightLabel });
   };
 
   const typing = keyboard > 0;
@@ -247,9 +191,6 @@ export default function SetupScreen() {
           <View style={styles.pill}>
             <Text style={styles.pillText}>{step === LAST ? ta('setup.plan') : ta('setup.step', { n: step + 1, total: STEPS })}</Text>
           </View>
-          <Pressable accessibilityRole='button' onPress={() => setLang(lang === 'ar' ? 'en' : 'ar')} hitSlop={8} style={styles.lang}>
-            <Text style={styles.langText}>{ta('common.lang')}</Text>
-          </Pressable>
         </View>
 
         <ProgressBar step={Math.min(step + 1, STEPS)} label={ta('setup.step', { n: Math.min(step + 1, STEPS), total: STEPS })} rtl={rtl} />
@@ -302,48 +243,26 @@ export default function SetupScreen() {
               {step === 3 && (
                 <>
                   <Card error={!!heightError}>
-                    <View style={[styles.cardHead, row]}>
-                      <Text style={[styles.cardTitle, text]}>{ta('setup.height')}</Text>
-                      <UnitSwitch
-                        label={ta('setup.heightUnit')}
-                        value={mode}
-                        onChange={switchHeight}
-                        options={[
-                          { value: 'cm', label: ta('setup.cm') },
-                          { value: 'ftin', label: ta('setup.ftin') },
-                        ]}
-                      />
-                    </View>
+                    <Text style={[styles.cardTitle, text]}>{ta('setup.height')}</Text>
                     {mode === 'cm' ? (
-                      <NumberBox value={cmText} onChangeText={setCmText} suffix={ta('setup.cm')} label={ta('setup.height')} error={!!heightError} placeholder={`${LIMITS.heightCm.min} – ${LIMITS.heightCm.max}`} maxLength={6} keyboard='decimal-pad' flash={flash.height} />
+                      <NumberBox value={cmText} onChangeText={setCmText} suffix={unit('cm')} label={ta('setup.height')} error={!!heightError} placeholder={`${int(LIMITS.heightCm.min)} – ${int(LIMITS.heightCm.max)}`} maxLength={6} keyboard='decimal-pad' />
                     ) : (
                       <View style={[styles.two, row]}>
                         <View style={styles.flex}>
-                          <NumberBox value={ftText} onChangeText={setFtText} suffix={ta('setup.ft')} label={ta('setup.ft')} error={!!heightError && heightErrorKey !== 'inches'} placeholder='5' maxLength={1} keyboard='number-pad' flash={flash.height} />
+                          <NumberBox value={ftText} onChangeText={setFtText} suffix={unit('ft')} label={unit('ft')} error={!!heightError && heightErrorKey !== 'inches'} placeholder='5' maxLength={1} keyboard='number-pad' />
                         </View>
                         <View style={styles.flex}>
-                          <NumberBox value={inText} onChangeText={setInText} suffix={ta('setup.in')} label={ta('setup.in')} error={heightErrorKey === 'inches'} placeholder='7' maxLength={4} keyboard='decimal-pad' flash={flash.height} />
+                          <NumberBox value={inText} onChangeText={setInText} suffix={unit('in')} label={unit('in')} error={heightErrorKey === 'inches'} placeholder='7' maxLength={4} keyboard='decimal-pad' />
                         </View>
                       </View>
                     )}
-                    {heightError ? <ErrorBox message={heightError} /> : <Text style={[styles.hint, text]}>{heightHint}</Text>}
+                    {!!heightError && <ErrorBox message={heightError} />}
                   </Card>
 
                   <Card error={!!weightError}>
-                    <View style={[styles.cardHead, row]}>
-                      <Text style={[styles.cardTitle, text]}>{ta('setup.weight')}</Text>
-                      <UnitSwitch
-                        label={ta('setup.weightUnit')}
-                        value={wUnit}
-                        onChange={switchWeight}
-                        options={[
-                          { value: 'kg', label: ta('setup.kg') },
-                          { value: 'lb', label: ta('setup.lb') },
-                        ]}
-                      />
-                    </View>
-                    <NumberBox value={weightText} onChangeText={setWeightText} suffix={wUnit === 'kg' ? ta('setup.kg') : ta('setup.lb')} label={ta('setup.weight')} error={!!weightError} placeholder={wUnit === 'kg' ? `${LIMITS.weightKg.min} – ${LIMITS.weightKg.max}` : `${lbLimits.min} – ${lbLimits.max}`} maxLength={6} keyboard='decimal-pad' flash={flash.weight} onSubmit={next} />
-                    {weightError ? <ErrorBox message={weightError} /> : <Text style={[styles.hint, text]}>{weightHint}</Text>}
+                    <Text style={[styles.cardTitle, text]}>{ta('setup.weight')}</Text>
+                    <NumberBox value={weightText} onChangeText={setWeightText} suffix={m.weightLabel} label={ta('setup.weight')} error={!!weightError} placeholder={wUnit === 'kg' ? `${int(LIMITS.weightKg.min)} – ${int(LIMITS.weightKg.max)}` : `${int(lbLimits.min)} – ${int(lbLimits.max)}`} maxLength={6} keyboard='decimal-pad' onSubmit={next} />
+                    {!!weightError && <ErrorBox message={weightError} />}
                   </Card>
                 </>
               )}
@@ -381,7 +300,7 @@ export default function SetupScreen() {
                           </View>
                         </View>
                       </View>
-                      <NumberBox value={targetText} onChangeText={setTargetText} suffix={wUnit === 'kg' ? ta('setup.kg') : ta('setup.lb')} label={ta('setup.target')} error={!!targetError} placeholder={weightOk ? trimNumber(wUnit === 'kg' ? kg : kgToLb(kg)) : ''} maxLength={6} keyboard='decimal-pad' flash={flash.weight} onSubmit={next} />
+                      <NumberBox value={targetText} onChangeText={setTargetText} suffix={m.weightLabel} label={ta('setup.target')} error={!!targetError} placeholder={weightOk ? m.wtTrim(kg) : ''} maxLength={6} keyboard='decimal-pad' onSubmit={next} />
                       {targetError ? <ErrorBox message={targetError} /> : <Text style={[styles.hint, text]}>{targetHint}</Text>}
                       <Pressable accessibilityRole='button' onPress={skipTarget} hitSlop={8} style={styles.skip}>
                         <Text style={styles.skipText}>{ta('setup.skipTarget')}</Text>
@@ -397,14 +316,14 @@ export default function SetupScreen() {
                     <GradientBg from={colors.primaryDark} to={colors.primary} bubbles={[[92, 6, 28, art.teal, 0.22], [6, 104, 24, art.yellow, 0.12]]} />
                     <Text style={[styles.heroLabel, text]}>{th('profile.dailyTarget')}</Text>
                     <Text style={styles.heroValue} numberOfLines={1} adjustsFontSizeToFit>
-                      {plan.target.toLocaleString('en-US')} {th('common.kcal')}
+                      {int(plan.target)} {th('common.kcal')}
                     </Text>
-                    {goal !== 'maintain' && plan.status !== 'not_recommended' && <Text style={[styles.heroNote, text]}>{th('calc.rate', { n: Math.abs(plan.weeklyKg).toFixed(2) })}</Text>}
+                    {goal !== 'maintain' && plan.status !== 'not_recommended' && <Text style={[styles.heroNote, text]}>{th('calc.rate', { n: fixed(Math.abs(fromKg(plan.weeklyKg, m.weight)), 2), unit: m.weightLabel })}</Text>}
                   </View>
                   <View style={[styles.three, row]}>
                     {(['protein', 'carbs', 'fat'] as const).map((k) => (
                       <View key={k} style={[styles.macro, { backgroundColor: MACRO_TINT[k].bg }]}>
-                        <Text style={[styles.macroValue, { color: MACRO_TINT[k].fg }]}>{`${macros[k]} ${ta('common.g')}`}</Text>
+                        <Text style={[styles.macroValue, { color: MACRO_TINT[k].fg }]}>{`${int(macros[k])} ${ta('common.g')}`}</Text>
                         <Text style={[typography.caption, { color: MACRO_TINT[k].fg, fontWeight: '700' }]}>{th(`targets.${k}` as 'targets.protein')}</Text>
                       </View>
                     ))}
@@ -412,11 +331,11 @@ export default function SetupScreen() {
                   <Card>
                     <View style={[styles.stat, row]}>
                       <Text style={[typography.body, styles.flex, text]}>{th('calc.bmr')}</Text>
-                      <Text style={styles.statValue}>{th('calc.perDay', { n: plan.bmr.toLocaleString('en-US') })}</Text>
+                      <Text style={styles.statValue}>{th('calc.perDay', { n: int(plan.bmr) })}</Text>
                     </View>
                     <View style={[styles.stat, row]}>
                       <Text style={[typography.body, styles.flex, text]}>{th('calc.maintenance')}</Text>
-                      <Text style={styles.statValue}>{th('calc.perDay', { n: plan.maintenance.toLocaleString('en-US') })}</Text>
+                      <Text style={styles.statValue}>{th('calc.perDay', { n: int(plan.maintenance) })}</Text>
                     </View>
                     {plan.reason && <Text style={[typography.caption, text]}>{th(`plan.${plan.reason}` as 'plan.floor_applied')}</Text>}
                     <Text style={[typography.caption, text]}>{ta('setup.disclaimer')}</Text>
@@ -570,30 +489,6 @@ function NumberBox({
 }
 
 /** Segmented pill for choosing a unit. The whole control is 44 high so it is easy to tap. */
-function UnitSwitch<T extends string>({ options, value, onChange, label }: { options: { value: T; label: string }[]; value: T; onChange: (v: T) => void; label: string }) {
-  const { row } = useScanLang();
-  return (
-    <View style={[styles.switch, row]} accessibilityRole='radiogroup' accessibilityLabel={label}>
-      {options.map((o) => {
-        const on = o.value === value;
-        return (
-          <Pressable
-            key={o.value}
-            accessibilityRole='radio'
-            accessibilityState={{ selected: on }}
-            accessibilityLabel={o.label}
-            onPress={() => onChange(o.value)}
-            hitSlop={{ top: 4, bottom: 4 }}
-            style={[styles.switchItem, on && styles.switchItemOn]}
-          >
-            <Text style={[styles.switchText, on && { color: colors.onPrimary }]}>{o.label}</Text>
-          </Pressable>
-        );
-      })}
-    </View>
-  );
-}
-
 function RoundButton({ icon, label, onPress }: { icon: 'add' | 'remove'; label: string; onPress: () => void }) {
   return (
     <PressableScale accessibilityRole='button' accessibilityLabel={label} onPress={onPress} style={styles.round}>
@@ -609,8 +504,6 @@ const styles = StyleSheet.create({
   circle: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surface },
   pill: { paddingHorizontal: 12, paddingVertical: 4, borderRadius: radius.pill, backgroundColor: colors.primarySoft },
   pillText: { color: colors.primary, fontSize: 12, lineHeight: 18, fontWeight: '700', fontVariant: ['tabular-nums'] },
-  lang: { minWidth: 44, height: 40, paddingHorizontal: 14, borderRadius: radius.pill, backgroundColor: colors.primarySoft, alignItems: 'center', justifyContent: 'center' },
-  langText: { color: colors.primary, fontSize: 13, lineHeight: 20, fontWeight: '700' },
   track: { height: 8, marginHorizontal: spacing.xl, borderRadius: 4, backgroundColor: colors.border, overflow: 'hidden' },
   fill: { height: '100%', borderRadius: 4, backgroundColor: colors.primary },
   scroll: { flexGrow: 1, paddingHorizontal: spacing.xl, paddingTop: spacing.lg, paddingBottom: spacing.lg, gap: spacing.lg },
@@ -635,10 +528,6 @@ const styles = StyleSheet.create({
   glow: { backgroundColor: colors.accentSoft },
   boxInput: { flex: 1, minWidth: 0, fontSize: 22, lineHeight: 30, color: colors.text, paddingVertical: spacing.sm, fontVariant: ['tabular-nums'] },
   boxSuffix: { fontSize: 14, lineHeight: 20, fontWeight: '700', color: colors.textSecondary },
-  switch: { alignItems: 'center', padding: 4, borderRadius: radius.pill, backgroundColor: colors.primarySoft, minHeight: 44 },
-  switchItem: { minHeight: 36, minWidth: 48, paddingHorizontal: 14, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
-  switchItemOn: { backgroundColor: colors.primary },
-  switchText: { fontSize: 13, lineHeight: 18, fontWeight: '700', color: colors.primary },
   optional: { paddingHorizontal: 10, paddingVertical: 2, borderRadius: radius.pill, backgroundColor: colors.border },
   optionalText: { fontSize: 11, lineHeight: 16, fontWeight: '700', color: colors.textSecondary },
   skip: { alignSelf: 'center', paddingVertical: spacing.xs, paddingHorizontal: spacing.md },

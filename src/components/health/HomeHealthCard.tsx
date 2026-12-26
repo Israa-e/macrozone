@@ -9,18 +9,19 @@ import ProgressBar from '@/components/ProgressBar';
 import { ProgressScene, ScaleScene } from '@/components/art/Scenes';
 import { useScanLang } from '@/components/scan/ScanLang';
 import { Resolved } from '@/health/profile';
-import { currentAndPrevious, goalProgress, WeightEntry } from '@/health/weight';
-import { formatDelta, translateHealth as th } from '@/i18n/health';
+import { currentAndPrevious, goalProgress, MAINTAIN_BAND_KG, WeightEntry } from '@/health/weight';
+import { useMeasure } from '@/hooks/useMeasure';
+import { translateHealth as th } from '@/i18n/health';
 import { HealthSnapshot } from '@/storage/health';
 import { colors, radius, spacing, typography } from '@/styles/global';
 
 type Props = { snap: HealthSnapshot; resolved: Resolved | null };
 
-const kg = (n: number) => (Math.round(n * 10) / 10).toFixed(1);
-
 /** Home summary of the profile: current weight, change, goal progress and where the calorie target comes from. */
 export default function HomeHealthCard({ snap, resolved }: Props) {
-  const { ta, lang, row, text, rtl } = useScanLang();
+  const { ta, lang, row, text, rtl, int } = useScanLang();
+  const m = useMeasure();
+  const unit = m.weightLabel;
 
   if (snap.profile.status !== 'ok') {
     return (
@@ -53,11 +54,11 @@ export default function HomeHealthCard({ snap, resolved }: Props) {
           <View style={styles.flex}>
             <Text style={[typography.label, text]}>{ta('weight.current')}</Text>
             <View style={[styles.bigRow, row]}>
-              <Text style={styles.big}>{current ? kg(current.kg) : '—'}</Text>
-              {current && <Text style={typography.caption}>{th(lang, 'common.kg')}</Text>}
+              <Text style={styles.big}>{current ? m.wt(current.kg) : '—'}</Text>
+              {current && <Text style={typography.caption}>{unit}</Text>}
               {delta !== null && delta !== 0 && (
                 <View style={[styles.pill, delta < 0 ? styles.pillDown : styles.pillUp]}>
-                  <Text style={[styles.pillText, { color: delta < 0 ? colors.mintText : colors.accentText }]}>{formatDelta(delta)}</Text>
+                  <Text style={[styles.pillText, { color: delta < 0 ? colors.mintText : colors.accentText }]}>{m.wtDelta(delta)}</Text>
                 </View>
               )}
             </View>
@@ -69,17 +70,17 @@ export default function HomeHealthCard({ snap, resolved }: Props) {
           <View style={{ gap: spacing.xs }}>
             <ProgressBar value={progress.pct * 100} goal={100} color={colors.mint} height={10} />
             <Text style={[typography.caption, text]}>
-              {progress.reached ? th(lang, 'progress.reached') : th(lang, 'progress.toGo', { n: kg(progress.remainingKg) })} · {th(lang, 'progress.target', { b: kg(profile.targetWeightKg as number) })}
+              {progress.reached ? th(lang, 'progress.reached') : th(lang, 'progress.toGo', { n: m.wt(progress.remainingKg), unit })} · {th(lang, 'progress.target', { b: m.wt(profile.targetWeightKg as number), unit })}
             </Text>
           </View>
         )}
-        {progress?.kind === 'hold' && <Text style={[typography.caption, text]}>{progress.withinBand ? th(lang, 'progress.holdOk') : th(lang, 'progress.holdOff', { n: kg(Math.abs(progress.deltaKg)) })}</Text>}
-        {progress?.kind === 'change' && <Text style={[typography.caption, text]}>{th(lang, 'progress.change', { n: formatDelta(progress.deltaKg) })}</Text>}
+        {progress?.kind === 'hold' && <Text style={[typography.caption, text]}>{progress.withinBand ? th(lang, 'progress.holdOk', { n: m.wtTrim(MAINTAIN_BAND_KG), unit }) : th(lang, 'progress.holdOff', { n: m.wt(Math.abs(progress.deltaKg)), unit })}</Text>}
+        {progress?.kind === 'change' && <Text style={[typography.caption, text]}>{th(lang, 'progress.change', { n: m.wtDelta(progress.deltaKg), unit })}</Text>}
         {!current && <Text style={[typography.caption, text]}>{ta('weight.tapFirst')}</Text>}
 
         {resolved && (
           <Text style={[typography.caption, text]}>
-            {ta('weight.target', { n: resolved.goals.calories.toLocaleString('en-US'), src: resolved.calorieSource === 'auto' ? ta('weight.auto') : ta('weight.manual') })}
+            {ta('weight.target', { n: int(resolved.goals.calories), src: resolved.calorieSource === 'auto' ? ta('weight.auto') : ta('weight.manual') })}
           </Text>
         )}
       </Card>

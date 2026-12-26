@@ -18,7 +18,7 @@ import AvatarViewport, { AvatarControls, useCamera, useSmoothShape } from '@/com
 import { useViewerCamera } from '@/components/body/useViewerCamera';
 import CompareTable from '@/components/body/CompareTable';
 import ErrorBoundary from '@/components/body/ErrorBoundary';
-import { Chips, LangChip, dayLabel, goBack } from '@/components/body/shared';
+import { Chips, dayLabel, goBack } from '@/components/body/shared';
 import Button from '@/components/Button';
 import Card from '@/components/Card';
 import EmptyState from '@/components/EmptyState';
@@ -28,8 +28,7 @@ import { ScanLangProvider, useScanLang } from '@/components/scan/ScanLang';
 import Screen from '@/components/Screen';
 import ScreenHeader from '@/components/ScreenHeader';
 import { useBody } from '@/hooks/useBody';
-import { useUnits } from '@/hooks/useUnits';
-import { lenText } from '@/body/units';
+import { useMeasure } from '@/hooks/useMeasure';
 import { measureName } from '@/i18n/body';
 import { colors, radius, spacing, typography } from '@/styles/global';
 
@@ -43,7 +42,7 @@ function Body() {
   const params = useLocalSearchParams<{ from?: string; to?: string }>();
   const { lang, tb, rtl, row, text } = useScanLang();
   const { records, profile, status, retry } = useBody();
-  const { length } = useUnits();
+  const m = useMeasure();
   const cam3 = useViewerCamera();
   const cam2 = useCamera();
   const [failed, setFailed] = useState(false);
@@ -113,7 +112,7 @@ function Body() {
       {MEASURE_KEYS.map((k) => (
         <View key={k} style={[styles.line, row]}>
           <Text style={[typography.body, styles.flex, text]}>{measureName(lang, k)}</Text>
-          <Text style={typography.body}>{shown.source[k] === 'measured' ? `${lenText(shown.c[k], length)} ${tb(length)}` : tb('body.notRecorded')}</Text>
+          <Text style={typography.body}>{shown.source[k] === 'measured' ? `${m.lenU(shown.c[k])}` : tb('body.notRecorded')}</Text>
         </View>
       ))}
     </Card>
@@ -121,7 +120,7 @@ function Body() {
 
   return (
     <Screen>
-      <ScreenHeader title={tb('av.title')} subtitle={tb('av.subtitle')} rtl={rtl} onBack={goBack} backLabel={tb('back')} right={<LangChip />} />
+      <ScreenHeader title={tb('av.title')} subtitle={tb('av.subtitle')} rtl={rtl} onBack={goBack} backLabel={tb('back')} />
 
       <Choice
         options={[{ value: 'female', label: tb('av.modelFemale') }, { value: 'male', label: tb('av.modelMale') }]}

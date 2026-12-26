@@ -1,22 +1,36 @@
-import { useCallback, useEffect, useSyncExternalStore } from 'react';
-import { DEFAULT_UNITS, LengthUnit, Units, WeightUnit } from '@/body/units';
-import { loadUnits, saveUnits } from '@/storage/units';
+import { useCallback, useEffect, useMemo, useSyncExternalStore } from 'react';
+import { DEFAULT_UNITS, MeasurementSystem, Units, unitsFor } from '@/body/units';
+import { loadSystem, saveSystem } from '@/storage/units';
 
-// One shared value for every screen: changing the unit in one place updates all the others at once.
+// One shared value for every screen: changing the system in Settings updates all of them at once.
 let current: Units = DEFAULT_UNITS;
 let loading: Promise<void> | null = null;
 const listeners = new Set<() => void>();
 const emit = () => listeners.forEach((l) => l());
 
 const ensureLoaded = () => {
-  loading ??= loadUnits().then((u) => {
-    current = u;
-    emit();
+  loading ??= loadSystem().then((s) => {
+    if (s !== current.system) {
+      current = unitsFor(s);
+      emit();
+    }
   });
 };
 
-/** cm / in and kg / lb choice, remembered on this device. Values are always stored in cm and kg. */
-export function useUnits() {
+/** The current system outside React (for text built in plain functions). Hooks should use `useUnits`. */
+export const getSystemUnits = (): Units => current;
+
+/** Test hook: forget the cached value so the next mount reads storage again. */
+export const __resetUnitsForTests = () => {
+  current = DEFAULT_UNITS;
+  loading = null;
+};
+
+/**
+ * The measurement system chosen in Settings (the only place it can be changed), with what it means for each kind of value.
+ * Values are always stored in cm and kg; screens convert with the helpers in `@/body/units` and the units' symbols.
+ */
+export function useUnits(): Units & { setSystem: (s: MeasurementSystem) => void } {
   const units = useSyncExternalStore(
     (cb) => {
       listeners.add(cb);
@@ -26,12 +40,11 @@ export function useUnits() {
     () => DEFAULT_UNITS,
   );
   useEffect(ensureLoaded, []);
-  const update = useCallback((next: Units) => {
-    current = next;
+  const setSystem = useCallback((s: MeasurementSystem) => {
+    if (s === current.system) return;
+    current = unitsFor(s);
     emit();
-    saveUnits(next).catch(() => {});
+    saveSystem(s).catch(() => {});
   }, []);
-  const setLength = useCallback((length: LengthUnit) => update({ ...current, length }), [update]);
-  const setWeight = useCallback((weight: WeightUnit) => update({ ...current, weight }), [update]);
-  return { length: units.length, weight: units.weight, setLength, setWeight };
+  return useMemo(() => ({ ...units, setSystem }), [units, setSystem]);
 }

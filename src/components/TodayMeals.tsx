@@ -40,8 +40,8 @@ export default function TodayMeals({ meals, hasHistory, onDelete }: Props) {
         />
       ) : (
         <>
-          {meals.slice(0, VISIBLE).map((meal, i) => (
-            <MealItem key={meal.id} {...meal} index={i} onDelete={onDelete} />
+          {meals.slice(0, VISIBLE).map((meal) => (
+            <MealItem key={meal.id} {...meal} onDelete={onDelete} />
           ))}
           {meals.length > VISIBLE && (
             <Pressable onPress={() => router.push('/meals')} hitSlop={8} style={styles.more}>

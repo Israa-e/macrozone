@@ -20,32 +20,43 @@ import Screen from '@/components/Screen';
 import ScreenHeader from '@/components/ScreenHeader';
 import SuccessBanner from '@/components/SuccessBanner';
 import type { Profile } from '@/health/profile';
-import { WEIGHT_LIMITS, WeightEntry, currentAndPrevious, goalProgress, inRange, sortNewestFirst, totalChange, trend, validateKg } from '@/health/weight';
+import { MAINTAIN_BAND_KG, WEIGHT_LIMITS, WeightEntry, currentAndPrevious, goalProgress, inRange, sortNewestFirst, totalChange, trend, validateKg } from '@/health/weight';
 import { useHealth } from '@/hooks/useHealth';
-import { formatDay, formatDelta, formatWhen } from '@/i18n/health';
+import { formatDate, formatDay, formatTime, formatWhen } from '@/i18n/health';
 import { addWeightEntry, editWeightEntry, removeWeightEntry } from '@/storage/health';
 import { colors, radius, spacing, typography } from '@/styles/global';
 import { parseNumber } from '@/utils/macros';
-import { WeightUnit, convertTypedWeight, fromKg, toKg, weightText } from '@/body/units';
-import { WeightUnitPicker } from '@/components/body/UnitPicker';
+import { WeightUnit, convertTypedWeight, fromKg, kgFromTyped } from '@/body/units';
 import { useUnits } from '@/hooks/useUnits';
 
-const limitsIn = (u: WeightUnit) => ({ min: Math.round(fromKg(WEIGHT_LIMITS.min, u)), max: Math.round(fromKg(WEIGHT_LIMITS.max, u)) });
-
-/** Weight is typed in kg or lb and always saved in kg (one decimal). */
-const typedKg = (text: string, unit: WeightUnit) => {
-  const n = parseNumber(text);
-  return unit === 'kg' ? n : Math.round(toKg(n, unit) * 10) / 10;
-};
+/** Weight is typed in the chosen system's unit and always saved in kg. */
+const typedKg = (text: string, unit: WeightUnit) => kgFromTyped(parseNumber(text), unit);
 
 // Left-to-right mark: keeps a leading minus/plus sign on the left of the number inside Arabic (right-to-left) text.
 const LRM = '\u200E';
 
 type RangeKey = '7' | '30' | '90' | 'all';
-const kg = (n: number) => (Math.round(n * 10) / 10).toFixed(1);
+
+/** Weight shown in the chosen unit with the language's decimal separator ("72.5" / "72,5"). */
+function useWeightFormat() {
+  const { weight: wu } = useUnits();
+  const { fixed, signed, unit, int } = useScanLang();
+  return {
+    wu,
+    label: unit(wu),
+    show: (kgValue: number) => fixed(fromKg(kgValue, wu), 1),
+    delta: (kgValue: number) => signed(fromKg(kgValue, wu), 1),
+    limits: () => {
+      const min = Math.ceil(fromKg(WEIGHT_LIMITS.min, wu));
+      const max = Math.floor(fromKg(WEIGHT_LIMITS.max, wu));
+      return { min: int(min), max: int(max) };
+    },
+  };
+}
 
 function WeightScreenBody() {
-  const { th, tb, lang, setLang, rtl, row, text } = useScanLang();
+  const { th, tb, lang, rtl, row, text, fixed } = useScanLang();
+  const { show, delta, label, limits } = useWeightFormat();
   const { snap, status, reload, retry } = useHealth();
   const [value, setValue] = useState('');
   const [error, setError] = useState<string>();
@@ -53,7 +64,7 @@ function WeightScreenBody() {
   const [added, setAdded] = useState(false);
   const [range, setRange] = useState<RangeKey>('30');
   const { weight: wu } = useUnits();
-  const typedUnit = useRef<WeightUnit>('kg');
+  const typedUnit = useRef<WeightUnit>(wu);
   useEffect(() => {
     if (typedUnit.current === wu) return;
     const from = typedUnit.current;
@@ -91,7 +102,7 @@ function WeightScreenBody() {
     const n = typedKg(value, wu);
     const invalid = validateKg(n);
     if (invalid) {
-      setError(invalid === 'required' ? th('err.required') : th('err.range', limitsIn(wu)));
+      setError(invalid === 'required' ? th('err.required') : th('err.range', limits()));
       return;
     }
     busy.current = true;
@@ -100,7 +111,7 @@ function WeightScreenBody() {
     busy.current = false;
     setAdding(false);
     if (!r || !r.ok) {
-      setError(!r ? th('weight.failed') : r.error === 'duplicate' ? th('weight.duplicate') : r.error === 'range' ? th('err.range', limitsIn(wu)) : th('err.required'));
+      setError(!r ? th('weight.failed') : r.error === 'duplicate' ? th('weight.duplicate') : r.error === 'range' ? th('err.range', limits()) : th('err.required'));
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error).catch(() => {});
       return;
     }
@@ -113,7 +124,7 @@ function WeightScreenBody() {
     reload();
   };
 
-  const summary = `${th('weight.chart')}: ${chartEntries.map((e) => `${formatDay(e.at, lang)} ${kg(e.kg)} ${th('common.kg')}`).join(', ')}`;
+  const summary = `${th('weight.chart')}: ${chartEntries.map((e) => `${formatDay(e.at, lang)} ${show(e.kg)} ${label}`).join(', ')}`;
 
   return (
     <Screen>
@@ -123,28 +134,23 @@ function WeightScreenBody() {
         rtl={rtl}
         onBack={back}
         backLabel={th('common.back')}
-        right={
-          <Pressable onPress={() => setLang(lang === 'en' ? 'ar' : 'en')} accessibilityRole='button' style={styles.chip}>
-            <Text style={styles.chipText}>{th('common.lang')}</Text>
-          </Pressable>
-        }
       />
 
       <View style={[styles.three, row]}>
-        <Summary label={th('weight.current')} value={current ? kg(current.kg) : th('weight.none')} unit={current ? th('common.kg') : ''} />
+        <Summary label={th('weight.current')} value={current ? show(current.kg) : th('weight.none')} unit={current ? label : ''} />
         {goalKg !== undefined ? (
-          <Summary label={th('weight.goal')} value={kg(goalKg)} unit={th('common.kg')} />
+          <Summary label={th('weight.goal')} value={show(goalKg)} unit={label} />
         ) : (
-          <Summary label={th('weight.previous')} value={previous ? kg(previous.kg) : th('weight.none')} unit={previous ? th('common.kg') : ''} />
+          <Summary label={th('weight.previous')} value={previous ? show(previous.kg) : th('weight.none')} unit={previous ? label : ''} />
         )}
-        <Summary label={th('weight.total')} value={total === null ? th('weight.none') : formatDelta(total)} unit={total === null ? '' : th('common.kg')} bg={colors.primarySoft} fg={colors.primary} />
+        <Summary label={th('weight.total')} value={total === null ? th('weight.none') : delta(total)} unit={total === null ? '' : label} bg={colors.primarySoft} fg={colors.primary} />
       </View>
 
       <Card style={styles.card}>
         <Text style={[typography.heading, text]}>{th('weight.addTitle')}</Text>
         <Field
           label={th('weight.addField')}
-          suffix={tb(wu)}
+          suffix={label}
           keyboardType='decimal-pad'
           value={value}
           onChangeText={(v) => {
@@ -155,8 +161,7 @@ function WeightScreenBody() {
           returnKeyType='done'
           error={error}
         />
-        {wu === 'lb' && value.trim() !== '' && Number.isFinite(typedKg(value, wu)) ? <Text style={[typography.caption, text]}>= {weightText(typedKg(value, wu), 'kg')} {tb('kg')}</Text> : null}
-        <WeightUnitPicker />
+        {wu === 'lb' && value.trim() !== '' && Number.isFinite(typedKg(value, wu)) ? <Text style={[typography.caption, text]}>= {fixed(typedKg(value, wu), 1)} {tb('kg')}</Text> : null}
         <Text style={[typography.caption, text]}>{th('weight.addNote')}</Text>
         {added ? <SuccessBanner message={th('weight.added')} /> : <Button title={th('weight.add')} icon='add' variant='accent' onPress={submit} loading={adding} />}
       </Card>
@@ -179,14 +184,14 @@ function WeightScreenBody() {
       <Card style={styles.card}>
         <Text style={[typography.heading, text]}>{th('weight.chart')}</Text>
         <Choice
-          layout='pills'
+          layout='inline'
           options={[{ value: '7', label: th('weight.range7') }, { value: '30', label: th('weight.range30') }, { value: '90', label: th('weight.range90') }, { value: 'all', label: th('weight.rangeAll') }]}
           value={range}
           onChange={setRange}
           label={th('weight.chart')}
         />
         {chartEntries.length >= 2 ? (
-          <WeightChart entries={chartEntries} summary={summary} formatDay={(iso) => formatDay(iso, lang)} goal={goalKg !== undefined ? { kg: goalKg, label: `${kg(goalKg)} ${th('common.kg')}` } : undefined} />
+          <WeightChart entries={chartEntries} formatValue={(k) => show(k)} summary={summary} formatDay={(iso) => formatDay(iso, lang)} goal={goalKg !== undefined ? { kg: goalKg, label: `${show(goalKg)} ${label}` } : undefined} />
         ) : (
           <Text style={[typography.caption, text]}>{th('weight.chartEmpty')}</Text>
         )}
@@ -216,7 +221,7 @@ function Summary({ label, value, unit, strong, bg, fg }: { label: string; value:
   const sub = strong ? colors.primarySoft : fg ?? colors.textSecondary;
   return (
     <View style={[styles.summary, strong && styles.summaryStrong, bg ? { backgroundColor: bg } : null]}>
-      <Text style={[typography.caption, text, { color: sub, fontWeight: '700' }]}>{label}</Text>
+      <Text style={[typography.caption, text, { color: sub, fontWeight: '700' }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.65}>{label}</Text>
       <Text style={[styles.summaryValue, strong && { color: colors.onPrimary }, !strong && fg ? { color: fg } : null]} numberOfLines={1} adjustsFontSizeToFit>
         {value}
       </Text>
@@ -227,12 +232,13 @@ function Summary({ label, value, unit, strong, bg, fg }: { label: string; value:
 
 function TrendRow({ label, t }: { label: string; t: ReturnType<typeof trend> }) {
   const { th, row, text } = useScanLang();
+  const { delta, label: unitLabel } = useWeightFormat();
   return (
     <View style={[styles.trend, row]}>
       <Text style={[typography.body, styles.flex, text]}>{label}</Text>
       {t ? (
         <View style={styles.trendRight}>
-          <Text style={[typography.body, styles.num, { color: t.change === 0 ? colors.text : colors.primary }]}>{LRM}{formatDelta(t.change)} {th('common.kg')}</Text>
+          <Text style={[typography.body, styles.num, { color: t.change === 0 ? colors.text : colors.primary }]}>{LRM}{delta(t.change)} {unitLabel}</Text>
           <Text style={typography.caption}>{th(Math.max(1, Math.round(t.spanDays)) === 1 ? 'weight.overOneDay' : 'weight.overDays', { n: Math.max(1, Math.round(t.spanDays)) })}</Text>
         </View>
       ) : (
@@ -243,7 +249,8 @@ function TrendRow({ label, t }: { label: string; t: ReturnType<typeof trend> }) 
 }
 
 function ProgressCard({ profile, currentKg }: { profile: Profile; currentKg?: number }) {
-  const { th, text } = useScanLang();
+  const { th, text, trim } = useScanLang();
+  const { show, delta, label, wu } = useWeightFormat();
   if (currentKg === undefined || profile.goalStartWeightKg === undefined) return null;
   const p = goalProgress(profile.goal, profile.goalStartWeightKg, currentKg, profile.targetWeightKg);
   return (
@@ -259,30 +266,32 @@ function ProgressCard({ profile, currentKg }: { profile: Profile; currentKg?: nu
       {p.kind === 'toward' ? (
         <>
           <ProgressBar value={p.pct * 100} goal={100} color={colors.mint} height={12} />
-          <Text style={[typography.body, text]}>{p.reached ? th('progress.reached') : th('progress.toGo', { n: kg(p.remainingKg) })}</Text>
+          <Text style={[typography.body, text]}>{p.reached ? th('progress.reached') : th('progress.toGo', { n: show(p.remainingKg), unit: label })}</Text>
           <Text style={[typography.caption, text]}>
-            {th('progress.from', { a: kg(profile.goalStartWeightKg) })} · {th('progress.target', { b: kg(profile.targetWeightKg as number) })}
+            {th('progress.from', { a: show(profile.goalStartWeightKg), unit: label })} · {th('progress.target', { b: show(profile.targetWeightKg as number), unit: label })}
           </Text>
         </>
       ) : p.kind === 'hold' ? (
-        <Text style={[typography.body, text]}>{p.withinBand ? th('progress.holdOk') : th('progress.holdOff', { n: kg(Math.abs(p.deltaKg)) })}</Text>
+        <Text style={[typography.body, text]}>{p.withinBand ? th('progress.holdOk', { n: trim(fromKg(MAINTAIN_BAND_KG, wu)), unit: label }) : th('progress.holdOff', { n: show(Math.abs(p.deltaKg)), unit: label })}</Text>
       ) : (
-        <Text style={[typography.body, text]}>{th('progress.change', { n: LRM + formatDelta(p.deltaKg) })}</Text>
+        <Text style={[typography.body, text]}>{th('progress.change', { n: LRM + delta(p.deltaKg), unit: label })}</Text>
       )}
     </Card>
   );
 }
 
 function HistoryRow({ entry, older, onChanged }: { entry: WeightEntry; older?: WeightEntry; onChanged: () => void }) {
-  const { th, tb, lang, row, text } = useScanLang();
-  const { weight: wu } = useUnits();
+  const { th, lang, row, text, fixed } = useScanLang();
+  const { wu, show, label, limits } = useWeightFormat();
+  const textOf = (kgValue: number) => fixed(fromKg(kgValue, wu), 1);
   const [editing, setEditing] = useState(false);
-  const [value, setValue] = useState(weightText(entry.kg, wu));
+  const [value, setValue] = useState(textOf(entry.kg));
   const typedUnit = useRef<WeightUnit>(wu);
   useEffect(() => {
     if (typedUnit.current === wu) return;
     typedUnit.current = wu;
-    setValue(weightText(entry.kg, wu)); // re-read the saved value in the new unit
+    setValue(textOf(entry.kg)); // re-read the saved value in the new unit
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [wu, entry.kg]);
   const [error, setError] = useState<string>();
   const busy = useRef(false);
@@ -290,13 +299,14 @@ function HistoryRow({ entry, older, onChanged }: { entry: WeightEntry; older?: W
 
   const save = async () => {
     if (busy.current) return;
-    const n = typedKg(value, wu);
+    // Untouched text keeps the stored kg exactly: converting 160.0 lb back would drift the saved value.
+    const n = value === textOf(entry.kg) ? entry.kg : typedKg(value, wu);
     const invalid = validateKg(n);
-    if (invalid) return setError(invalid === 'required' ? th('err.required') : th('err.range', limitsIn(wu)));
+    if (invalid) return setError(invalid === 'required' ? th('err.required') : th('err.range', limits()));
     busy.current = true;
     const r = await editWeightEntry(entry.id, n).catch(() => null);
     busy.current = false;
-    if (!r || !r.ok) return setError(!r ? th('weight.failed') : r.error === 'duplicate' ? th('weight.duplicate') : th('err.range', limitsIn(wu)));
+    if (!r || !r.ok) return setError(!r ? th('weight.failed') : r.error === 'duplicate' ? th('weight.duplicate') : th('err.range', limits()));
     setEditing(false);
     setError(undefined);
     onChanged();
@@ -314,31 +324,32 @@ function HistoryRow({ entry, older, onChanged }: { entry: WeightEntry; older?: W
     <Card style={styles.historyCard}>
       {editing ? (
         <>
-          <Field label={th('weight.addField')} suffix={tb(wu)} keyboardType='decimal-pad' value={value} onChangeText={(v) => { setValue(v); setError(undefined); }} error={error} />
+          <Field label={th('weight.addField')} suffix={label} keyboardType='decimal-pad' value={value} onChangeText={(v) => { setValue(v); setError(undefined); }} error={error} />
           <View style={[styles.two, row]}>
             <View style={styles.flex}><Button title={th('weight.save')} icon='checkmark' onPress={save} /></View>
-            <View style={styles.flex}><Button title={th('weight.cancel')} variant='secondary' onPress={() => { setEditing(false); setValue(weightText(entry.kg, wu)); setError(undefined); }} /></View>
+            <View style={styles.flex}><Button title={th('weight.cancel')} variant='secondary' onPress={() => { setEditing(false); setValue(textOf(entry.kg)); setError(undefined); }} /></View>
           </View>
         </>
       ) : (
         <>
           <View style={[styles.historyRow, row]}>
             <View style={styles.flex}>
-              <Text style={[typography.body, text, { fontWeight: '700' }]}>{formatWhen(entry.at, lang)}</Text>
+              <Text style={[typography.body, text, { fontWeight: '700' }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>{formatDate(entry.at, lang)}</Text>
+              <Text style={[typography.caption, text]} numberOfLines={1}>{formatTime(entry.at, lang)}</Text>
             </View>
             {diff !== null && diff !== 0 && (
               <View style={[styles.delta, row, { backgroundColor: colors.primaryTint }]}>
                 <Ionicons name={diff < 0 ? 'arrow-down' : 'arrow-up'} size={13} color={colors.primary} />
-                <Text style={[styles.deltaText, { color: colors.primary }]}>{Math.abs(diff).toFixed(1)} {th('common.kg')}</Text>
+                <Text style={[styles.deltaText, { color: colors.primary }]}>{show(Math.abs(diff))} {label}</Text>
               </View>
             )}
-            <Text style={[typography.heading, styles.num]}>{kg(entry.kg)} {th('common.kg')}</Text>
+            <Text style={[typography.heading, styles.num]}>{show(entry.kg)} {label}</Text>
           </View>
           <View style={[styles.actions, row]}>
-            <Pressable onPress={() => setEditing(true)} accessibilityRole='button' accessibilityLabel={`${th('weight.edit')} ${kg(entry.kg)}`} hitSlop={8} style={styles.iconBtn}>
+            <Pressable onPress={() => setEditing(true)} accessibilityRole='button' accessibilityLabel={`${th('weight.edit')} ${show(entry.kg)}`} hitSlop={8} style={styles.iconBtn}>
               <Text style={styles.link}>{th('weight.edit')}</Text>
             </Pressable>
-            <Pressable onPress={confirmDelete} accessibilityRole='button' accessibilityLabel={`${th('weight.delete')} ${kg(entry.kg)}`} hitSlop={8} style={styles.iconBtn}>
+            <Pressable onPress={confirmDelete} accessibilityRole='button' accessibilityLabel={`${th('weight.delete')} ${show(entry.kg)}`} hitSlop={8} style={styles.iconBtn}>
               <Text style={[styles.link, { color: colors.alert }]}>{th('weight.delete')}</Text>
             </Pressable>
           </View>
@@ -348,7 +359,7 @@ function HistoryRow({ entry, older, onChanged }: { entry: WeightEntry; older?: W
         visible={confirming}
         destructive
         title={th('weight.deleteTitle')}
-        message={th('weight.deleteBody', { kg: kg(entry.kg), when: formatWhen(entry.at, lang) })}
+        message={th('weight.deleteBody', { v: show(entry.kg), unit: label, when: formatWhen(entry.at, lang) })}
         confirmLabel={th('weight.delete')}
         cancelLabel={th('weight.cancel')}
         onConfirm={remove}

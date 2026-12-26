@@ -29,7 +29,7 @@ export default function MacroProgress({ totals, goals }: { totals: Totals; goals
             <ProgressRing value={totals[key]} goal={goals[key]} size={64} stroke={8} color={ring} trackColor={bg}>
               <Text style={[styles.pct, { color: fg }]}>{pct}%</Text>
             </ProgressRing>
-            <Text style={styles.label} adjustsFontSizeToFit minimumFontScale={0.75}>{ta(label)}</Text>
+            <Text style={styles.label} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>{ta(label)}</Text>
             <Text style={styles.value} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>
               {totals[key]}
               <Text style={styles.goal}> / {goals[key]}{ta('common.g')}</Text>

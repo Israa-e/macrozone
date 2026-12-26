@@ -25,9 +25,10 @@ beforeEach(() => AS.clear());
 test('adding a weight stamps the current date/time and persists (survives re-reading storage)', async () => {
   const r = await weights.addWeight(71.234, NOW);
   assert.equal(r.ok, true);
-  assert.equal(r.entry.kg, 71.2);
+  // Stored with two decimals (a weight typed in pounds is not nudged by rounding to 0.1 kg); screens show one decimal.
+  assert.equal(r.entry.kg, 71.23);
   assert.equal(r.entry.at, NOW.toISOString());
-  assert.deepEqual((await weights.getWeights()).map((e) => e.kg), [71.2]);
+  assert.deepEqual((await weights.getWeights()).map((e) => e.kg), [71.23]);
   assert.equal(JSON.parse(await AS.getItem('weights'))[0].id, r.entry.id);
 });
 

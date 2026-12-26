@@ -1,3 +1,5 @@
+import { translateApp } from '@/i18n/app';
+import { intlLocale, Lang } from '@/i18n/languages';
 import { Meal } from '@/storage/meals';
 
 /**
@@ -25,14 +27,13 @@ export const filterToday = (meals: Meal[], now = new Date()): Meal[] =>
 
 const localDayKey = (d: Date) => `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
 
-export const dayLabel = (d: Date | null, now = new Date(), lang: 'en' | 'ar' = 'en'): string => {
-  const ar = lang === 'ar';
-  if (!d) return ar ? 'أقدم' : 'Earlier';
-  if (sameLocalDay(d, now)) return ar ? 'اليوم' : 'Today';
+export const dayLabel = (d: Date | null, now = new Date(), lang: Lang = 'en'): string => {
+  if (!d) return translateApp(lang, 'day.earlier');
+  if (sameLocalDay(d, now)) return translateApp(lang, 'day.today');
   const yesterday = new Date(now);
   yesterday.setDate(now.getDate() - 1);
-  if (sameLocalDay(d, yesterday)) return ar ? 'أمس' : 'Yesterday';
-  return d.toLocaleDateString(ar ? 'ar-EG-u-nu-latn' : 'en-US', {
+  if (sameLocalDay(d, yesterday)) return translateApp(lang, 'day.yesterday');
+  return d.toLocaleDateString(intlLocale(lang), {
     weekday: 'short',
     month: 'short',
     day: 'numeric',
@@ -43,7 +44,7 @@ export const dayLabel = (d: Date | null, now = new Date(), lang: 'en' | 'ar' = '
 export type DayGroup = { key: string; label: string; meals: Meal[] };
 
 /** Groups meals (already ordered newest first) by local calendar day. */
-export const groupByDay = (meals: Meal[], now = new Date(), lang: 'en' | 'ar' = 'en'): DayGroup[] => {
+export const groupByDay = (meals: Meal[], now = new Date(), lang: Lang = 'en'): DayGroup[] => {
   const groups: DayGroup[] = [];
   for (const meal of meals) {
     const d = parse(meal.createdAt);

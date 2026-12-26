@@ -71,8 +71,8 @@ export default function AllMealsScreen() {
                   {getTotals(group.meals).calories} {ta('common.kcal')}
                 </Text>
               </View>
-              {group.meals.map((meal, i) => (
-                <MealItem key={meal.id} {...meal} variant='diary' index={i} onDelete={reload} />
+              {group.meals.map((meal) => (
+                <MealItem key={meal.id} {...meal} variant='diary' onDelete={reload} />
               ))}
             </View>
           ))}

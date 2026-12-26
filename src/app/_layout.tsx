@@ -66,6 +66,9 @@ function Navigator() {
         <Stack.Screen name='add-meal' />
         <Stack.Screen name='profile' />
         <Stack.Screen name='weight' />
+        <Stack.Screen name='language' />
+        <Stack.Screen name='units' />
+        <Stack.Screen name='reminders' />
         <Stack.Screen name='body/index' />
         <Stack.Screen name='body/history' />
         <Stack.Screen name='body/goal' />

@@ -1,5 +1,6 @@
 /** Body measurement data model and maths. Pure functions (no storage, no React). All lengths are centimetres. */
 import { LengthUnit, toCm } from './units';
+import { normalizeDigits } from '@/i18n/format';
 
 export const MEASURE_KEYS = [
   'waist',
@@ -58,7 +59,7 @@ export type MeasureError = 'required' | 'number' | 'positive' | 'range';
 
 /** Validates the text typed for one area, in cm or inches. Accepts "74.5" and "74,5". The value returned is in cm. */
 export function validateMeasureText(key: MeasureKey, text: string, unit: LengthUnit = 'cm'): { ok: true; value: number } | { ok: false; error: MeasureError } {
-  const t = text.trim().replace(',', '.');
+  const t = normalizeDigits(text);
   if (t === '') return { ok: false, error: 'required' };
   if (!/^-?\d+(\.\d+)?$/.test(t)) return { ok: false, error: 'number' };
   const typed = Number(t);

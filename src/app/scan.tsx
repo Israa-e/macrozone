@@ -9,11 +9,13 @@ import Button from '@/components/Button';
 import Card from '@/components/Card';
 import Mascot from '@/components/art/Mascot';
 import { ScanScene } from '@/components/art/Scenes';
+import PhotoTags from '@/components/scan/PhotoTags';
 import ScanFrame from '@/components/scan/ScanFrame';
 import FoodSearch, { FoodPick } from '@/components/scan/FoodSearch';
 import QuestionCard from '@/components/scan/QuestionCard';
 import MacroPills from '@/components/scan/MacroPills';
 import ReviewStep from '@/components/scan/ReviewStep';
+import VoiceMode from '@/components/scan/VoiceMode';
 import { ScanLangProvider, useScanLang } from '@/components/scan/ScanLang';
 import Screen from '@/components/Screen';
 import { totalNutrients, calorieRange, toMealInput } from '@/nutrition/calc';
@@ -22,7 +24,8 @@ import { Answer, applyAnswer, buildQuestionQueue, Question } from '@/nutrition/q
 import { resolveAnalysis } from '@/nutrition/resolve';
 import { Ingredient } from '@/nutrition/types';
 import { compressForUpload, pickPhoto } from '@/services/photo';
-import { analyzePhoto, estimateMeal, ScannerError, searchUsda, warmUpServer } from '@/services/scanner';
+import { analyzeMealText, analyzePhoto, estimateMeal, ScannerError, searchUsda, warmUpServer } from '@/services/scanner';
+import { getSpeech } from '@/services/speech';
 import { addMeal } from '@/storage/meals';
 import { colors, radius, spacing, typography } from '@/styles/global';
 
@@ -32,14 +35,15 @@ type Step =
   | { name: 'consent' }
   | { name: 'analyzing' }
   | { name: 'quality'; kind: 'unclear' | 'not_food' }
-  | { name: 'error'; code: string; manualEntry: boolean }
+  | { name: 'voice'; notice?: string }
+  | { name: 'error'; code: string; manualEntry: boolean; source: 'photo' | 'voice' }
   | { name: 'questions' }
   | { name: 'review' };
 
 type Picker = { mode: 'add' } | { mode: 'replace'; id: string } | null;
 
 function ScanFlow() {
-  const { t, lang, setLang, row, text } = useScanLang();
+  const { t, lang, row, text } = useScanLang();
   const [step, setStep] = useState<Step>({ name: 'capture' });
   const [photo, setPhoto] = useState<Photo | null>(null);
   const [agreed, setAgreed] = useState(false);
@@ -55,6 +59,8 @@ function ScanFlow() {
   const [saveError, setSaveError] = useState(false);
   const abortRef = useRef<AbortController | null>(null);
   const addCounter = useRef(0);
+  const voiceText = useRef('');
+  const [canVoice] = useState(() => getSpeech() !== null);
 
   useEffect(() => {
     warmUpServer();
@@ -71,6 +77,33 @@ function ScanFlow() {
     setStep({ name: 'consent' });
   };
 
+  /** Shared by photo and voice: turns the AI's food list into editable ingredients and picks the next step. */
+  const ingest = async (a: MealAnalysis, ctrl: AbortController, source: 'photo' | 'voice') => {
+    setAnalysis(a);
+    // A blurry/dark photo may come back with no items at all: that is "unclear" (retake), not "no food".
+    if (a.imageQuality === 'unclear' && a.items.length === 0) return setStep({ name: 'quality', kind: 'unclear' });
+    if (a.imageQuality === 'not_food' || a.items.length === 0) {
+      return setStep(source === 'voice' ? { name: 'voice', notice: t('voice.notFood') } : { name: 'quality', kind: 'not_food' });
+    }
+    const resolved = await resolveAnalysis(a, { searchUsda, estimate: (name) => estimateMeal(name, ctrl.signal) });
+    if (ctrl.signal.aborted) return;
+    setIngredients(resolved.ingredients);
+    setUsdaOffline(!resolved.usdaAvailable);
+    setMealName(a.items[0]?.nameEn ?? '');
+    setFraction(1);
+    const q = buildQuestionQueue(a, resolved.ingredients);
+    setQueue(q);
+    setQIndex(0);
+    if (a.imageQuality === 'unclear') return setStep({ name: 'quality', kind: 'unclear' });
+    setStep(q.length ? { name: 'questions' } : { name: 'review' });
+  };
+
+  const failWith = (e: unknown, ctrl: AbortController, source: 'photo' | 'voice') => {
+    if (ctrl.signal.aborted) return;
+    const err = e instanceof ScannerError ? e : null;
+    setStep({ name: 'error', code: err?.code ?? 'INTERNAL', manualEntry: err?.manualEntry ?? false, source });
+  };
+
   const analyze = async () => {
     if (!photo || !agreed) return;
     const ctrl = new AbortController();
@@ -80,32 +113,31 @@ function ScanFlow() {
       const img = await compressForUpload(photo);
       const res = await analyzePhoto(img, ctrl.signal);
       if (ctrl.signal.aborted) return;
-      const a = res.analysis;
-      setAnalysis(a);
-      // A blurry/dark photo may come back with no items at all: that is "unclear" (retake), not "no food".
-      if (a.imageQuality === 'unclear' && a.items.length === 0) return setStep({ name: 'quality', kind: 'unclear' });
-      if (a.imageQuality === 'not_food' || a.items.length === 0) return setStep({ name: 'quality', kind: 'not_food' });
-      const resolved = await resolveAnalysis(a, { searchUsda, estimate: (name) => estimateMeal(name, ctrl.signal) });
-      if (ctrl.signal.aborted) return;
-      setIngredients(resolved.ingredients);
-      setUsdaOffline(!resolved.usdaAvailable);
-      setMealName(a.items[0]?.nameEn ?? '');
-      setFraction(1);
-      const q = buildQuestionQueue(a, resolved.ingredients);
-      setQueue(q);
-      setQIndex(0);
-      if (a.imageQuality === 'unclear') return setStep({ name: 'quality', kind: 'unclear' });
-      setStep(q.length ? { name: 'questions' } : { name: 'review' });
+      await ingest(res.analysis, ctrl, 'photo');
     } catch (e) {
+      failWith(e, ctrl, 'photo');
+    }
+  };
+
+  /** The user said what they ate: only the transcript text goes to the server. */
+  const analyzeVoice = async (spoken: string) => {
+    voiceText.current = spoken;
+    setPhoto(null);
+    const ctrl = new AbortController();
+    abortRef.current = ctrl;
+    setStep({ name: 'analyzing' });
+    try {
+      const res = await analyzeMealText(spoken, ctrl.signal);
       if (ctrl.signal.aborted) return;
-      const err = e instanceof ScannerError ? e : null;
-      setStep({ name: 'error', code: err?.code ?? 'INTERNAL', manualEntry: err?.manualEntry ?? false });
+      await ingest(res.analysis, ctrl, 'voice');
+    } catch (e) {
+      failWith(e, ctrl, 'voice');
     }
   };
 
   const cancelAnalyze = () => {
     abortRef.current?.abort();
-    setStep({ name: 'consent' });
+    setStep(photo ? { name: 'consent' } : { name: 'capture' });
   };
 
   const advance = useCallback(
@@ -189,10 +221,7 @@ function ScanFlow() {
 
   const header = (
     <View style={[styles.header, row]}>
-      <Text style={[typography.title, styles.headerTitle, text]}>{step.name === 'review' ? t('review.title') : t('scan.title')}</Text>
-      <Pressable onPress={() => setLang(lang === 'en' ? 'ar' : 'en')} accessibilityRole='button' accessibilityLabel={t('lang.toggle')} style={styles.chip}>
-        <Text style={styles.chipText}>{t('lang.toggle')}</Text>
-      </Pressable>
+      <Text style={[typography.title, styles.headerTitle, text]}>{step.name === 'review' ? t('review.title') : step.name === 'voice' ? t('voice.title') : t('scan.title')}</Text>
       <Pressable onPress={close} accessibilityRole='button' accessibilityLabel={t('scan.close')} hitSlop={10} style={styles.chip}>
         <Ionicons name='close' size={20} color={colors.primary} />
       </Pressable>
@@ -221,9 +250,12 @@ function ScanFlow() {
         )}
         <Button title={t('scan.takePhoto')} icon='camera' onPress={() => choose('camera')} />
         <Button title={t('scan.chooseGallery')} icon='images' variant='secondary' onPress={() => choose('library')} />
+        {canVoice && <Button title={t('voice.open')} icon='mic' variant='secondary' onPress={() => setStep({ name: 'voice' })} />}
         <Button title={t('scan.manual')} variant='secondary' onPress={manual} />
       </>
     );
+  } else if (step.name === 'voice') {
+    body = <VoiceMode key={step.notice ?? 'voice'} notice={step.notice} onDone={analyzeVoice} onCancel={() => setStep({ name: 'capture' })} />;
   } else if (step.name === 'consent' && photo) {
     body = (
       <>
@@ -282,7 +314,7 @@ function ScanFlow() {
         <Text style={[typography.heading, text]}>{t('err.title')}</Text>
         <Text style={[typography.body, text]}>{known ? t(`err.${step.code}` as 'err.NETWORK') : t('err.generic')}</Text>
         <Button title={t('scan.manual')} onPress={manual} />
-        {!noRetry && <Button title={t('err.retry')} icon='refresh' variant='secondary' onPress={analyze} />}
+        {!noRetry && <Button title={t('err.retry')} icon='refresh' variant='secondary' onPress={() => (step.source === 'voice' ? analyzeVoice(voiceText.current) : analyze())} />}
       </Card>
     );
   } else if (step.name === 'questions' && queue[qIndex]) {
@@ -290,6 +322,7 @@ function ScanFlow() {
     const totals = totalNutrients(ingredients, fraction);
     body = (
       <>
+        {photo && <PhotoTags uri={photo.uri} ingredients={ingredients} />}
         <QuestionCard
           key={qIndex}
           question={q}
@@ -310,6 +343,8 @@ function ScanFlow() {
     );
   } else if (step.name === 'review') {
     body = (
+      <>
+      {photo && <PhotoTags uri={photo.uri} ingredients={ingredients} />}
       <ReviewStep
         name={mealName}
         onName={setMealName}
@@ -324,6 +359,7 @@ function ScanFlow() {
         onAdd={() => setPicker({ mode: 'add' })}
         onSave={save}
       />
+      </>
     );
   }
 

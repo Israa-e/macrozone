@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { LayoutChangeEvent, StyleSheet, View } from 'react-native';
 import Text from '@/components/Text';
-import Animated, { FadeIn } from 'react-native-reanimated';
 import Svg, { Circle, Defs, G, Line, LinearGradient, Path, Stop } from 'react-native-svg';
 import { WeightEntry } from '@/health/weight';
 import { colors, spacing, typography } from '@/styles/global';
@@ -15,6 +14,8 @@ type Props = {
   formatDay: (iso: string) => string;
   /** Draws a dashed goal line with its label when the goal sits inside (or near) the plotted range. */
   goal?: { kg: number; label: string };
+  /** How the two axis values are written (unit and language aware). Defaults to one decimal. */
+  formatValue?: (value: number) => string;
 };
 
 const GUTTER = 44; // room for the value labels, so they can never cover a data point
@@ -51,7 +52,7 @@ const smooth = (p: Pt[]): string => {
  * A smooth area line chart drawn with react-native-svg. Time always runs left to right, also in Arabic: that is how
  * charts are read in both languages, so the chart keeps its direction while the text around it mirrors.
  */
-export default function WeightChart({ entries, height = 190, summary, formatDay, goal }: Props) {
+export default function WeightChart({ entries, height = 190, summary, formatDay, goal, formatValue }: Props) {
   const [width, setWidth] = useState(0);
   const onLayout = (e: LayoutChangeEvent) => setWidth(e.nativeEvent.layout.width);
   const pts = thin(entries);
@@ -83,13 +84,16 @@ export default function WeightChart({ entries, height = 190, summary, formatDay,
   const base = PAD.top + innerH;
   const area = pos.length > 1 ? `${line} L${last.x.toFixed(1)} ${base} L${pos[0].x.toFixed(1)} ${base} Z` : '';
   const goalY = goalNear && goal ? PAD.top + (1 - (goal.kg - min) / (max - min)) * innerH : null;
+  // Several weigh-ins on the same day would print the same label twice: show it once.
+  const firstDay = formatDay(pts[0].at);
+  const lastDay = formatDay(pts[pts.length - 1].at);
   const dotR = pts.length > 40 ? 0 : pts.length > 20 ? 3 : 4.5;
 
   return (
     <View accessible accessibilityRole='image' accessibilityLabel={summary} >
       <View style={{ height }} onLayout={onLayout}>
         {width > 0 && (
-          <Animated.View entering={FadeIn.duration(500)} style={styles.layer}>
+          <View style={styles.layer}>
             <Svg width={width} height={height}>
               <Defs>
                 <LinearGradient id='wcArea' x1='0' y1='0' x2='0' y2='1'>
@@ -110,19 +114,19 @@ export default function WeightChart({ entries, height = 190, summary, formatDay,
                 <Circle cx={last.x} cy={last.y} r={5.5} fill={colors.mint} stroke={colors.surface} strokeWidth={2.5} />
               </G>
             </Svg>
-          </Animated.View>
+          </View>
         )}
-        <Text style={[typography.caption, styles.axis, { top: PAD.top - 10 }]}>{max.toFixed(1)}</Text>
-        <Text style={[typography.caption, styles.axis, { top: PAD.top + innerH - 10 }]}>{min.toFixed(1)}</Text>
+        <Text style={[typography.caption, styles.axis, { top: PAD.top - 10 }]}>{(formatValue ?? ((v: number) => v.toFixed(1)))(max)}</Text>
+        <Text style={[typography.caption, styles.axis, { top: PAD.top + innerH - 10 }]}>{(formatValue ?? ((v: number) => v.toFixed(1)))(min)}</Text>
         {goalY !== null && goal && (
           <View style={[styles.goalTag, { top: Math.min(goalY + 4, height - 28), right: PAD.right }]} pointerEvents='none'>
             <Text style={styles.goalText}>{goal.label}</Text>
           </View>
         )}
       </View>
-      <View style={[styles.dates, { paddingLeft: PAD.left - 8 }]}>
-        <Text style={typography.caption}>{formatDay(pts[0].at)}</Text>
-        <Text style={[typography.caption, { color: colors.primary, fontWeight: '700' }]}>{formatDay(pts[pts.length - 1].at)}</Text>
+      <View style={[styles.dates, { paddingLeft: PAD.left - 8 }, firstDay === lastDay && { justifyContent: 'flex-end' }]}>
+        {firstDay !== lastDay && <Text style={typography.caption}>{firstDay}</Text>}
+        <Text style={[typography.caption, { color: colors.primary, fontWeight: '700' }]}>{lastDay}</Text>
       </View>
     </View>
   );

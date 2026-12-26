@@ -141,3 +141,55 @@ export function validateEstimate(raw) {
     confidence: oneOf(raw.confidence, CONFIDENCE, 'low'),
   };
 }
+
+// --- Foods from a spoken / typed sentence -----------------------------------------------------------
+// The user described the meal in their own words, so unlike a photo the quantity is stated by them.
+// The model may return `grams` only when it can derive it from what was said ("2 eggs", "200 g rice");
+// it is validated, never shown as measured, and the user edits it in the review step.
+
+const MAX_TEXT_ITEMS = 12;
+
+export const TEXT_SCHEMA = {
+  type: 'object',
+  properties: {
+    is_food: { type: 'boolean' },
+    items: {
+      type: 'array',
+      items: {
+        type: 'object',
+        properties: {
+          name_en: { type: 'string' },
+          name_ar: { type: 'string' },
+          grams: { type: 'number' },
+          confidence: { type: 'string', enum: CONFIDENCE },
+          is_composite_dish: { type: 'boolean' },
+        },
+        required: ['name_en', 'confidence', 'is_composite_dish'],
+      },
+    },
+  },
+  required: ['is_food', 'items'],
+};
+
+/** Same shape as a photo analysis, so the app runs one pipeline: resolve numbers, ask questions, review. */
+export function validateTextAnalysis(raw) {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) throw new ModelOutputError('not an object');
+  if (!Array.isArray(raw.items)) throw new ModelOutputError('items must be an array');
+  const items = [];
+  for (const it of raw.items.slice(0, MAX_TEXT_ITEMS)) {
+    const nameEn = str(it?.name_en);
+    if (!nameEn) continue;
+    const g = typeof it.grams === 'number' && Number.isFinite(it.grams) && it.grams >= 1 && it.grams <= 3000 ? Math.round(it.grams) : undefined;
+    items.push({
+      nameEn,
+      nameAr: str(it.name_ar),
+      confidence: oneOf(it.confidence, CONFIDENCE, 'low'),
+      evidence: 'visible',
+      portionHint: 'unknown',
+      isCompositeDish: it.is_composite_dish === true,
+      grams: g,
+    });
+  }
+  const notFood = raw.is_food === false || items.length === 0;
+  return { imageQuality: notFood ? 'not_food' : 'clear', items: notFood ? [] : items, uncertainties: [] };
+}

@@ -3,7 +3,7 @@ import { router } from 'expo-router';
 import { Pressable, StyleSheet, View } from 'react-native';
 import Text from '@/components/Text';
 import { GUIDES, PREP } from '@/body/guide';
-import { LangChip, goBack } from '@/components/body/shared';
+import { goBack } from '@/components/body/shared';
 import Card from '@/components/Card';
 import { ScanLangProvider, useScanLang } from '@/components/scan/ScanLang';
 import Screen from '@/components/Screen';
@@ -11,16 +11,16 @@ import ScreenHeader from '@/components/ScreenHeader';
 import { colors, radius, spacing, typography } from '@/styles/global';
 
 function Body() {
-  const { lang, tb, rtl, row, text } = useScanLang();
+  const { tb, tg, rtl, row, text } = useScanLang();
   return (
     <Screen>
-      <ScreenHeader title={tb('guide.title')} subtitle={tb('guide.subtitle')} rtl={rtl} onBack={goBack} backLabel={tb('back')} right={<LangChip />} />
+      <ScreenHeader title={tb('guide.title')} subtitle={tb('guide.subtitle')} rtl={rtl} onBack={goBack} backLabel={tb('back')} />
       <Card style={styles.card}>
-        <Text style={[typography.heading, text]}>{PREP.title[lang]}</Text>
+        <Text style={[typography.heading, text]}>{tg(PREP.title)}</Text>
         {PREP.items.map((it, i) => (
           <View key={i} style={[styles.bullet, row]}>
             <Ionicons name='checkmark-circle' size={18} color={colors.sage} />
-            <Text style={[typography.body, styles.flex, text]}>{it[lang]}</Text>
+            <Text style={[typography.body, styles.flex, text]}>{tg(it)}</Text>
           </View>
         ))}
       </Card>
@@ -30,15 +30,15 @@ function Body() {
             key={g.id}
             onPress={() => router.push(`/body/guide/${g.id}`)}
             accessibilityRole='button'
-            accessibilityLabel={tb('guide.help', { name: g.name[lang] })}
+            accessibilityLabel={tb('guide.help', { name: tg(g.name) })}
             style={({ pressed }) => [styles.item, row, pressed && { opacity: 0.85 }]}
           >
             <View style={styles.num}>
               <Ionicons name='body-outline' size={20} color={colors.primary} />
             </View>
             <View style={styles.flex}>
-              <Text style={[typography.heading, text]}>{g.name[lang]}</Text>
-              <Text style={[typography.caption, text]} numberOfLines={2}>{g.placement[lang]}</Text>
+              <Text style={[typography.heading, text]}>{tg(g.name)}</Text>
+              <Text style={[typography.caption, text]} numberOfLines={2}>{tg(g.placement)}</Text>
             </View>
             <Ionicons name={rtl ? 'chevron-back' : 'chevron-forward'} size={20} color={colors.textSecondary} />
           </Pressable>

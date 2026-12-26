@@ -42,15 +42,15 @@ const VIEW_LABEL: Record<ViewName, 'guide.viewFront' | 'guide.viewSide' | 'guide
  * at the anatomically correct height, numbered landmarks and a legend. Uses the same body model as the 3D avatar.
  */
 export default function BodyIllustration({ guide, defaultModel }: { guide: Guide; defaultModel: BodyModel }) {
-  const { lang, tb, row, text } = useScanLang();
+  const { tb, tg, row, text } = useScanLang();
   // the profile loads after the first render: follow it until the person picks a model themselves
   const [pick, setModel] = useState<BodyModel | null>(null);
   const model = pick ?? defaultModel;
   const il = guide.illustration;
-  const name = guide.name[lang];
+  const name = tg(guide.name);
   const legend = [
     il.tape ? `${tb('guide.tapeLabel')}` : null,
-    ...il.markers.map((m) => `${m.n}. ${m.label[lang]}`),
+    ...il.markers.map((m) => `${m.n}. ${tg(m.label)}`),
   ]
     .filter(Boolean)
     .join('. ');
@@ -91,7 +91,7 @@ export default function BodyIllustration({ guide, defaultModel }: { guide: Guide
             <View style={styles.badge}>
               <Text style={styles.badgeText}>{m.n}</Text>
             </View>
-            <Text style={[typography.caption, styles.flex, text]}>{m.label[lang]}</Text>
+            <Text style={[typography.caption, styles.flex, text]}>{tg(m.label)}</Text>
           </View>
         ))}
       </View>

@@ -314,14 +314,17 @@ test('generated viewer matches the viewer source (run npm run build:viewer after
   assert.ok(generated.includes(JSON.stringify(js).slice(1, -1)), 'src/viewer/viewerHtml.ts is stale');
 });
 
-test('goal strings exist in English and Arabic with matching placeholders', async () => {
+test('goal strings exist in every language with matching placeholders', async () => {
+  const cat = await load('i18n/catalog');
   const i18n = await load('i18n/body');
   const keys = i18n.BODY_KEYS.filter((k) => k.startsWith('goal.') || k === 'body.goalLink' || k === 'm.shoulders');
   assert.ok(keys.length >= 20);
   const ph = (s) => [...s.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort().join(',');
   for (const k of keys) {
-    const e = i18n.getBodyEntry(k);
-    assert.ok(e.en.trim() && /[؀-ۿ]/.test(e.ar), k);
-    assert.equal(ph(e.en), ph(e.ar), k);
+    const en = cat.translateIn('body', 'en', k);
+    assert.ok(en.trim(), k);
+    assert.ok(/[؀-ۿ]/.test(cat.translateIn('body', 'ar', k)), k);
+    for (const lang of ['ar', 'fr', 'es', 'de', 'tr', 'pt', 'hi', 'ur']) assert.equal(ph(cat.translateIn('body', lang, k)), ph(en), `${lang} ${k}`);
   }
 });
+

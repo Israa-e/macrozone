@@ -47,7 +47,18 @@
         {
           "backgroundColor": "#FFF8EC",
           "image": "./assets/images/splash-icon.png",
+          "dark": {
+            "backgroundColor": "#FFF8EC",
+            "image": "./assets/images/splash-icon.png"
+          },
           "imageWidth": 200
+        }
+      ],
+      [
+        "expo-speech-recognition",
+        {
+          "microphonePermission": "Nomi uses the microphone so you can say what you ate.",
+          "speechRecognitionPermission": "Nomi uses speech recognition to turn what you say into text."
         }
       ],
       "@clerk/expo",

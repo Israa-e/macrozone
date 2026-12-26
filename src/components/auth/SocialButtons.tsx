@@ -60,11 +60,13 @@ export default function SocialButtons({ onError }: { onError: (message: string) 
         // No session: either Clerk needs something the app does not collect, or the browser closed (for example
         // because Clerk refused the return address). Say so instead of failing silently.
         const detail = describe(result);
+        console.warn(`[auth] sign-in did not finish (${kind}): ${detail.replace(/\n/g, '; ')}`);
         if (__DEV__) console.warn('[auth] sign-in did not finish', { kind, native, detail });
         const hint = __DEV__ ? `\n${detail}${native ? '' : `\n${AuthSession.makeRedirectUri({ path: 'sso-callback' })}`}` : '';
         onError(ta(result.authSessionResult?.type === 'success' ? 'auth.errGeneric' : 'auth.errIncomplete') + hint);
       }
     } catch (e) {
+      console.warn(`[auth] sign-in failed (${kind}):`, (e as { code?: string })?.code ?? '', (e as { message?: string })?.message ?? '');
       // Closing the Apple sheet is not an error either.
       if ((e as { code?: string })?.code !== 'ERR_REQUEST_CANCELED') onError(authMessage(e, ta('auth.errGeneric')));
     } finally {

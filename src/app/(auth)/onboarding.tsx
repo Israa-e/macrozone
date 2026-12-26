@@ -20,7 +20,7 @@ const SLIDES: Slide[] = [
 ];
 
 export default function Onboarding() {
-  const { ta, lang, rtl, setLang, row } = useScanLang();
+  const { ta, rtl, row } = useScanLang();
   const { done, finish } = useOnboarding();
   const { width } = useWindowDimensions();
   const list = useRef<FlatList<Slide>>(null);
@@ -44,9 +44,6 @@ export default function Onboarding() {
           <Text style={styles.brandText}>{ta('auth.brand')}</Text>
         </View>
         <View style={[styles.actions, row]}>
-          <Pressable accessibilityRole='button' onPress={() => setLang(lang === 'ar' ? 'en' : 'ar')} hitSlop={10}>
-            <Text style={styles.link}>{ta('common.lang')}</Text>
-          </Pressable>
           {!last && (
             <Pressable accessibilityRole='button' onPress={finish} hitSlop={10}>
               <Text style={styles.link}>{ta('auth.skip')}</Text>

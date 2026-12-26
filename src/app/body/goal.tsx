@@ -13,14 +13,13 @@ import {
   toDay,
   validateMeasureText,
 } from '@/body/measurements';
-import { LengthUnit, convertTyped, lenText, limitText } from '@/body/units';
+import { LengthUnit, convertTyped, limitText } from '@/body/units';
 import { ViewerBody } from '@/body/viewerProtocol';
-import { LengthUnitPicker } from '@/components/body/UnitPicker';
-import { useUnits } from '@/hooks/useUnits';
+import { useMeasure } from '@/hooks/useMeasure';
 import AvatarViewport, { AvatarControls, useCamera, useSmoothShape } from '@/components/body/AvatarViewport';
 import AvatarStage from '@/components/body/AvatarStage';
 import { useViewerCamera } from '@/components/body/useViewerCamera';
-import { LangChip, goBack } from '@/components/body/shared';
+import { goBack } from '@/components/body/shared';
 import Button from '@/components/Button';
 import Card from '@/components/Card';
 import EmptyState from '@/components/EmptyState';
@@ -41,10 +40,11 @@ const LRM = '‎';
 const ERR = { required: 'err.required', number: 'err.number', positive: 'err.positive', range: 'err.range' } as const;
 
 function Body() {
-  const { lang, tb, rtl, row, text } = useScanLang();
+  const { lang, tb, rtl, row, text, int } = useScanLang();
   const { records, profile, status, retry } = useBody();
   const { goal, damaged, loaded, reload } = useGoal();
-  const { length } = useUnits();
+  const m = useMeasure();
+  const { length } = m;
   const cam3 = useViewerCamera();
   const cam2 = useCamera();
   const [failed, setFailed] = useState(false);
@@ -59,8 +59,9 @@ function Body() {
 
   // the form shows the saved goal until the user edits it
   const goalTexts = useMemo<Partial<Record<MeasureKey, string>>>(
-    () => (goal ? Object.fromEntries(MEASURE_KEYS.filter((k) => goal.values[k] !== undefined).map((k) => [k, length === 'cm' ? String(goal.values[k]) : lenText(goal.values[k] as number, length)])) : {}),
-    [goal, length],
+    () => (goal ? Object.fromEntries(MEASURE_KEYS.filter((k) => goal.values[k] !== undefined).map((k) => [k, m.len(goal.values[k] as number)])) : {}),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [goal, length, m.lengthLabel, lang],
   );
   // switching cm <-> in keeps what the user already typed (converted), instead of reading it in the wrong unit
   const typedUnit = useRef<LengthUnit>(length);
@@ -120,8 +121,10 @@ function Body() {
       const t = texts[k]?.trim();
       if (!t) continue;
       const r = validateMeasureText(k, t, length);
-      if (r.ok) values[k] = r.value;
-      else errs[k] = tb(ERR[r.error], { min: limitText(MEASURE_LIMITS[k].min, length), max: limitText(MEASURE_LIMITS[k].max, length), unit: tb(length) });
+      // A field left as shown keeps its exact stored cm: converting the shown inches back would drift it.
+      const original = goal?.values[k];
+      if (r.ok) values[k] = original !== undefined && t === goalTexts[k] ? original : r.value;
+      else errs[k] = tb(ERR[r.error], { min: int(Number(limitText(MEASURE_LIMITS[k].min, length))), max: int(Number(limitText(MEASURE_LIMITS[k].max, length))), unit: m.lengthLabel });
     }
     setErrors(errs);
     setSaved(false);
@@ -160,7 +163,7 @@ function Body() {
 
   return (
     <Screen>
-      <ScreenHeader title={tb('goal.title')} subtitle={tb('goal.subtitle')} rtl={rtl} onBack={goBack} backLabel={tb('back')} right={<LangChip />} />
+      <ScreenHeader title={tb('goal.title')} subtitle={tb('goal.subtitle')} rtl={rtl} onBack={goBack} backLabel={tb('back')} />
 
       <Choice
         options={[{ value: 'female', label: tb('av.modelFemale') }, { value: 'male', label: tb('av.modelMale') }]}
@@ -210,17 +213,16 @@ function Body() {
       <Card style={styles.card}>
         <Text style={[typography.heading, text]}>{tb('goal.editTitle')}</Text>
         <Text style={[typography.caption, text]}>{tb('goal.editHelp')}</Text>
-        <LengthUnitPicker />
         {damaged && <Text style={[typography.caption, text, { color: colors.alert }]}>{tb('goal.damaged')}</Text>}
         {!hasGoal && !damaged && <Text style={[typography.caption, text]}>{tb('goal.none')}</Text>}
         {MEASURE_KEYS.map((k) => (
           <Field
             key={k}
-            label={`${measureName(lang, k)} (${tb(length)})`}
+            label={`${measureName(lang, k)} (${m.lengthLabel})`}
             value={texts[k] ?? ''}
             onChangeText={(v) => { setEdits((p) => ({ ...(p ?? goalTexts), [k]: v })); setSaved(false); }}
             keyboardType='decimal-pad'
-            placeholder={currentValues[k] !== undefined ? tb('goal.currentHint', { v: `${lenText(currentValues[k]!, length)} ${tb(length)}` }) : tb('goal.currentNone')}
+            placeholder={currentValues[k] !== undefined ? tb('goal.currentHint', { v: m.lenU(currentValues[k]!) }) : tb('goal.currentNone')}
             error={errors[k]}
           />
         ))}
@@ -240,7 +242,7 @@ function Body() {
               <View key={k} style={[styles.line, row]}>
                 <Text style={[typography.body, styles.flex, text]}>{measureName(lang, k)}</Text>
                 <Text style={typography.body}>
-                  {cur === undefined ? tb('goal.noCurrent') : `${LRM}${lenText(cur, length)}`} → {LRM}{lenText(g, length)} {tb(length)}
+                  {cur === undefined ? tb('goal.noCurrent') : `${LRM}${m.len(cur)}`} → {LRM}{m.lenU(g)}
                 </Text>
               </View>
             );

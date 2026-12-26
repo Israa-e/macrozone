@@ -4,15 +4,22 @@ import { AndroidImportance } from 'expo-notifications';
 import { Platform } from 'react-native';
 import { translateApp } from '@/i18n/app';
 import type { Lang } from '@/i18n/scan';
+import { ReminderTime, loadReminderTimes, saveReminderTimes, timeKey } from '@/storage/reminders';
 
 /** AsyncStorage flag: the user switched daily reminders on. */
 export const REMINDERS_KEY = 'remindersEnabled';
 
 /** Android notification channel for the daily meal reminders. */
 export const REMINDER_CHANNEL_ID = 'meal-reminders';
-/** Fixed ids: scheduling again replaces the existing reminder instead of adding a second one. */
-export const LUNCH_REMINDER_ID = 'meal-reminder-lunch';
-export const DINNER_REMINDER_ID = 'meal-reminder-dinner';
+/** One id per time: scheduling again replaces the existing reminder instead of adding a second one. */
+export const reminderId = (t: ReminderTime) => `meal-reminder-${timeKey(t)}`;
+
+/** Lunch text around midday, dinner text in the evening, a neutral text at any other hour the user picks. */
+export function reminderBodyKey(t: ReminderTime): 'notif.lunch' | 'notif.dinner' | 'notif.generic' {
+  if (t.hour >= 11 && t.hour < 16) return 'notif.lunch';
+  if (t.hour >= 17 && t.hour < 23) return 'notif.dinner';
+  return 'notif.generic';
+}
 
 Notifications.setNotificationHandler({
   handleNotification: async () => ({
@@ -53,28 +60,19 @@ async function ensureReminderChannel(lang: Lang) {
   });
 }
 
-/** The text is fixed when a reminder is scheduled, so it is scheduled in the app's current language. */
+/** The text is fixed when a reminder is scheduled, so it is scheduled in the app's current language, at the saved times. */
 async function scheduleMealReminders(lang: Lang) {
   await ensureReminderChannel(lang);
+  const times = await loadReminderTimes();
   // The app owns every scheduled notification, so this also clears reminders scheduled by older versions (random ids).
   await Notifications.cancelAllScheduledNotificationsAsync();
-
-  const daily = (hour: number) => ({
-    type: Notifications.SchedulableTriggerInputTypes.DAILY,
-    hour,
-    minute: 0,
-    channelId: REMINDER_CHANNEL_ID,
-  });
-  await Notifications.scheduleNotificationAsync({
-    identifier: LUNCH_REMINDER_ID,
-    content: { title: translateApp(lang, 'notif.title'), body: translateApp(lang, 'notif.lunch') },
-    trigger: daily(12),
-  });
-  await Notifications.scheduleNotificationAsync({
-    identifier: DINNER_REMINDER_ID,
-    content: { title: translateApp(lang, 'notif.title'), body: translateApp(lang, 'notif.dinner') },
-    trigger: daily(18),
-  });
+  for (const t of times) {
+    await Notifications.scheduleNotificationAsync({
+      identifier: reminderId(t),
+      content: { title: translateApp(lang, 'notif.title'), body: translateApp(lang, reminderBodyKey(t)) },
+      trigger: { type: Notifications.SchedulableTriggerInputTypes.DAILY, hour: t.hour, minute: t.minute, channelId: REMINDER_CHANNEL_ID },
+    });
+  }
 }
 
 /**
@@ -115,5 +113,20 @@ export function refreshMealReminders(lang: Lang): Promise<void> {
     } catch {
       // A failed refresh keeps whatever was scheduled before; nothing to tell the user.
     }
+  });
+}
+
+/**
+ * Saves the user's reminder times and, when reminders are on (and allowed), schedules them again. When reminders are off the
+ * times are only saved and used next time they are switched on. Returns the cleaned list that was stored.
+ */
+export function setReminderTimes(times: ReminderTime[], lang: Lang): Promise<ReminderTime[]> {
+  return serial(async () => {
+    const saved = await saveReminderTimes(times);
+    if ((await AsyncStorage.getItem(REMINDERS_KEY)) === 'true') {
+      const { status } = await Notifications.getPermissionsAsync();
+      if (status === 'granted') await scheduleMealReminders(lang);
+    }
+    return saved;
   });
 }

@@ -9,13 +9,12 @@ import {
   changeOf,
   compareSnapshots,
   filterRange,
-  formatCmDelta,
   recordDays,
   seriesOf,
   snapshotAt,
 } from '@/body/measurements';
 import CompareTable, { describeChange } from '@/components/body/CompareTable';
-import { Chips, LangChip, dayLabel, goBack } from '@/components/body/shared';
+import { Chips, dayLabel, goBack } from '@/components/body/shared';
 import Button from '@/components/Button';
 import Card from '@/components/Card';
 import ConfirmDialog from '@/components/ConfirmDialog';
@@ -27,8 +26,7 @@ import { ScanLangProvider, useScanLang } from '@/components/scan/ScanLang';
 import Screen from '@/components/Screen';
 import ScreenHeader from '@/components/ScreenHeader';
 import { useBody } from '@/hooks/useBody';
-import { useUnits } from '@/hooks/useUnits';
-import { fromCm, lenText } from '@/body/units';
+import { useMeasure } from '@/hooks/useMeasure';
 import { measureName } from '@/i18n/body';
 import { deleteBodyRecord } from '@/storage/body';
 import { colors, spacing, typography } from '@/styles/global';
@@ -36,9 +34,9 @@ import { colors, spacing, typography } from '@/styles/global';
 const LRM = '‎';
 
 function Body() {
-  const { lang, tb, rtl, row, text } = useScanLang();
+  const { lang, tb, rtl, row, text, trim } = useScanLang();
   const { records, status, reload, retry } = useBody();
-  const { length } = useUnits();
+  const m = useMeasure();
   const [range, setRange] = useState<RangeKey>('30');
   const [from, setFrom] = useState<string | null>(null);
   const [to, setTo] = useState<string | null>(null);
@@ -69,7 +67,7 @@ function Body() {
     reload();
   };
 
-  const header = <ScreenHeader title={tb('hist.title')} subtitle={tb('body.title')} rtl={rtl} onBack={goBack} backLabel={tb('back')} right={<LangChip />} />;
+  const header = <ScreenHeader title={tb('hist.title')} subtitle={tb('body.title')} rtl={rtl} onBack={goBack} backLabel={tb('back')} />;
 
   if (records.length === 0) {
     return (
@@ -115,15 +113,15 @@ function Body() {
             <View key={k} style={styles.change}>
               <View style={[styles.line, row]}>
                 <Text style={[typography.body, styles.flex, text, { fontWeight: '600' }]}>{measureName(lang, k)}</Text>
-                <Text style={[typography.heading, styles.num]}>{LRM}{c.latest ? lenText(c.latest.value, length) : ''} {tb(length)}</Text>
+                <Text style={[typography.heading, styles.num]}>{LRM}{c.latest ? m.len(c.latest.value) : ''} {m.lengthLabel}</Text>
               </View>
               <Text style={[typography.caption, text]}>
-                {tb('hist.valueOn', { v: c.latest ? `${lenText(c.latest.value, length)} ${tb(length)}` : '', d: dayLabel(c.latest?.date ?? '', lang) })}
+                {tb('hist.valueOn', { v: c.latest ? `${m.lenU(c.latest.value)}` : '', d: dayLabel(c.latest?.date ?? '', lang) })}
               </Text>
               {c.previous ? (
                 <Text style={[typography.caption, text]}>
-                  {tb('hist.previous')}: {LRM}{lenText(c.previous.value, length)} {tb(length)} · {describeChange(tb, c.diffCm, length)}
-                  {c.diffCm ? ` (${LRM}${formatCmDelta(fromCm(c.diffCm, length))} ${tb(length)}${c.pct !== null ? `, ${LRM}${c.pct > 0 ? '+' : ''}${c.pct}%` : ''})` : ''}
+                  {tb('hist.previous')}: {LRM}{m.len(c.previous.value)} {m.lengthLabel} · {describeChange(tb, c.diffCm, m)}
+                  {c.diffCm ? ` (${LRM}${m.lenDelta(c.diffCm)} ${m.lengthLabel}${c.pct !== null ? `, ${LRM}${c.pct > 0 ? '+' : ''}${trim(c.pct, 1)}%` : ''})` : ''}
                 </Text>
               ) : (
                 <Text style={[typography.caption, text]}>{tb('hist.noPrevious')}</Text>
@@ -185,7 +183,7 @@ function Body() {
               {keys.map((k) => (
                 <View key={k} style={[styles.line, row]}>
                   <Text style={[typography.body, styles.flex, text]}>{measureName(lang, k)}</Text>
-                  <Text style={[typography.body, styles.num]}>{LRM}{lenText(r.values[k] as number, length)} {tb(length)}</Text>
+                  <Text style={[typography.body, styles.num]}>{LRM}{m.len(r.values[k] as number)} {m.lengthLabel}</Text>
                 </View>
               ))}
               {r.thighLocation && (r.values.thighL !== undefined || r.values.thighR !== undefined) ? (
@@ -210,19 +208,19 @@ function Body() {
 }
 
 function AreaChart({ area, points }: { area: MeasureKey; points: ReturnType<typeof seriesOf> }) {
-  const { lang, tb, text } = useScanLang();
-  const { length } = useUnits();
+  const { lang, tb, text, fixed } = useScanLang();
+  const m = useMeasure();
   const name = measureName(lang, area);
   if (points.length === 0) return null;
-  const entries = points.map((p) => ({ id: p.id, kg: fromCm(p.value, length), at: parseAt(p.date) }));
+  const entries = points.map((p) => ({ id: p.id, kg: m.lenValue(p.value), at: parseAt(p.date) }));
   const fmt = (iso: string) => dayLabel(iso.slice(0, 10), lang).replace(/ \d{4}$/, '');
   return (
     <View style={{ gap: spacing.xs }}>
-      <Text style={[typography.label, text]}>{name} ({tb(length)})</Text>
+      <Text style={[typography.label, text]}>{name} ({m.lengthLabel})</Text>
       {points.length >= 2 ? (
-        <WeightChart entries={entries} summary={`${tb('hist.chartSummary', { name })}: ${points.map((p) => tb('hist.valueOn', { v: `${lenText(p.value, length)} ${tb(length)}`, d: dayLabel(p.date, lang) })).join(', ')}`} formatDay={fmt} height={130} />
+        <WeightChart entries={entries} summary={`${tb('hist.chartSummary', { name })}: ${points.map((p) => tb('hist.valueOn', { v: `${m.lenU(p.value)}`, d: dayLabel(p.date, lang) })).join(', ')}`} formatDay={fmt} formatValue={(v) => fixed(v, 1)} height={130} />
       ) : (
-        <Text style={[typography.caption, text]}>{tb('hist.valueOn', { v: `${lenText(points[0].value, length)} ${tb(length)}`, d: dayLabel(points[0].date, lang) })} · {tb('hist.noChart')}</Text>
+        <Text style={[typography.caption, text]}>{tb('hist.valueOn', { v: `${m.lenU(points[0].value)}`, d: dayLabel(points[0].date, lang) })} · {tb('hist.noChart')}</Text>
       )}
     </View>
   );

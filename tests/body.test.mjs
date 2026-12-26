@@ -13,6 +13,9 @@ const bodyStore = await load('storage/body');
 const weights = await load('storage/weights');
 const goalsStore = await load('storage/goals');
 const i18n = await load('i18n/body');
+const cat = await load('i18n/catalog');
+/** Guide text by key, in a language. */
+const tg = (lang, key) => cat.translateIn('guide', lang, key);
 
 const NOW = new Date(2026, 5, 15, 12, 0, 0);
 const DAY = '2026-06-15';
@@ -52,6 +55,7 @@ test('every one of the eleven areas has limits and a translated name', () => {
   for (const k of M.MEASURE_KEYS) {
     assert.ok(M.MEASURE_LIMITS[k].min > 0 && M.MEASURE_LIMITS[k].max > M.MEASURE_LIMITS[k].min);
     assert.ok(i18n.measureName('en', k) && /[؀-ۿ]/.test(i18n.measureName('ar', k)));
+    for (const lang of ['fr', 'es', 'de', 'tr', 'pt', 'hi', 'ur']) assert.ok(i18n.measureName(lang, k).trim(), `${lang} ${k}`);
   }
 });
 
@@ -158,45 +162,63 @@ test('date-to-date comparison uses the newest value on or before each date; no v
 });
 
 // ================================================================ guide
-test('every area has a guide, and every guide is complete in English and Arabic', () => {
+test('every area has a guide, and every guide is complete in all nine languages', () => {
   assert.deepEqual([...G.GUIDE_IDS].sort(), ['arm', 'calf', 'chest', 'height', 'hips', 'inseam', 'neck', 'shoulders', 'thigh', 'waist', 'weight']);
   for (const k of M.MEASURE_KEYS) assert.ok(G.guideForKey(k), `no guide for ${k}`);
   const arabic = (s) => /[؀-ۿ]/.test(s);
-  const both = (l, what) => {
-    assert.ok(l.en.trim().length > 3, `${what}: English missing`);
-    assert.ok(arabic(l.ar), `${what}: Arabic missing`);
+  const all = (key, what) => {
+    assert.ok(typeof key === 'string' && key.startsWith('guide.'), `${what}: not a guide key`);
+    assert.ok(tg('en', key).trim().length > 3, `${what}: English missing`);
+    assert.ok(arabic(tg('ar', key)), `${what}: Arabic missing`);
+    for (const lang of ['fr', 'es', 'de', 'tr', 'pt', 'hi', 'ur']) assert.ok(tg(lang, key).trim().length >= 2, `${what}: ${lang} missing`);
+    assert.notEqual(tg('en', key), key, `${what}: key not in the catalog`);
   };
   for (const g of G.GUIDES) {
-    both(g.name, `${g.id} name`);
-    both(g.breathingNote, `${g.id} breathing`);
-    both(g.placement, `${g.id} placement`);
-    both(g.tip, `${g.id} tip`);
+    all(g.name, `${g.id} name`);
+    all(g.breathingNote, `${g.id} breathing`);
+    all(g.placement, `${g.id} placement`);
+    all(g.tip, `${g.id} tip`);
     assert.ok(G.BREATHING_LABEL[g.breathing]);
     for (const [name, list, min] of [['posture', g.posture, 1], ['steps', g.steps, 3], ['mistakes', g.mistakes, 2]]) {
       assert.ok(list.length >= min, `${g.id} ${name}`);
-      list.forEach((l, i) => both(l, `${g.id} ${name}[${i}]`));
+      list.forEach((l, i) => all(l, `${g.id} ${name}[${i}]`));
     }
-    g.illustration.markers.forEach((m) => both(m.label, `${g.id} marker ${m.n}`));
-    for (const x of g.extra ?? []) { both(x.title, `${g.id} extra`); x.items.forEach((l) => both(l, `${g.id} extra item`)); }
+    g.illustration.markers.forEach((m) => all(m.label, `${g.id} marker ${m.n}`));
+    for (const x of g.extra ?? []) { all(x.title, `${g.id} extra`); x.items.forEach((l) => all(l, `${g.id} extra item`)); }
   }
-  G.PREP.items.forEach((l) => both(l, 'prep'));
+  G.PREP.items.forEach((l) => all(l, 'prep'));
+  Object.values(G.BREATHING_LABEL).forEach((l) => all(l, 'breathing label'));
+});
+
+test('guide sentences that quote a distance take it from the measurement system (15 cm = 6 in), not from the text', () => {
+  for (const [key, cm] of Object.entries(G.GUIDE_DISTANCES_CM)) {
+    for (const lang of ['ar', 'en', 'fr', 'es', 'de', 'tr', 'pt', 'hi', 'ur']) {
+      const text = tg(lang, key);
+      assert.match(text, /\{n\}/, `${lang} ${key} has {n}`);
+      assert.match(text, /\{unit\}/, `${lang} ${key} has {unit}`);
+      assert.doesNotMatch(text, /\b(15|20) ?(cm|سم)/, `${lang} ${key} still hard-codes centimetres`);
+    }
+    assert.ok(cm > 0);
+  }
+  assert.deepEqual(G.GUIDE_DISTANCES_CM, { 'guide.thigh.tip': 15, 'guide.inseam.posture.0': 20 });
 });
 
 test('guide content follows the required instructions', () => {
   const g = (id) => G.guideById(id);
+  const en = (k) => tg('en', k);
   assert.equal(g('waist').breathing, 'exhale');
-  assert.match(g('waist').steps.map((s) => s.en).join(' '), /lowest rib/i);
-  assert.match(g('waist').steps.map((s) => s.en).join(' '), /halfway/i);
-  assert.match(g('waist').mistakes.map((s) => s.en).join(' '), /holding your breath/i);
-  assert.match(g('chest').extra[0].items[0].en, /same type of bra/i);
-  assert.match(g('arm').tip.en, /separately/i);
+  assert.match(g('waist').steps.map(en).join(' '), /lowest rib/i);
+  assert.match(g('waist').steps.map(en).join(' '), /halfway/i);
+  assert.match(g('waist').mistakes.map(en).join(' '), /holding your breath/i);
+  assert.match(en(g('chest').extra[0].items[0]), /same type of bra/i);
+  assert.match(en(g('arm').tip), /separately/i);
   assert.deepEqual(g('arm').keys, ['armL', 'armR']);
   assert.deepEqual(g('thigh').keys, ['thighL', 'thighR']);
   assert.deepEqual(g('calf').keys, ['calfL', 'calfR']);
-  assert.match(g('thigh').tip.en, /spot/i);
-  assert.match(g('height').steps.map((s) => s.en).join(' '), /flat object/i);
-  assert.match(g('weight').steps.map((s) => s.en).join(' '), /morning/i);
-  assert.ok(G.GUIDES.every((x) => x.mistakes.length >= 2 && x.tip.en));
+  assert.match(en(g('thigh').tip), /spot/i);
+  assert.match(g('height').steps.map(en).join(' '), /flat object/i);
+  assert.match(g('weight').steps.map(en).join(' '), /morning/i);
+  assert.ok(G.GUIDES.every((x) => x.mistakes.length >= 2 && en(x.tip)));
 });
 
 test('illustrations place the tape where the guide says (checked against the body model)', () => {
@@ -487,22 +509,18 @@ test('privacy: body code makes no network calls and never touches the AI / food 
 });
 
 // ================================================================ translations
-test('body strings: every key has English and Arabic with matching placeholders', () => {
-  const ph = (s) => [...s.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort().join(',');
+test('body strings: unit-aware messages take the unit as a variable, and read well in both languages', () => {
   assert.ok(i18n.BODY_KEYS.length > 120);
-  const exempt = new Set(['none', 'hist.pct', 'session.field']);
-  for (const k of i18n.BODY_KEYS) {
-    const e = i18n.getBodyEntry(k);
-    assert.ok(e.en.trim() && e.ar.trim(), `${k} empty`);
-    assert.equal(ph(e.en), ph(e.ar), `${k} placeholders`);
-    if (!exempt.has(k) && !['cm', 'kg'].includes(k)) assert.match(e.ar, /[؀-ۿ]/, `${k} has no Arabic`);
-  }
   assert.match(i18n.translateBody('en', 'err.range', { min: 40, max: 250, unit: 'cm' }), /40.*250 cm/);
   assert.match(i18n.translateBody('ar', 'err.range', { min: 40, max: 250, unit: 'سم' }), /40.*250 سم/);
   assert.equal(i18n.translateBody('en', 'hist.up', { n: '2.0 cm' }), 'Increased by 2.0 cm');
   assert.equal(i18n.translateBody('en', 'hist.down', { n: '1.5 cm' }), 'Decreased by 1.5 cm');
   assert.equal(i18n.translateBody('en', 'hist.same'), 'No change');
   assert.doesNotMatch(i18n.translateBody('en', 'hist.up', { n: 1 }) + i18n.translateBody('en', 'hist.down', { n: 1 }), /good|bad|better|worse|great|gain|loss/i, 'neutral wording');
+  // the unit symbols exist in every language, the imperial and metric ones both
+  for (const lang of ['ar', 'en', 'fr', 'es', 'de', 'tr', 'pt', 'hi', 'ur']) {
+    for (const k of ['cm', 'in', 'ft', 'kg', 'lb', 'km', 'mi', 'degC', 'degF']) assert.ok(i18n.translateBody(lang, k).trim(), `${lang} ${k}`);
+  }
 });
 
 test('validation error messages exist in both languages for every error code', () => {

@@ -7,6 +7,8 @@ export const WEIGHT_LIMITS = { min: 25, max: 400 } as const;
 const DAY_MS = 24 * 3600 * 1000;
 
 export const roundKg = (n: number): number => Math.round(n * 10) / 10;
+/** What is saved for a weight: two decimals, so a value typed in pounds (160 lb = 72.57 kg) is shown as 160.0 lb again instead of drifting to 160.1. Display still uses one decimal. */
+export const storedKg = (n: number): number => Math.round(n * 100) / 100;
 
 export type WeightError = 'required' | 'range';
 export function validateKg(n: number): WeightError | null {

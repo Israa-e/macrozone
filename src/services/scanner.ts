@@ -65,6 +65,16 @@ export function analyzePhoto(image: { base64: string; mimeType: string }, signal
   );
 }
 
+/** Finds the foods in a sentence the user spoke. Only the transcript text is sent, never audio. */
+export function analyzeMealText(text: string, signal?: AbortSignal): Promise<AnalyzeResponse> {
+  return request<AnalyzeResponse>(
+    '/api/parse-meal',
+    { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ text }) },
+    70_000, // a sleeping free Render instance needs ~1 min to wake
+    signal,
+  );
+}
+
 /** AI estimate of one typical serving of a typed meal name (calories and macros). */
 export async function estimateMeal(name: string, signal?: AbortSignal): Promise<MealEstimate> {
   const r = await request<{ estimate: MealEstimate }>(

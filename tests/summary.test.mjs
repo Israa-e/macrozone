@@ -30,7 +30,7 @@ test('daily summary can be built from Arabic labels (copy / share follow the app
     g: app.translateApp('ar', 'common.g'),
   };
   const text = macros.buildSummary(MEALS, GOALS, labels);
-  assert.ok(text.startsWith('ملخص نومي اليومي'));
+  assert.ok(text.startsWith('ملخص Nomi اليومي'));
   assert.ok(text.includes('السعرات: 850 / 2000'));
   assert.ok(text.includes('الوجبات: 2 مسجّلة اليوم'));
   assert.ok(!text.includes('Calories'));

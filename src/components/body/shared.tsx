@@ -9,6 +9,7 @@ import { useScanLang } from '@/components/scan/ScanLang';
 import { colors, radius, spacing, typography } from '@/styles/global';
 import { formatDay } from '@/i18n/health';
 import { measureName } from '@/i18n/body';
+import type { Lang } from '@/i18n/languages';
 
 /** The "?" button next to a measurement field: opens the guide for that area. */
 export function HelpButton({ guideId, name }: { guideId: GuideId; name: string }) {
@@ -77,7 +78,7 @@ export function Chips<T extends string>({ options, value, onChange, label }: { o
   );
 }
 
-export const dayLabel = (day: string, lang: 'en' | 'ar') => {
+export const dayLabel = (day: string, lang: Lang) => {
   const d = parseDay(day);
   return d ? `${formatDay(d.toISOString(), lang)} ${d.getFullYear()}` : day;
 };
@@ -96,19 +97,5 @@ const styles = StyleSheet.create({
   chipText: { color: colors.text, fontSize: 14, fontWeight: '600' },
 });
 
-/** The EN/AR switch used in every screen header (same language setting as the rest of the health screens). */
-export function LangChip() {
-  const { lang, setLang, th } = useScanLang();
-  return (
-    <Pressable onPress={() => setLang(lang === 'en' ? 'ar' : 'en')} accessibilityRole='button' style={chipStyles.chip}>
-      <Text style={chipStyles.text}>{th('common.lang')}</Text>
-    </Pressable>
-  );
-}
-
-const chipStyles = StyleSheet.create({
-  chip: { minWidth: 44, height: 44, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.primarySoft, paddingHorizontal: 14 },
-  text: { color: colors.primary, fontWeight: '700', fontSize: 14 },
-});
 
 export const goBack = () => (router.canGoBack() ? router.back() : router.replace('/body'));

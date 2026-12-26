@@ -3,7 +3,6 @@ import * as Haptics from 'expo-haptics';
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import Text from '@/components/Text';
-import Animated, { FadeInDown } from 'react-native-reanimated';
 import Card from './Card';
 import ConfirmDialog from './ConfirmDialog';
 import MealEditSheet from './MealEditSheet';
@@ -23,14 +22,13 @@ type MealItemProps = {
   fat: number;
   createdAt: string;
   source?: 'manual' | 'ai-scan';
-  index?: number;
   /** 'home' = compact card of the dashboard, 'diary' = full card of the Meals tab (edit and delete buttons). */
   variant?: 'home' | 'diary';
   /** Called after the meal is deleted or edited, so the list reloads. */
   onDelete: () => void;
 };
 
-export default function MealItem({ id, name, calories, protein, carbs, fat, createdAt, source, index = 0, variant = 'home', onDelete }: MealItemProps) {
+export default function MealItem({ id, name, calories, protein, carbs, fat, createdAt, source, variant = 'home', onDelete }: MealItemProps) {
   const { ta, row, text, lang } = useScanLang();
   const [confirming, setConfirming] = useState(false);
   const [editing, setEditing] = useState(false);
@@ -43,7 +41,9 @@ export default function MealItem({ id, name, calories, protein, carbs, fat, crea
   };
 
   return (
-    <Animated.View entering={FadeInDown.duration(300).delay(Math.min(index, 6) * 40)}>
+    // No entering animation here: a Reanimated entering animation on cards that mount while their tab is not on screen could
+    // stay at opacity 0, leaving an empty gap where the meal should be (the totals still counted it).
+    <View>
       <Card style={styles.card}>
         {variant === 'diary' ? (
           <View style={[styles.top, row]}>
@@ -98,9 +98,9 @@ export default function MealItem({ id, name, calories, protein, carbs, fat, crea
                   <EstPill row={row} label={ta('meal.aiEstimate')} />
                 ) : (
                   <>
-                    <Chip label='P' value={protein} bg={colors.secondarySoft} fg={colors.secondaryText} />
-                    <Chip label='C' value={carbs} bg={colors.accentSoft} fg={colors.accentText} />
-                    <Chip label='F' value={fat} bg={colors.lavenderSoft} fg={colors.lavenderText} />
+                    <Chip label={ta('macro.proteinShort')} value={protein} bg={colors.secondarySoft} fg={colors.secondaryText} />
+                    <Chip label={ta('macro.carbsShort')} value={carbs} bg={colors.accentSoft} fg={colors.accentText} />
+                    <Chip label={ta('macro.fatShort')} value={fat} bg={colors.lavenderSoft} fg={colors.lavenderText} />
                   </>
                 )}
               </View>
@@ -128,7 +128,7 @@ export default function MealItem({ id, name, calories, protein, carbs, fat, crea
           onDelete();
         }}
       />
-    </Animated.View>
+    </View>
   );
 }
 

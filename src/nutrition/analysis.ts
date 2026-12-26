@@ -16,6 +16,8 @@ export type DetectedItem = {
   /** Relative hint only. Weights are never read from the photo. */
   portionHint: 'small' | 'medium' | 'large' | 'unknown';
   isCompositeDish: boolean;
+  /** Only for a described (spoken) meal: grams worked out from the quantity the user said, e.g. "2 eggs". Editable in review. */
+  grams?: number;
 };
 
 export type Uncertainty = { topic: QuestionTopic; itemNameEn?: string };

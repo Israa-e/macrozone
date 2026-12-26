@@ -4,7 +4,7 @@ import {
   WeightError,
   isDuplicate,
   isValidEntry,
-  roundKg,
+  storedKg,
   sortNewestFirst,
   validateKg,
 } from '@/health/weight';
@@ -54,7 +54,7 @@ export type WeightResult = { ok: true; entry: WeightEntry } | { ok: false; error
 /** Adds a measurement stamped with the current date and time. Existing entries are never changed. */
 export const addWeight = (kg: number, now: Date = new Date()): Promise<WeightResult> =>
   serialize(async () => {
-    const value = roundKg(kg);
+    const value = storedKg(kg);
     const invalid = validateKg(value);
     if (invalid) return { ok: false, error: invalid };
     const loaded = await read();
@@ -68,7 +68,7 @@ export const addWeight = (kg: number, now: Date = new Date()): Promise<WeightRes
 /** Corrects the value of one measurement; its date and time are kept. */
 export const updateWeight = (id: string, kg: number): Promise<WeightResult> =>
   serialize(async () => {
-    const value = roundKg(kg);
+    const value = storedKg(kg);
     const invalid = validateKg(value);
     if (invalid) return { ok: false, error: invalid };
     const loaded = await read();
