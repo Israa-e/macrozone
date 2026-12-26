@@ -15,25 +15,25 @@ import FoodSearch, { FoodPick } from '@/components/scan/FoodSearch';
 import QuestionCard from '@/components/scan/QuestionCard';
 import MacroPills from '@/components/scan/MacroPills';
 import ReviewStep from '@/components/scan/ReviewStep';
+import VoiceAnalyzing from '@/components/scan/VoiceAnalyzing';
 import VoiceMode from '@/components/scan/VoiceMode';
 import { ScanLangProvider, useScanLang } from '@/components/scan/ScanLang';
 import Screen from '@/components/Screen';
-import { totalNutrients, calorieRange, toMealInput } from '@/nutrition/calc';
+import { totalNutrients } from '@/nutrition/calc';
+import { saveAiMeal } from '@/nutrition/saveMeal';
 import { MealAnalysis } from '@/nutrition/analysis';
 import { Answer, applyAnswer, buildQuestionQueue, Question } from '@/nutrition/questions';
 import { resolveAnalysis } from '@/nutrition/resolve';
 import { Ingredient } from '@/nutrition/types';
 import { compressForUpload, pickPhoto } from '@/services/photo';
 import { analyzeMealText, analyzePhoto, estimateMeal, ScannerError, searchUsda, warmUpServer } from '@/services/scanner';
-import { getSpeech } from '@/services/speech';
-import { addMeal } from '@/storage/meals';
 import { colors, radius, spacing, typography } from '@/styles/global';
 
 type Photo = { uri: string; width: number; height: number };
 type Step =
   | { name: 'capture'; denied?: { canAskAgain: boolean } }
   | { name: 'consent' }
-  | { name: 'analyzing' }
+  | { name: 'analyzing'; voice?: boolean }
   | { name: 'quality'; kind: 'unclear' | 'not_food' }
   | { name: 'voice'; notice?: string }
   | { name: 'error'; code: string; manualEntry: boolean; source: 'photo' | 'voice' }
@@ -42,9 +42,9 @@ type Step =
 
 type Picker = { mode: 'add' } | { mode: 'replace'; id: string } | null;
 
-function ScanFlow() {
+function ScanFlow({ initial }: { initial: 'capture' | 'voice' }) {
   const { t, lang, row, text } = useScanLang();
-  const [step, setStep] = useState<Step>({ name: 'capture' });
+  const [step, setStep] = useState<Step>(initial === 'voice' ? { name: 'voice' } : { name: 'capture' });
   const [photo, setPhoto] = useState<Photo | null>(null);
   const [agreed, setAgreed] = useState(false);
   const [analysis, setAnalysis] = useState<MealAnalysis | null>(null);
@@ -60,7 +60,7 @@ function ScanFlow() {
   const abortRef = useRef<AbortController | null>(null);
   const addCounter = useRef(0);
   const voiceText = useRef('');
-  const [canVoice] = useState(() => getSpeech() !== null);
+  const [spoken, setSpoken] = useState('');
 
   useEffect(() => {
     warmUpServer();
@@ -120,14 +120,15 @@ function ScanFlow() {
   };
 
   /** The user said what they ate: only the transcript text goes to the server. */
-  const analyzeVoice = async (spoken: string) => {
-    voiceText.current = spoken;
+  const analyzeVoice = async (said: string) => {
+    voiceText.current = said;
+    setSpoken(said);
     setPhoto(null);
     const ctrl = new AbortController();
     abortRef.current = ctrl;
-    setStep({ name: 'analyzing' });
+    setStep({ name: 'analyzing', voice: true });
     try {
-      const res = await analyzeMealText(spoken, ctrl.signal);
+      const res = await analyzeMealText(said, ctrl.signal);
       if (ctrl.signal.aborted) return;
       await ingest(res.analysis, ctrl, 'voice');
     } catch (e) {
@@ -190,23 +191,7 @@ function ScanFlow() {
     setSaving(true);
     setSaveError(false);
     try {
-      const input = toMealInput(mealName.trim(), ingredients, fraction);
-      const range = calorieRange(ingredients, fraction);
-      await addMeal({
-        ...input,
-        source: 'ai-scan',
-        eatenFraction: fraction,
-        calorieRange: { min: Math.round(range.min), max: Math.round(range.max) },
-        ingredients: ingredients.map((i) => ({
-          name: i.name,
-          nameAr: i.nameAr,
-          grams: i.grams,
-          gramsConfirmed: i.gramsConfirmed,
-          per100g: i.per100g,
-          food: i.food,
-          origin: i.origin,
-        })),
-      });
+      await saveAiMeal(mealName, ingredients, fraction);
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
       router.replace('/');
     } catch {
@@ -221,7 +206,7 @@ function ScanFlow() {
 
   const header = (
     <View style={[styles.header, row]}>
-      <Text style={[typography.title, styles.headerTitle, text]}>{step.name === 'review' ? t('review.title') : step.name === 'voice' ? t('voice.title') : t('scan.title')}</Text>
+      <Text style={[typography.title, styles.headerTitle, text]}>{step.name === 'review' ? t('review.title') : initial === 'voice' ? t('voice.title') : t('scan.title')}</Text>
       <Pressable onPress={close} accessibilityRole='button' accessibilityLabel={t('scan.close')} hitSlop={10} style={styles.chip}>
         <Ionicons name='close' size={20} color={colors.primary} />
       </Pressable>
@@ -250,12 +235,11 @@ function ScanFlow() {
         )}
         <Button title={t('scan.takePhoto')} icon='camera' onPress={() => choose('camera')} />
         <Button title={t('scan.chooseGallery')} icon='images' variant='secondary' onPress={() => choose('library')} />
-        {canVoice && <Button title={t('voice.open')} icon='mic' variant='secondary' onPress={() => setStep({ name: 'voice' })} />}
         <Button title={t('scan.manual')} variant='secondary' onPress={manual} />
       </>
     );
   } else if (step.name === 'voice') {
-    body = <VoiceMode key={step.notice ?? 'voice'} notice={step.notice} onDone={analyzeVoice} onCancel={() => setStep({ name: 'capture' })} />;
+    body = <VoiceMode key={step.notice ?? 'voice'} notice={step.notice} onDone={analyzeVoice} onCancel={close} />;
   } else if (step.name === 'consent' && photo) {
     body = (
       <>
@@ -277,6 +261,8 @@ function ScanFlow() {
         </View>
       </>
     );
+  } else if (step.name === 'analyzing' && step.voice) {
+    body = <VoiceAnalyzing text={spoken} onCancel={() => { abortRef.current?.abort(); setStep({ name: 'voice' }); }} />;
   } else if (step.name === 'analyzing') {
     body = (
       <>
@@ -371,12 +357,17 @@ function ScanFlow() {
   );
 }
 
-export default function ScanScreen() {
+/** The meal-from-AI flow. `initial` picks the way in: the camera, or Voice mode (its own screen, see app/voice.tsx). */
+export function MealFlowScreen({ initial }: { initial: 'capture' | 'voice' }) {
   return (
     <ScanLangProvider>
-      <ScanFlow />
+      <ScanFlow initial={initial} />
     </ScanLangProvider>
   );
+}
+
+export default function ScanScreen() {
+  return <MealFlowScreen initial='capture' />;
 }
 
 const styles = StyleSheet.create({

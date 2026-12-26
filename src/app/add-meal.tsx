@@ -8,7 +8,7 @@ import ScreenHeader from '@/components/ScreenHeader';
 import { useFoodSuggestions } from '@/hooks/useFoodSuggestions';
 import { FoodSuggestion, macrosFor } from '@/nutrition/suggest';
 import { addMeal } from '@/storage/meals';
-import ScanPromo from '@/components/ScanPromo';
+import MealPromos from '@/components/MealPromos';
 import { useScanLang } from '@/components/scan/ScanLang';
 import { colors, spacing, typography } from '@/styles/global';
 import { parseNumber } from '@/utils/macros';
@@ -153,7 +153,7 @@ export default function AddMealScreen() {
     <Screen enter={false}>
       <ScreenHeader title={ta('add.title')} subtitle={ta('add.subtitle')} onBack={leave} />
 
-      <ScanPromo avoidFab={false} />
+      <MealPromos avoidFab={false} />
       <Text style={[typography.caption, text, styles.hint]}>{ta('add.scanBody')}</Text>
 
       <Text style={[typography.heading, text]}>{ta('add.manual')}</Text>

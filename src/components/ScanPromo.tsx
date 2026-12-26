@@ -11,7 +11,7 @@ import { useScanLang } from '@/components/scan/ScanLang';
 import { art, colors, motion, radius, shadow, spacing } from '@/styles/global';
 
 /** Large call-to-action for the AI food scanner: Nomi with a camera, on a lavender-to-coral gradient. */
-export default function ScanPromo({ avoidFab = true }: { avoidFab?: boolean }) {
+export default function ScanPromo({ avoidFab = true, compact = false }: { avoidFab?: boolean; /** Half-width tile, shown next to the voice tile. */ compact?: boolean }) {
   const { ta, row, text } = useScanLang();
   const narrow = useWindowDimensions().width < 360;
   const id = useId();
@@ -43,8 +43,22 @@ export default function ScanPromo({ avoidFab = true }: { avoidFab?: boolean }) {
   }, [avoidFab, focused, id, measure]);
 
   return (
-    <PressableScale onPress={() => router.push('/scan')} accessibilityRole='button' accessibilityLabel={`${ta('scanCard.title')}. ${ta('scanCard.body')}`} to={0.97} style={styles.card}>
+    <PressableScale onPress={() => router.push('/scan')} accessibilityRole='button' accessibilityLabel={`${ta('scanCard.title')}. ${ta('scanCard.body')}`} to={0.97} style={[styles.card, compact && styles.tile]}>
       <GradientBg from='#4F40B8' to='#6F5FDB' bubbles={[[95, 10, 30, art.coral, 0.35], [70, 110, 28, art.yellow, 0.22]]} />
+      {compact ? (
+        <View style={styles.col}>
+          <View ref={mascotBox} onLayout={avoidFab ? measure : undefined} collapsable={false}>
+            <Mascot size={84} prop='camera' mood='wow' float={settled && focused} alive={settled && focused} />
+          </View>
+          <View style={styles.titleBox}>
+            <Text style={styles.titleSm} numberOfLines={2}>{ta('scanCard.title')}</Text>
+          </View>
+          <View style={[styles.cta, styles.ctaFull, row]}>
+            <Ionicons name='camera' size={16} color={colors.onAccent} />
+            <Text style={styles.ctaText} numberOfLines={1}>{ta('scanCard.ctaShort')}</Text>
+          </View>
+        </View>
+      ) : (
       <View style={[styles.row, row]}>
         <View style={styles.text}>
           <Text style={[styles.title, text]}>{ta('scanCard.title')}</Text>
@@ -58,12 +72,18 @@ export default function ScanPromo({ avoidFab = true }: { avoidFab?: boolean }) {
           <Mascot size={narrow ? 80 : 104} prop='camera' mood='wow' float={settled && focused} alive={settled && focused} />
         </View>
       </View>
+      )}
     </PressableScale>
   );
 }
 
 const styles = StyleSheet.create({
   card: { borderRadius: radius.xl, overflow: 'hidden', padding: spacing.lg, backgroundColor: colors.lavenderText, ...shadow },
+  tile: { flex: 1, minWidth: 0 },
+  col: { flex: 1, alignItems: 'center', gap: 6 },
+  titleBox: { minHeight: 48, justifyContent: 'center', alignSelf: 'stretch' },
+  titleSm: { color: colors.onPrimary, fontSize: 18, lineHeight: 24, fontWeight: '800', textAlign: 'center' },
+  ctaFull: { alignSelf: 'stretch', justifyContent: 'center' },
   row: { alignItems: 'center', gap: spacing.md },
   text: { flex: 1, minWidth: 0, gap: 4 },
   title: { color: colors.onPrimary, fontSize: 20, lineHeight: 28, fontWeight: '800' },

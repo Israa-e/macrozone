@@ -5,7 +5,6 @@ import EmptyState from '@/components/EmptyState';
 import LoadingView from '@/components/LoadingView';
 import MacroProgress from '@/components/MacroProgress';
 import Screen from '@/components/Screen';
-import ScanPromo from '@/components/ScanPromo';
 import ShareButton from '@/components/ShareButton';
 import TodayMeals from '@/components/TodayMeals';
 import WaterTracker from '@/components/WaterTracker';
@@ -62,7 +61,6 @@ export default function HomeScreen() {
         <>
           <CalorieHero consumed={totals.calories} goal={goals.calories} />
           <MacroProgress totals={totals} goals={goals} />
-          <ScanPromo />
           <TodayMeals meals={todayMeals} hasHistory={meals.length > todayMeals.length} onDelete={reload} />
           <WaterTracker glasses={water.glasses} onAdd={water.add} onRemove={water.remove} />
           {/* Profile data failing to load must never hide the meals above, so the card simply stays out */}

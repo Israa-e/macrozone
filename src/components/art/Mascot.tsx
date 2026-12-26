@@ -19,12 +19,12 @@ const loop = (...steps: number[]) => withRepeat(withSequence(...steps), -1);
 const ease = Easing.inOut(Easing.sin);
 
 export type MascotMood = 'happy' | 'wow' | 'wink';
-export type MascotProp = 'none' | 'camera' | 'tape';
+export type MascotProp = 'none' | 'camera' | 'tape' | 'mic';
 
 type Props = {
   size?: number;
   mood?: MascotMood;
-  /** What Nomi is holding: a camera for scanning, a measuring tape for body tracking. */
+  /** What Nomi is holding: a camera for scanning, a microphone for voice, a measuring tape for body tracking. */
   prop?: MascotProp;
   /** Gentle floating motion. Switched off automatically when the system asks for reduced motion. */
   float?: boolean;
@@ -156,6 +156,17 @@ export default function Mascot({ size = 140, mood = 'happy', prop = 'none', floa
               <Circle cx='512' cy='650' r='27' fill={art.lavender} />
               <Circle cx='501' cy='639' r='9' fill={art.white} opacity={0.8} />
               <Circle cx='586' cy='614' r='9' fill={art.yellow} />
+            </G>
+          )}
+          {prop === 'mic' && (
+            <G>
+              <Rect x='474' y='566' width='76' height='118' rx='38' fill={art.ink} />
+              <Rect x='496' y='590' width='32' height='8' rx='4' fill={art.white} opacity={0.85} />
+              <Rect x='496' y='610' width='32' height='8' rx='4' fill={art.white} opacity={0.85} />
+              <Rect x='496' y='630' width='32' height='8' rx='4' fill={art.white} opacity={0.85} />
+              <Path d='M448 640 Q448 716 512 716 Q576 716 576 640' stroke={art.ink} strokeWidth='16' strokeLinecap='round' fill='none' />
+              <Rect x='504' y='712' width='16' height='26' rx='6' fill={art.ink} />
+              <Circle cx='590' cy='590' r='9' fill={art.yellow} />
             </G>
           )}
           {prop === 'tape' && (
