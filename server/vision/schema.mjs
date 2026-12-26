@@ -193,3 +193,30 @@ export function validateTextAnalysis(raw) {
   const notFood = raw.is_food === false || items.length === 0;
   return { imageQuality: notFood ? 'not_food' : 'clear', items: notFood ? [] : items, uncertainties: [] };
 }
+
+export const CHAT_SCHEMA = {
+  type: 'object',
+  properties: {
+    intent: { type: 'string', enum: ['log_meal', 'chat'] },
+    reply: { type: 'string' },
+    items: TEXT_SCHEMA.properties.items,
+  },
+  required: ['intent', 'reply', 'items'],
+};
+
+export const MAX_REPLY = 700;
+
+/**
+ * One chat turn: either the foods the user says they ate (same shape as a photo analysis, so the app runs one pipeline),
+ * or a short text reply. A "log_meal" with no usable foods falls back to the reply, or to not_food when there is none.
+ */
+export function validateChatTurn(raw) {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) throw new ModelOutputError('not an object');
+  const reply = str(raw.reply, MAX_REPLY);
+  if (raw.intent === 'log_meal' && Array.isArray(raw.items)) {
+    const analysis = validateTextAnalysis({ is_food: true, items: raw.items });
+    if (analysis.items.length > 0) return { kind: 'meal', analysis };
+  }
+  if (!reply) throw new ModelOutputError('empty reply');
+  return { kind: 'reply', reply };
+}

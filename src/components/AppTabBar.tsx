@@ -14,12 +14,14 @@ import { colors, radius, shadow, spacing } from '@/styles/global';
 type BottomTabBarProps = Parameters<NonNullable<ComponentProps<typeof Tabs>['tabBar']>>[0];
 type IconName = keyof typeof Ionicons.glyphMap;
 
-const TABS: Record<string, { label: AppKey; on: IconName; off: IconName }> = {
+const TABS: Record<string, { label?: AppKey; on: IconName; off: IconName }> = {
   index: { label: 'tab.home', on: 'home', off: 'home-outline' },
   meals: { label: 'tab.meals', on: 'restaurant', off: 'restaurant-outline' },
+  // Nomi's label is the brand name, from the scan catalog.
+  chat: { on: 'chatbubble-ellipses', off: 'chatbubble-ellipses-outline' },
   settings: { label: 'tab.settings', on: 'settings', off: 'settings-outline' },
 };
-const ORDER = ['index', 'meals', 'settings'];
+const ORDER = ['index', 'meals', 'chat', 'settings'];
 
 /** Radius of the highlight behind the active tab. Never below 25; 28 makes it a full capsule inside the 56 px slot. */
 const LENS_RADIUS = 28;
@@ -36,7 +38,7 @@ export const TAB_BAR_SPACE = Platform.OS === 'android' ? 112 : 0;
  */
 export default function AppTabBar({ state, emitter, navigateToTab }: BottomTabBarProps) {
   const { bottom } = useSafeAreaInsets();
-  const { ta, row } = useScanLang();
+  const { ta, t, row } = useScanLang();
   const activeName = state.routes[state.index]?.name;
   const [keyboard, setKeyboard] = useState(false);
 
@@ -71,7 +73,7 @@ export default function AppTabBar({ state, emitter, navigateToTab }: BottomTabBa
             {ORDER.map((name) => {
               const meta = TABS[name];
               const focused = activeName === name;
-              const label = ta(meta.label);
+              const label = meta.label ? ta(meta.label) : t('chat.title');
               return (
                 <PressableScale
                   key={name}

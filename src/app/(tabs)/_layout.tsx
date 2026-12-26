@@ -7,7 +7,7 @@ import { NativeTabs } from 'expo-router/native-tabs';
  * the active tab gets the glass lens); on older iOS it falls back to UITabBar, on Android to a Material navigation bar.
  */
 export default function TabLayout() {
-  const { ta } = useScanLang();
+  const { ta, t } = useScanLang();
   return (
     <NativeTabs
       tintColor={colors.primary}
@@ -28,6 +28,10 @@ export default function TabLayout() {
       <NativeTabs.Trigger name='meals'>
         <NativeTabs.Trigger.Label>{ta('tab.meals')}</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon sf={{ default: 'fork.knife', selected: 'fork.knife' }} md='restaurant' />
+      </NativeTabs.Trigger>
+      <NativeTabs.Trigger name='chat'>
+        <NativeTabs.Trigger.Label>{t('chat.title')}</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Icon sf={{ default: 'bubble.left', selected: 'bubble.left.fill' }} md='chat' />
       </NativeTabs.Trigger>
       <NativeTabs.Trigger name='settings'>
         <NativeTabs.Trigger.Label>{ta('tab.settings')}</NativeTabs.Trigger.Label>

@@ -21,7 +21,7 @@ const SCRIPT = { ar: /[؀-ۿ]/, ur: /[؀-ۿ]/, hi: /[ऀ-ॿ]/ };
  */
 const SAME_AS_ENGLISH_OK = new Set([
   'scan.src.usda', 'scan.q.sauce.tahini', 'scan.review.kcal', 'scan.review.protein', 'scan.ing.calories', 'scan.q.hidden_ingredients.no',
-  'app.notif.title', 'app.auth.brand', 'app.common.kcal', 'app.common.g', 'app.hero.a11y', 'app.macro.title', 'app.add.calories', 'app.add.suggest',
+  'app.notif.title', 'app.auth.brand', 'scan.chat.title', 'scan.chat.msgs', 'app.common.kcal', 'app.common.g', 'app.hero.a11y', 'app.macro.title', 'app.add.calories', 'app.add.suggest',
   'app.set.macros', 'app.set.bmr', 'app.rem.minute', 'app.set.srcManual', 'app.summary.calories', 'app.summary.protein', 'app.macro.protein', 'app.macro.proteinShort',
   'app.macro.carbsShort', 'app.macro.fatShort', 'app.units.imperial', 'app.setup.optional', 'app.auth.devRedirect',
   'health.weight.none', 'health.common.kcal', 'health.targets.macros', 'health.targets.manual', 'health.targets.protein', 'health.weight.trends', 'health.calc.bmr',

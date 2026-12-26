@@ -19,6 +19,7 @@ export default function TabLayout() {
     >
       <Tabs.Screen name='index' options={{ title: 'Home' }} />
       <Tabs.Screen name='meals' options={{ title: 'Meals' }} />
+      <Tabs.Screen name='chat' options={{ title: 'Nomi' }} />
       <Tabs.Screen name='settings' options={{ title: 'Settings' }} />
     </Tabs>
   );

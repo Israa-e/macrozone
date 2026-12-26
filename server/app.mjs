@@ -219,6 +219,41 @@ export function createHandler({ usda, vision, corsOrigins = [], trustProxy = fal
       }
     }
 
+    if (req.method === 'POST' && url.pathname === '/api/chat') {
+      if (analyzeLimited(ip)) return fail(res, 429, 'LOCAL_RATE_LIMIT', 'Too many requests, slow down.');
+      if (globalAnalyzeLimited('all')) {
+        return fail(res, 429, 'RATE_LIMITED', 'The assistant is busy. Please wait a minute.', { retryAfterSec: 60, manualEntry: true });
+      }
+      let body;
+      try {
+        body = await readJson(req);
+      } catch (e) {
+        if (e.code === 'TOO_LARGE') return fail(res, 413, 'IMAGE_TOO_LARGE', 'The request is too large.');
+        return fail(res, 400, 'BAD_JSON', 'Request body must be JSON.');
+      }
+      const text = typeof body?.text === 'string' ? body.text.trim() : '';
+      if (text.length < 1 || text.length > 400) return fail(res, 400, 'BAD_NAME', 'text must be 1 to 400 characters.');
+      // Only the last few turns, only role + text, each capped: this is all the model ever sees of the conversation.
+      const history = (Array.isArray(body?.history) ? body.history : [])
+        .filter((m) => m && (m.role === 'user' || m.role === 'nomi') && typeof m.text === 'string' && m.text.trim())
+        .slice(-6)
+        .map((m) => ({ role: m.role, text: m.text.trim().slice(0, 400) }));
+      const lang = typeof body?.lang === 'string' && /^[a-z]{2}$/.test(body.lang) ? body.lang : 'en';
+      if (typeof vision.chatTurn !== 'function') return fail(res, 501, 'NOT_SUPPORTED', 'This AI provider cannot chat.', { manualEntry: true });
+      try {
+        const t0 = Date.now();
+        // The messages are held in memory for this request only: never written to disk, never logged.
+        const turn = await vision.chatTurn({ text, history, lang });
+        log(`chat: done in ${Date.now() - t0}ms (${turn.kind})`);
+        return send(res, 200, { provider: vision.name, ...turn });
+      } catch (e) {
+        if (e instanceof VisionError) {
+          return fail(res, e.status, e.code, e.message, { retryAfterSec: e.retryAfterSec, manualEntry: e.manualEntry });
+        }
+        return fail(res, 500, 'INTERNAL', 'Unexpected server error.', { manualEntry: true });
+      }
+    }
+
     return fail(res, 404, 'NOT_FOUND', 'Unknown route.');
   };
 }

@@ -75,6 +75,18 @@ export function analyzeMealText(text: string, signal?: AbortSignal): Promise<Ana
   );
 }
 
+export type ChatTurn = { kind: 'meal'; analysis: AnalyzeResponse['analysis'] } | { kind: 'reply'; reply: string };
+
+/** One chat turn: Nomi either answers in words or finds the foods you said you ate. Only the last few text messages are sent, never photos or audio. */
+export function chatTurn(text: string, history: { role: 'user' | 'nomi'; text: string }[], lang: string, signal?: AbortSignal): Promise<ChatTurn> {
+  return request<ChatTurn>(
+    '/api/chat',
+    { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ text, history, lang }) },
+    70_000, // a sleeping free Render instance needs ~1 min to wake
+    signal,
+  );
+}
+
 /** AI estimate of one typical serving of a typed meal name (calories and macros). */
 export async function estimateMeal(name: string, signal?: AbortSignal): Promise<MealEstimate> {
   const r = await request<{ estimate: MealEstimate }>(
