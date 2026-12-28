@@ -1,10 +1,10 @@
-# MacroZone API server
+# Nomi (MacroZone) API server
 
 Keeps API keys off the phone. Plain Node (20.12+), **no dependencies**. Runs locally or on a free Render instance.
 
 ## Local development
 
-1. `cp server/.env.example server/.env` and fill in the three values (`.env` is git-ignored).
+1. `cp server/.env.example server/.env` and fill in the keys (`.env` is git-ignored).
 2. `npm run server` from the project root (or `npm start` inside `server/`). It listens on port 8787.
 3. Run the app in development (`npx expo start`). It finds this server on its own, using the same
    machine address Metro uses, so a phone on the same Wi-Fi needs no setup. To point at a different
@@ -38,6 +38,7 @@ The server has **no npm dependencies** and no build step.
 | `USDA_API_KEY` | yes | secret, from api.data.gov |
 | `GEMINI_MODEL` | yes | `gemini-3.5-flash-lite` is the model verified with real photos; no default on purpose. Larger flash models answered 503 or hung without replying during testing, so test a model before choosing it |
 | `NODE_VERSION` | yes | `22.22.1` (the version tested; the server needs Node 20.12+ and `render.yaml` pins this) |
+| `GEMINI_TRANSCRIBE_MODEL` | no | a stronger model used only for voice transcription (Arabic dialects); unset = `GEMINI_MODEL`. It must accept audio input; check its pricing first |
 | `GEMINI_API_REVISION` | no | defaults to `2026-05-20` |
 | `GLOBAL_ANALYZE_PER_MINUTE` | no | default 30; cap across all users |
 | `CORS_ORIGINS` | no | only if a web build calls the API; the mobile app does not need CORS |
@@ -78,11 +79,27 @@ Results are cached for 24 h.
   typical serving. Unlike photo analysis these numbers come from the AI, so the server rejects
   implausible ones (macros heavier than the serving, calories far from 4/4/9 of the macros) and the app
   always labels them "AI estimate" and keeps them editable. Only the typed name is sent, no photo.
+- `POST /api/parse-meal` — body `{ "text": "two eggs and toast" }` (2–400 characters). Same result shape as
+  `/api/analyze` (`{ provider, analysis }`): foods and grams only, nutrition is resolved by the app.
+- `POST /api/chat` — body `{ "text", "history": [{ "role": "user" | "nomi", "text" }], "lang": "ar" }`.
+  `text` is 1–400 characters; only the last 6 history turns are used; `lang` is a two-letter code. Gemini decides
+  whether the message is a meal or ordinary conversation and answers either
+  `{ provider, kind: "meal", analysis }` or `{ provider, kind: "reply", reply }`. Replies are in the user's language, limited to food,
+  nutrition and the app, give no medical advice, and greet only on the first message of a chat. The brand is
+  always written `Nomi` in Latin letters.
+- `POST /api/transcribe` — body `{ "audioBase64": "<base64>", "mimeType": "audio/mp4" }`. Allowed types: `audio/mp4`,
+  `aac`, `mpeg`, `wav`, `ogg`, `webm`; at most about 3 MB of base64. Returns `{ provider, text, language? }` with
+  the language detected automatically. The app sends this only after the user's one-time
+  consent and puts the text in the message box for review.
 
-## Photo privacy
+`/api/analyze`, `/api/parse-meal`, `/api/chat` and `/api/transcribe` share the same per-client and global rate
+limits.
+
+## Photo and voice privacy
 
 - A photo is sent only when the request has `consent: true` (the app asks the user each time).
-- The server keeps the image in memory for that one request: it is never written to disk or logged.
+- Audio is sent only after the user's one-time voice consent in the app.
+- The server keeps the image, audio or text in memory for that one request: it is never written to disk or logged.
 - **Google's free tier may use submitted content to improve its products** (stated on the pricing page).
   Do not scan photos you would not want used that way, or use a paid tier deliberately.
 
