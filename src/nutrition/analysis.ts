@@ -47,6 +47,8 @@ export type ServerErrorCode =
   | 'IMAGE_TOO_LARGE'
   | 'BAD_IMAGE'
   | 'BAD_MIME'
+  | 'BAD_AUDIO'
+  | 'AUDIO_TOO_LARGE'
   | 'BAD_JSON'
   | 'INTERNAL';
 

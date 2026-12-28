@@ -212,11 +212,29 @@ export const MAX_REPLY = 700;
  */
 export function validateChatTurn(raw) {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) throw new ModelOutputError('not an object');
-  const reply = str(raw.reply, MAX_REPLY);
+  // The brand is always the Latin "Nomi": models sometimes transliterate it, so put it right here.
+  const reply = str(raw.reply, MAX_REPLY)?.replace(/نومي|نومی|नोमी/g, 'Nomi');
   if (raw.intent === 'log_meal' && Array.isArray(raw.items)) {
     const analysis = validateTextAnalysis({ is_food: true, items: raw.items });
     if (analysis.items.length > 0) return { kind: 'meal', analysis };
   }
   if (!reply) throw new ModelOutputError('empty reply');
   return { kind: 'reply', reply };
+}
+
+export const TRANSCRIBE_SCHEMA = {
+  type: 'object',
+  properties: { text: { type: 'string' }, language: { type: 'string' } },
+  required: ['text', 'language'],
+};
+
+/** Longest transcript kept: the same limit the meal and chat routes accept. */
+export const MAX_TRANSCRIPT = 400;
+
+/** What was said, as plain text. Empty text means nothing intelligible was heard. */
+export function validateTranscript(raw) {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) throw new ModelOutputError('not an object');
+  if (typeof raw.text !== 'string') throw new ModelOutputError('text must be a string');
+  const lang = typeof raw.language === 'string' && /^[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8})?$/.test(raw.language.trim()) ? raw.language.trim().toLowerCase() : undefined;
+  return { text: raw.text.trim().replace(/\s+/g, ' ').slice(0, MAX_TRANSCRIPT), language: lang };
 }

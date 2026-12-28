@@ -233,5 +233,5 @@ export function useChat() {
     }
   }, [add, nomi, t, int]);
 
-  return { messages, busy, sessions, currentId: current?.id ?? null, newChat, openChat, removeChat, sendText, attach, analyzeConsented, skipPhoto, addToMeals, notRight, caloriesLeft };
+  return { messages, busy, say: nomi, sessions, currentId: current?.id ?? null, newChat, openChat, removeChat, sendText, attach, analyzeConsented, skipPhoto, addToMeals, notRight, caloriesLeft };
 }

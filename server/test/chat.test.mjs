@@ -11,6 +11,10 @@ test('validateChatTurn: a logged meal becomes an analysis without nutrition numb
   assert.equal('calories' in t.analysis.items[0], false);
 });
 
+test('validateChatTurn keeps the brand name in Latin letters', () => {
+  assert.equal(validateChatTurn({ intent: 'chat', reply: 'أنا نومي، مساعدك', items: [] }).reply, 'أنا Nomi، مساعدك');
+});
+
 test('validateChatTurn: chat gives a reply; a meal with no foods falls back to the reply', () => {
   assert.deepEqual(validateChatTurn({ intent: 'chat', reply: ' Hi there! ', items: [] }), { kind: 'reply', reply: 'Hi there!' });
   assert.equal(validateChatTurn({ intent: 'log_meal', reply: 'Which food?', items: [] }).kind, 'reply');

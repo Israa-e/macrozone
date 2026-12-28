@@ -16,7 +16,7 @@ import QuestionCard from '@/components/scan/QuestionCard';
 import MacroPills from '@/components/scan/MacroPills';
 import ReviewStep from '@/components/scan/ReviewStep';
 import VoiceAnalyzing from '@/components/scan/VoiceAnalyzing';
-import VoiceMode from '@/components/scan/VoiceMode';
+import VoiceEntry from '@/components/scan/VoiceEntry';
 import { ScanLangProvider, useScanLang } from '@/components/scan/ScanLang';
 import Screen from '@/components/Screen';
 import { totalNutrients } from '@/nutrition/calc';
@@ -239,7 +239,7 @@ function ScanFlow({ initial }: { initial: 'capture' | 'voice' }) {
       </>
     );
   } else if (step.name === 'voice') {
-    body = <VoiceMode key={step.notice ?? 'voice'} notice={step.notice} onDone={analyzeVoice} onCancel={close} />;
+    body = <VoiceEntry key={step.notice ?? 'voice'} notice={step.notice} onDone={analyzeVoice} onCancel={close} />;
   } else if (step.name === 'consent' && photo) {
     body = (
       <>

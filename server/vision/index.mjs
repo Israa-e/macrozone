@@ -8,6 +8,8 @@ export function createVisionProvider(env = process.env) {
     return createGeminiProvider({
       apiKey: env.GEMINI_API_KEY,
       model: env.GEMINI_MODEL,
+      // Optional: a different model for speech-to-text only. Unset means the same model as everything else.
+      transcribeModel: env.GEMINI_TRANSCRIBE_MODEL || undefined,
       apiRevision: env.GEMINI_API_REVISION || undefined,
     });
   }

@@ -11,9 +11,13 @@ import ChatInput from '@/components/chat/ChatInput';
 import MealCard from '@/components/chat/MealCard';
 import { TAB_BAR_SPACE } from '@/components/AppTabBar';
 import { useScanLang } from '@/components/scan/ScanLang';
+import BottomSheet from '@/components/BottomSheet';
+import Button from '@/components/Button';
 import VoiceMode from '@/components/scan/VoiceMode';
 import { ChatMsg, useChat } from '@/hooks/useChat';
-import { getSpeech } from '@/services/speech';
+import { useVoiceRecorder } from '@/hooks/useVoiceRecorder';
+import { getRecorder, voiceAvailable } from '@/services/recorder';
+import { getVoiceConsent, setVoiceConsent } from '@/storage/voiceConsent';
 import { colors, radius, spacing, typography } from '@/styles/global';
 
 /** Nomi chat, a tab of its own: describe, say or photograph a meal, then add what Nomi found to today's meals. */
@@ -21,11 +25,31 @@ export default function ChatScreen() {
   const { t, row, text } = useScanLang();
   const chat = useChat();
   const [draft, setDraft] = useState('');
+  // Voice has two ways: record and let the AI write it down (any language, needs a one-time OK), or the phone's own
+  // recogniser in a small full screen (language picked by hand, no audio leaves the phone).
   const [voice, setVoice] = useState(false);
+  const [askVoice, setAskVoice] = useState(false);
+  const [consent, setConsent] = useState(false);
+  const [canRecord] = useState(() => getRecorder() !== null);
   const [history, setHistory] = useState(false);
-  const [canVoice] = useState(() => getSpeech() !== null);
+  const [canVoice] = useState(() => voiceAvailable());
   const [keyboard, setKeyboard] = useState(0);
+  // The words land in the message box: speech-to-text can mishear (dialects especially) and a wrong guess would become a wrong meal.
+  const rec = useVoiceRecorder(
+    (said) => setDraft((d) => `${d} ${said}`.trim()),
+    (p) => chat.say(p === 'denied' ? t('voice.denied') : p === 'empty' ? t('voice.noSpeech') : t('voice.error')),
+  );
   const list = useRef<FlatList<ChatMsg>>(null);
+
+  useEffect(() => {
+    getVoiceConsent().then(setConsent);
+  }, []);
+
+  const onMic = () => {
+    if (!canRecord) return setVoice(true);
+    if (consent) return rec.start();
+    setAskVoice(true);
+  };
 
   // Android draws edge-to-edge, so the keyboard covers the bar unless we lift it ourselves (iOS uses KeyboardAvoidingView).
   useEffect(() => {
@@ -101,7 +125,7 @@ export default function ChatScreen() {
         />
         {/* The floating Android tab bar hides while the keyboard is up, so only then does the bar sit lower. */}
         <View style={{ paddingBottom: keyboard > 0 ? keyboard : Math.max(0, TAB_BAR_SPACE - 30) }}>
-          <ChatInput busy={chat.busy} canVoice={canVoice} value={draft} onChange={setDraft} onSend={send} onCamera={() => chat.attach('camera')} onGallery={() => chat.attach('library')} onMic={() => setVoice(true)} />
+          <ChatInput busy={chat.busy} canVoice={canVoice} value={draft} onChange={setDraft} onSend={send} onCamera={() => chat.attach('camera')} onGallery={() => chat.attach('library')} onMic={onMic} rec={rec} onRecCancel={rec.cancel} onRecDone={rec.finish} />
         </View>
       </KeyboardAvoidingView>
 
@@ -119,6 +143,28 @@ export default function ChatScreen() {
         onDelete={chat.removeChat}
       />
 
+      <BottomSheet visible={askVoice} onClose={() => setAskVoice(false)} title={t('voice.cloudTitle')}>
+        <Text style={[typography.body, text]}>{t('voice.cloudBody')}</Text>
+        <Button
+          title={t('voice.cloudAllow')}
+          icon='checkmark'
+          onPress={() => {
+            setVoiceConsent(true).catch(() => {});
+            setConsent(true);
+            setAskVoice(false);
+            rec.start();
+          }}
+        />
+        <Button
+          title={t('voice.cloudLocal')}
+          variant='secondary'
+          onPress={() => {
+            setAskVoice(false);
+            setVoice(true);
+          }}
+        />
+      </BottomSheet>
+
       <Modal visible={voice} animationType='slide' onRequestClose={() => setVoice(false)}>
         <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
           <View style={styles.voice}>
@@ -126,7 +172,7 @@ export default function ChatScreen() {
               <VoiceMode
                 onDone={(said) => {
                   setVoice(false);
-                  chat.sendText(said);
+                  setDraft((d) => `${d} ${said}`.trim());
                 }}
                 onCancel={() => setVoice(false)}
               />

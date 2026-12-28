@@ -3,6 +3,9 @@ import { VisionError } from './vision/gemini.mjs';
 
 export const MAX_BODY_BYTES = 6 * 1024 * 1024; // ~4.5 MB of image once base64-encoded
 const ALLOWED_MIME = ['image/jpeg', 'image/png', 'image/webp'];
+// m4a/AAC is what the phones record. Roughly one minute at the app's low bitrate is ~250 KB, so this is generous.
+const ALLOWED_AUDIO_MIME = ['audio/mp4', 'audio/aac', 'audio/mpeg', 'audio/wav', 'audio/ogg', 'audio/webm'];
+const MAX_AUDIO_BASE64 = 3 * 1024 * 1024;
 const BASE64 = /^[A-Za-z0-9+/]+={0,2}$/;
 
 function makeLimiter(perMinute) {
@@ -246,6 +249,43 @@ export function createHandler({ usda, vision, corsOrigins = [], trustProxy = fal
         const turn = await vision.chatTurn({ text, history, lang });
         log(`chat: done in ${Date.now() - t0}ms (${turn.kind})`);
         return send(res, 200, { provider: vision.name, ...turn });
+      } catch (e) {
+        if (e instanceof VisionError) {
+          return fail(res, e.status, e.code, e.message, { retryAfterSec: e.retryAfterSec, manualEntry: e.manualEntry });
+        }
+        return fail(res, 500, 'INTERNAL', 'Unexpected server error.', { manualEntry: true });
+      }
+    }
+
+    if (req.method === 'POST' && url.pathname === '/api/transcribe') {
+      if (analyzeLimited(ip)) return fail(res, 429, 'LOCAL_RATE_LIMIT', 'Too many requests, slow down.');
+      const declared = Number(req.headers['content-length']);
+      if (declared > MAX_BODY_BYTES) {
+        res.setHeader('connection', 'close');
+        return fail(res, 413, 'AUDIO_TOO_LARGE', 'The recording is too long.');
+      }
+      if (globalAnalyzeLimited('all')) {
+        return fail(res, 429, 'RATE_LIMITED', 'The assistant is busy. Please wait a minute.', { retryAfterSec: 60, manualEntry: true });
+      }
+      let body;
+      try {
+        body = await readJson(req);
+      } catch (e) {
+        if (e.code === 'TOO_LARGE') return fail(res, 413, 'AUDIO_TOO_LARGE', 'The recording is too long.');
+        return fail(res, 400, 'BAD_JSON', 'Request body must be JSON.');
+      }
+      const audio = typeof body?.audioBase64 === 'string' ? body.audioBase64 : '';
+      const mime = typeof body?.mimeType === 'string' ? body.mimeType : '';
+      if (!audio || !ALLOWED_AUDIO_MIME.includes(mime)) return fail(res, 400, 'BAD_AUDIO', 'Send the recording as base64 with an audio mimeType.');
+      if (audio.length > MAX_AUDIO_BASE64) return fail(res, 413, 'AUDIO_TOO_LARGE', 'The recording is too long.');
+      if (!BASE64.test(audio)) return fail(res, 400, 'BAD_AUDIO', 'audioBase64 must be base64.');
+      if (typeof vision.transcribe !== 'function') return fail(res, 501, 'NOT_SUPPORTED', 'This AI provider cannot transcribe audio.', { manualEntry: true });
+      try {
+        const t0 = Date.now();
+        // The recording is held in memory for this request only: never written to disk, never logged.
+        const out = await vision.transcribe({ audioBase64: audio, mimeType: mime });
+        log(`transcribe: done in ${Date.now() - t0}ms (${out.text.length} chars)`);
+        return send(res, 200, { provider: vision.name, ...out });
       } catch (e) {
         if (e instanceof VisionError) {
           return fail(res, e.status, e.code, e.message, { retryAfterSec: e.retryAfterSec, manualEntry: e.manualEntry });

@@ -87,6 +87,16 @@ export function chatTurn(text: string, history: { role: 'user' | 'nomi'; text: s
   );
 }
 
+/** Turns a short recording into text in whatever language was spoken. Only call after the user agreed to send audio. */
+export function transcribeAudio(audioBase64: string, mimeType: 'audio/mp4', signal?: AbortSignal): Promise<{ text: string; language?: string }> {
+  return request<{ text: string; language?: string }>(
+    '/api/transcribe',
+    { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ audioBase64, mimeType }) },
+    70_000, // a sleeping free Render instance needs ~1 min to wake
+    signal,
+  );
+}
+
 /** AI estimate of one typical serving of a typed meal name (calories and macros). */
 export async function estimateMeal(name: string, signal?: AbortSignal): Promise<MealEstimate> {
   const r = await request<{ estimate: MealEstimate }>(

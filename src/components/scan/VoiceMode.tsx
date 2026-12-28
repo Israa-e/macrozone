@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
-import Animated, { Easing, ReduceMotion, useAnimatedStyle, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
+import { useSharedValue, withTiming } from 'react-native-reanimated';
 import Text from '@/components/Text';
 import Button from '@/components/Button';
 import { Lang, languageInfo } from '@/i18n/languages';
@@ -9,6 +9,7 @@ import { liveFoods } from '@/nutrition/liveFoods';
 import { getSpeech, speechLocale } from '@/services/speech';
 import { colors, radius, spacing, typography } from '@/styles/global';
 import { useScanLang } from './ScanLang';
+import VoiceOrb from './VoiceOrb';
 
 type Props = {
   /** Called with everything that was heard once the user taps Done. */
@@ -19,13 +20,6 @@ type Props = {
 };
 
 type Phase = 'starting' | 'listening' | 'ended' | 'denied' | 'unavailable' | 'noSpeech' | 'error';
-
-const BARS = [0.45, 0.8, 1, 0.7, 0.9, 0.55, 0.35];
-
-function Bar({ vol, k }: { vol: { value: number }; k: number }) {
-  const style = useAnimatedStyle(() => ({ height: 6 + vol.value * 38 * k }));
-  return <Animated.View style={[styles.bar, style]} />;
-}
 
 /** Live voice entry: pulsing orb that follows the voice, the words as they are heard, and the foods spotted so far. */
 export default function VoiceMode({ onDone, onCancel, notice }: Props) {
@@ -40,7 +34,6 @@ export default function VoiceMode({ onDone, onCancel, notice }: Props) {
   const [finalText, setFinalText] = useState('');
   const [interim, setInterim] = useState('');
   const vol = useSharedValue(0);
-  const pulse = useSharedValue(0);
   const stopping = useRef(false);
   const heard = useRef('');
   const phaseRef = useRef<Phase>('starting');
@@ -177,13 +170,6 @@ export default function VoiceMode({ onDone, onCancel, notice }: Props) {
     if (phase === 'ended') finish();
   }, [phase, finish]);
 
-  useEffect(() => {
-    pulse.value = withRepeat(withTiming(1, { duration: 1600, easing: Easing.out(Easing.quad), reduceMotion: ReduceMotion.Never }), -1, false, undefined, ReduceMotion.Never);
-  }, [pulse]);
-
-  const ring = useAnimatedStyle(() => ({ opacity: 0.35 * (1 - pulse.value), transform: [{ scale: 1 + pulse.value * 0.55 + vol.value * 0.25 }] }));
-  const orb = useAnimatedStyle(() => ({ transform: [{ scale: 1 + vol.value * 0.1 }] }));
-
   const done = () => {
     if (!speech || stopping.current) return;
     stopping.current = true;
@@ -213,16 +199,7 @@ export default function VoiceMode({ onDone, onCancel, notice }: Props) {
         ))}
       </View>
 
-      <View style={styles.orbBox} accessible accessibilityLabel={t('voice.listening')} accessibilityLiveRegion='polite'>
-        <Animated.View style={[styles.ring, ring]} />
-        <Animated.View style={[styles.orb, orb]}>
-          <View style={styles.bars}>
-            {BARS.map((k, i) => (
-              <Bar key={i} vol={vol} k={k} />
-            ))}
-          </View>
-        </Animated.View>
-      </View>
+      <VoiceOrb vol={vol} label={t('voice.listening')} />
 
       <Text style={[typography.heading, styles.status]}>{listening ? t('voice.listening') : problem ?? ''}</Text>
 
@@ -279,7 +256,6 @@ export default function VoiceMode({ onDone, onCancel, notice }: Props) {
   );
 }
 
-const ORB = 132;
 const styles = StyleSheet.create({
   wrap: { gap: spacing.md, alignItems: 'stretch' },
   pill: { alignSelf: 'center', flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: colors.surface, borderRadius: radius.pill, paddingHorizontal: 12, paddingVertical: 5 },
@@ -290,11 +266,6 @@ const styles = StyleSheet.create({
   langOn: { backgroundColor: colors.primary },
   langText: { color: colors.textSecondary, fontSize: 13, lineHeight: 18, fontWeight: '700' },
   langTextOn: { color: colors.onPrimary },
-  orbBox: { height: ORB * 1.7, alignItems: 'center', justifyContent: 'center' },
-  ring: { position: 'absolute', width: ORB, height: ORB, borderRadius: ORB / 2, backgroundColor: colors.primaryBright },
-  orb: { width: ORB, height: ORB, borderRadius: ORB / 2, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center', shadowColor: colors.primary, shadowOpacity: 0.35, shadowRadius: 18, shadowOffset: { width: 0, height: 8 }, elevation: 8 },
-  bars: { flexDirection: 'row', alignItems: 'center', gap: 5, height: 48 },
-  bar: { width: 5, borderRadius: 3, backgroundColor: colors.onPrimary },
   status: { textAlign: 'center' },
   said: { minHeight: 64, justifyContent: 'center' },
   saidText: { fontSize: 18, lineHeight: 26, fontWeight: '600' },

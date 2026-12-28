@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { getSpeech } from '@/services/speech';
+import { voiceAvailable } from '@/services/recorder';
 import { spacing } from '@/styles/global';
 import ScanPromo from './ScanPromo';
 import ChatPromo from './ChatPromo';
@@ -11,7 +11,7 @@ import VoicePromo from './VoicePromo';
  * Voice needs the native speech module, so where it is missing (Expo Go, unsupported devices) the camera card is shown alone, full width.
  */
 export default function MealPromos({ avoidFab = true }: { avoidFab?: boolean }) {
-  const [canVoice] = useState(() => getSpeech() !== null);
+  const [canVoice] = useState(() => voiceAvailable());
   return (
     <View style={styles.col}>
       {canVoice ? (

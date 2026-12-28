@@ -61,6 +61,13 @@
           "speechRecognitionPermission": "Nomi uses speech recognition to turn what you say into text."
         }
       ],
+      [
+        "expo-audio",
+        {
+          "microphonePermission": "Nomi uses the microphone so you can say what you ate.",
+          "enableBackgroundPlayback": false
+        }
+      ],
       "@clerk/expo",
       "expo-secure-store",
       "expo-apple-authentication"
